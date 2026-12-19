@@ -55,7 +55,7 @@ class TimeRoom{
  packet(id){
   const seat=this.players.findIndex(p=>!p.ai&&p.id===id);
   if(seat<0||this.closed)return {closed:true};
-  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online,ai})=>({name,online,ai})),game:this.game?personalState(this.game,seat):null}
+  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online,ai,level})=>({name,online,ai,level:ai?level:null})),game:this.game?personalState(this.game,seat):null}
  }
  command(id,msg){
   const seat=this.players.findIndex(p=>!p.ai&&p.id===id);
@@ -71,15 +71,21 @@ class TimeRoom{
    if(seat!==0||this.game)throw Error('게임 시작 전에 방장만 AI를 추가할 수 있습니다.');
    if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
    const name=nextBotName(this.players.map(p=>p.name));
-   this.players.push({id:'bot-'+(++this.botSerial),name,online:true,ai:true});
+   this.players.push({id:'bot-'+(++this.botSerial),name,online:true,ai:true,level:"normal"});
    this.version++;return
+  }
+  if(msg.kind==='level'){
+   if(seat!==0||this.game)throw Error('게임을 시작하기 전에 방장만 AI 난이도를 바꿀 수 있습니다.');
+   if(!Number.isInteger(msg.seat)||!this.players[msg.seat]?.ai||!['normal','hard'].includes(msg.level))
+    throw Error('AI와 난이도를 다시 선택하세요.');
+   this.players[msg.seat].level=msg.level;this.version++;return
   }
   if(msg.kind==='remove'&&!this.game&&seat===0&&Number.isInteger(msg.seat)&&msg.seat>0&&msg.seat<this.players.length){this.players.splice(msg.seat,1);this.version++;return}
   if(this.players.some(p=>!p.ai&&!p.online))throw Error('다른 플레이어가 다시 연결될 때까지 기다려 주세요.');
   const before=G;
   try{
    if(msg.kind==='start'&&seat===0&&!this.game&&this.players.length>=2){
-    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai))
+    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai),this.players.map(p=>p.level))
    }else if(msg.kind==='play'&&this.game&&!this.game.done){
     G=JSON.parse(JSON.stringify(this.game));
     if(actor().id!==seat)throw Error('지금은 내 차례가 아닙니다.');

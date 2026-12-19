@@ -22,17 +22,18 @@ function eventCard(p,c,detail=''){
  G.events.push({id:++G.fx,by:p.id,card:c,detail});
  if(G.events.length>12)G.events.shift()
 }
-function fresh(names,solo,aiSeats=null){
+function fresh(names,solo,aiSeats=null,levels=[]){
  let n=names.length,goals=shuffle(seq(8,116)),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
  G={edition:3,solo,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(102)),dis:[],changes:shuffle(seq(14,102)),used:[],pool:shuffle(seq(60)),common:124+random(4),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
  es:seq(8).map(id=>({id,inPlay:selected.includes(id),destroyed:false,early:selected.slice(0,3).includes(id),tiles:[],alt:false,seen:[],king:-1,until:0})),
  ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
+ for(const p of G.ps)p.level=p.ai?(levels[p.id]==='hard'?'hard':'normal'):null;
  for(let p of G.ps) p.hand=[68,110].map(k=>remove(G.deck,G.deck.find(c=>key(c)===k)));
  G.ps.forEach(p=>draw(p,3));openEra(7);reveal();startTurn()
 }
 function openEra(e){if(!E(e).inPlay||E(e).destroyed||E(e).tiles.length)return;E(e).tiles=seq(6).map(freeTile);log(ename(e)+' 공개')}
 function reveal(){let a=timeline().filter(e=>!e.tiles.length);if(a.length)openEra(a[random(a.length)].id)}
-function deal(){if(!G.deck.length)G.deck=shuffle(G.dis.splice(0));return G.deck.pop()}
+function deal(){if(G.simulation){if(G.deck.length)return G.deck.pop();if(G.dis.length){G.dis.pop();return -1}return}if(!G.deck.length)G.deck=shuffle(G.dis.splice(0));return G.deck.pop()}
 function draw(p,n){for(let i=0;i<n;i++){let c=deal();if(c!=null)p.hand.push(c)}}
 function use(p,c){G.dis.push(remove(p.hand,c))}
 function decay(t){if(t.v<=0){t.v=0;t.owner=-1;t.guard=[]}}
@@ -41,7 +42,7 @@ function startTurn(){
  G.serial++;let p=now();G.ap=3;G.bonus=false;p.shield=false;p.lock=p.next;p.next=[];
  for(let e of G.es)for(let t of e.tiles){if(t.block===p.id)delete t.block;if(t.owner===p.id)t.guard=t.guard.filter(k=>k!==56)}
  if(p.lock.includes(13))G.ap--;
- if(p.lost===2){p.lost=1;G.ap=0;log(p.name+' · 시간미아로 한 차례 휴식');return}
+ if(p.lost===2){p.lost=1;G.ap=0;log(p.name+' · 시간미아가 되어 한 차례 휴식');return}
  if(p.lost===1){returnPast(p)}
  log((p.name==='나'?'내':p.name+'의')+' 차례 · '+ename(p.e))
 }
@@ -180,7 +181,7 @@ function execute(a){
  if(k===27)p.x=a.x;
  let v=a.fixed??a.n*a.mult;
  p.money-=a.n;
- log(name+loc(p.e,a.x)+' · 영향력 '+v+' 투자');
+ log(name+loc(p.e,a.x)+' · 영향력 '+v+' 행사');
  if(u.owner<0||u.owner===p.id){u.owner=p.id;u.v+=v}
  else G.queue.push({kind:'bid',who:u.owner,by:p.id,x:a.x,v,e:p.e});break
  }
@@ -258,7 +259,7 @@ function changeOptions(t){
    }
   }
  }
- return a.length?a:[{pass:true,label:'가능한 대상 없음 · 개변 종료'}]
+ return a.length?a:[{pass:true,label:'선택할 대상이 없어 개변을 종료합니다.'}]
 }
 function renewTiles(e,xs,keep){
  const returned=[];
@@ -354,7 +355,7 @@ function resolve(t,a){
  else if(k===10)u.block=s.id;
  else if(k===11||k===12)p.x=k===11?6:t.x;
  else if(k===16){let n=Math.min(t.n,p.money);p.money-=n;s.money+=n}
- else if(k===17){if(p.hand.length)use(p,p.hand[random(p.hand.length)])}
+ else if(k===17){if(p.hand.length)use(p,p.hand[G.simulation?0:random(p.hand.length)])}
  else if(k===18){let n=Math.min(t.n,s.dirt);dirt(p,n);dirt(s,-n)}
  else if(k===19)dirt(p,3);
  else p.next.push(k)
@@ -380,69 +381,319 @@ function act(a){
  else {execute(a);settle()}
 }
 
-function bot(){
- let p=actor(),t=pending(),pick=arr=>arr.sort((a,b)=>b.score-a.score)[0],best=(arr,fn)=>pick(arr.map(a=>({...a,score:fn(a)+Math.random()*.2})));
- function value(c){let k=key(c);if(k===110)return 6;if(k===68)return 5;
- return [0,20,25,27,30,33,35,38,39,41,42,44,45,48,56].includes(k)?9:[10,14,15,24,37,50,51].includes(k)?1:4}
- if(t){
- let a=choices();
- if(t.kind==='seed')return best(a,z=>z.xs.reduce((n,x)=>n+(!owned(p).some(r=>r.id%5===tile(t.e,x).id%5)?2:0),0));
- if(t.kind==='change')return best(a,z=>{
-  if(z.pass)return 0;
-  const e=E(z.e),k=key(z.card),s=r=>r.owner===p.id?-5:r.owner<0?0:2,impact=o=>o.tiles.reduce((n,r)=>n+s(r),0)+peopleAt(o.id).reduce((n,q)=>n+(p===q?-8:2),0);
-  if(k===149||k===150)return 2+timeline().filter(o=>o.id>t.from&&(k===149||o.id!==7)).reduce((n,o)=>n+impact(o),0)*.45;
-  if([120,124,151].includes(k))return 4+impact(e);
-  if(k===126)return 10;
-  if(k===128)return 1+z.xs.reduce((n,x)=>n+s(e.tiles[x]),0);
-  if(k===146)return 2+e.tiles.slice().sort((a,b)=>b.v-a.v).slice(0,2).reduce((n,r)=>n+s(r),0);
-  if(k===147)return 2+e.tiles.filter(r=>r.id%5===2).reduce((n,r)=>n+s(r),0)+(p.e===e.id?3:0);
-  if(k===145||k===148)return 2+impact(e)*.4;
-  return k===130?2:1
+
+// AI evaluates only its hand, its mission, and public information.
+// A search node is a private copy. No random draws, hidden reactions or
+// future map information are sampled during planning.
+function aiRoot(p){
+ const unknown=n=>Array(n).fill(-1);
+ return {...G,simulation:true,queue:[],log:[],events:[],used:[],pool:[],changes:unknown(12),
+  deck:unknown(Math.min(16,G.deck.length)),dis:unknown(Math.min(16,G.dis.length)),
+  ps:G.ps.map(q=>q===p?{...q}:{...q,hand:unknown(q.hand.length),goal:null})}
+}
+function aiBranch(g){
+ const es=g.es.slice(),id=g.ps[g.turn].e,e=es[id];
+ es[id]={...e,seen:e.seen.slice(),tiles:e.tiles.map(t=>({...t,guard:t.guard.slice()}))};
+ return {...g,es,ps:g.ps.map(q=>({...q,hand:q.hand.slice(),next:q.next.slice()})),
+  log:[],events:[],queue:[],deck:g.deck.slice(),dis:g.dis.slice(),changes:g.changes.slice()}
+}
+function aiCounts(){
+ const a=G.ps.map(p=>({p,r:0,d:0,best:0,strong:0,colors:0,spread:0,pairs:0,early:0,away:0,
+  col:[0,0,0,0,0],count:[0,0,0,0,0,0,0,0],security:0}));
+ for(const e of G.es){
+  if(e.king>=0){const s=a[e.king];s.d++;if(e.early)s.early++;if(e.id!==7)s.away++}
+  for(const t of e.tiles){
+   if(t.owner<0)continue;
+   const s=a[t.owner],n=++s.count[e.id],c=++s.col[t.id%5];
+   s.r++;if(n===1)s.spread++;if(n===2)s.pairs++;
+   if(c===1)s.colors++;if(c>s.best)s.best=c;if(t.v>=6)s.strong++;
+   const secured=t.guard.includes(56);
+   s.security+=.105*Math.min(5,t.v-1)+.027*Math.min(5,Math.max(0,t.v-6))+(secured? 0.56:t.guard.length? 0.18:0)
+  }
+ }
+ for(const s of a){
+  let p=s.p,d=p.dirt;
+  s.goal=p.id===(pending()?.who??G.turn)&&[s.d>=2,s.early>0,s.colors===5,s.spread>=4,s.strong>=2,s.d>=1&&d<=2,s.count[7]>=2&&s.r-s.count[7]>=3,s.best>=3][key(p.goal)-132];
+  s.mission=[s.pairs>=2,s.r>=3&&d<=3,s.colors>=4,s.away>=1][key(G.common)-140];
+  s.base=s.r+5*s.d+5*Number(s.mission)+3*((G.first===p.id)+(G.lostFirst===p.id));
+  s.badges=3*((!a.some(q=>q.r>s.r))+(!a.some(q=>q.best>s.best)))
+ }
+ return a
+}
+function aiProgress(s){
+ const k=key(s.p.goal),count=s.count;
+ const priv=[Math.min(1,s.d/2),Math.max(...G.es.map(e=>e.early?Math.min(count[e.id],3)/3:0)),
+  s.colors/5,Math.min(s.spread,4)/4,Math.min(s.strong,2)/2,s.d? 0.8:0,
+  .25*Math.min(2,count[7])+Math.min(s.r-count[7],3)/6,Math.min(3,s.best)/3][k-132]||0;
+ const common=[Math.min(2,s.pairs)/2,Math.min(s.r,3)/3,Math.min(s.colors,4)/4,Math.max(...count.slice(0,7))/3][key(G.common)-140];
+ return 4.6*priv+2.4*Math.min(1,common)
+}
+function aiCardValue(c,p){
+ const k=key(c),gate=has(p,68)!=null,coord=has(p,110)!=null;
+ if(c===-1)return 3.8;
+ if(k===68)return (gate&&p.hand.filter(d=>key(d)===68).length>1?2.1:6.4)+(coord?1:0);
+ if(k===110)return (gate?6.1:3.1)-(p.hand.filter(d=>key(d)===110).length>1?2:0);
+ if(k===27)return 12;
+ if(k===39||k===40)return G.bonus?4:9;
+ if(k===47||k===48)return k===47&&p.money<2?4:9.8;
+ if(k===42||k===41)return p.dirt>=4?8:3.8;
+ if([20,21,22,23,43].includes(k))return p.money<6?8:3.2;
+ if(k===44||k===45||k===3||k===36||k===38)return 7.6;
+ if([0,2,5,25,28,30,33,34,35,46,57].includes(k))return 5.5;
+ if([10,11,12,15,24,37,50,51,54,55].includes(k))return 1.2;
+ return 3.4
+}
+function aiPosition(s,hard){
+ const p=s.p,e=E(p.e),n=s.count[p.e];
+ if(frozen(e))return -1.4;
+ let best=0;
+ for(let x=0;x<6;x++){
+  const t=e.tiles[x];if(t.owner===p.id||t.guard.includes(56)||blocked(p,p.e,x)&&x!==p.x)continue;
+  const cash=p.money>t.v?1:p.money+3>t.v? 0.42:.07;
+  const value=1+(n===2&&e.king!==p.id?1.3:0)+(t.owner>=0? 0.48:0)+(t.owner===e.king&&e.king>=0? 0.6:0)
+    +(!s.col[t.id%5]&&key(p.goal)===134? 0.75:0);
+  best=Math.max(best,value*cash*(x===p.x?1:adj(x,p.x)? 0.38:.17))
+ }
+ const future=n===0&&e.king<0&&e.id!==7?1.05:n===1? 0.65:n===2? 0.9:0;
+ return (.75*best+future+(e.early&&key(p.goal)===133&&!s.early? 0.8:0))*(p.dirt>=7? 0.36:1)*(hard?1:.85)
+}
+function aiScore(ctx){
+ const {id,hard,final,weights}=ctx,a=aiCounts(),s=a[id],p=s.p;
+ let score=0;
+ for(const q of a){
+  const mine=q===s,b=q.p;
+  const points=q.base+(mine&&q.goal?8:0);
+  let v=points+q.badges*(final?1:.20+.05*G.round);
+  if(!final){
+   // A mission that can be regained by cleansing should not paralyse expansion.
+   if(q.mission)v-=key(G.common)===141?3.9:1.2;
+   if(mine&&q.goal)v-=key(p.goal)===137?6.6:2.8;
+   if(mine)v+=aiProgress(q)*(hard?1:.65);
+   v+=q.security*(mine&&hard?1.09:.82);
+   for(const e of G.es){
+    const n=q.count[e.id];if(!n)continue;
+    if(n===2&&e.king!==b.id)v+=(e.king<0?1.78:.75)+(e.id!==7&&!e.seen.includes(e.alt)? 0.68:0);
+    if(n>=4&&e.king===b.id)v+=.6;
+    if(n===3&&e.king===b.id&&hard&&!frozen(e)){
+     let weak=0;
+     for(const other of G.ps)if(other.id!==b.id&&alive(other)&&other.e===e.id&&other.dirt<7){
+      for(let j=0;j<6;j++){const t=e.tiles[j];if(t.owner===b.id&&other.money>t.v&&!t.guard.includes(56))
+       weak=Math.max(weak,(j===other.x?1.2:.68)+.14*Math.max(0,5-t.v))}
+     }
+     v-=weak
+    }
+   }
+   v+=.32*Math.min(b.money,4)+.145*Math.min(7,Math.max(0,b.money-4))+.032*Math.min(10,Math.max(0,b.money-11));
+   v-=.095*b.dirt+(b.dirt>=4? 0.44:0)+(b.dirt>=7? 0.95:0);
+   if(mine){
+    let cards=0;for(const c of b.hand)cards+=aiCardValue(c,b);
+    v+=Math.min(cards,32)*.057+Math.min(17,Math.max(0,cards-32))*.015+aiPosition(q,hard);
+    if(b.shield)v+=.18
+   }else v+=.19*b.hand.length-.58*b.next.length
+  }else v+=.006*q.d+.0003*q.r;
+  score+=mine?v:-v*weights[b.id]
+ }
+ return score
+}
+function aiActions(p,hard){
+ const keys=new Set(),actions=moves();
+ for(const c of p.hand){
+  const k=key(c);if(c<0||k>=68||keys.has(k)||k>=45&&k<56)continue;
+  keys.add(k);actions.push(...plays(c))
+ }
+ const out=[],e=E(p.e),danger=G.ps.some(q=>q!==p&&alive(q)&&q.e===p.e&&q.dirt<7);
+ for(const a of actions){
+  const t=e.tiles[a.x],k=key(a.card);
+  if(a.type==='bid'&&a.min!=null){
+   const own=t.owner===p.id,base=own?t.v:0;
+   const amounts=new Set([a.min]);
+   const target=v=>amounts.add(Math.max(a.min,Math.min(a.max,Math.ceil((v-base)/a.mult))));
+   target(danger?4:2);
+   if(key(p.goal)===136||hard)target(6);
+   if(hard&&t.owner>=0&&!own&&P(t.owner).hand.length)target(t.v+6);
+   if(hard&&danger&&t.owner!==p.id&&G.round>=7)target(10);
+   for(const n of amounts)out.push({...a,n});
+   continue
+  }
+  if(k===24||k===37){
+   const spare=t.v-1;if(spare>0)out.push({...a,n:spare});
+   if(k===37&&spare>1)out.push({...a,n:Math.max(1,Math.floor(spare/2))});
+   continue
+  }
+  if(a.type==='draw'&&p.hand.length>=7)continue;
+  out.push(a)
+ }
+ return out
+}
+function aiPlan(p,hard){
+ const real=G,id=p.id,final=G.round===8&&G.step>=G.ps.length;
+ const base=aiCounts(),leader=Math.max(...base.filter(s=>s.p!==p).map(s=>s.base+s.badges));
+ const weights=base.map(s=>G.ps.length===2?(hard?1:.67):(hard? 0.42+.5*Math.max(0,1-(leader-s.base-s.badges)/10):.44));
+ const ctx={id,hard,final,weights},root=aiRoot(p);
+ const width=hard?12:4,depth=hard?G.ap+Number(!G.bonus):Math.min(2,G.ap);
+ let answer={type:'end'},peak=aiScore(ctx)+(final? 0.000001:-.001),beam=[{g:root,extra:0}],bestPath=-Infinity;
+ try{
+  for(let step=0;step<depth&&beam.length;step++){
+   const next=[];
+   for(const node of beam){
+    G=node.g;
+    const me=now(),options=aiActions(me,hard);
+    for(const a of options){
+     const k=key(a.card),old=node.g.es[me.e].tiles[a.x],steal=a.type==='bid'&&old.owner>=0&&old.owner!==id;
+     G=aiBranch(node.g);
+     act(a);
+     let extra=node.extra;
+     // Unknown cards are valued as opportunities, never read from the real piles.
+     for(const t of G.queue){
+      if(t.kind==='change'){
+       if(G.first<0)G.first=t.who;
+       extra+=(t.who===id?1:-weights[t.who])*(final?1.15:2.55)
+      }
+      if(t.kind==='search'||t.kind==='pick')extra+=final? 0.1:t.kind==='search'?1.3:1.23
+     }
+     G.queue=[];
+     if(steal&&hard&&P(old.owner).hand.length&&(a.fixed??a.n*a.mult)<=old.v+5&&P(old.owner).dirt<7)
+      extra-=.45+(G.round>=6? 0.55:0);
+     if(!final){
+      if(k===13)extra+=.51;
+      if(k===14&&P(a.q).x===6)extra+=.48;
+      if(k===19&&P(a.q).dirt>=7)extra+=.43;
+      if(k===39||k===40)extra+=.65;
+      if(a.type==='warp'){
+       const dst=E(a.to),src=E(me.e),foes=peopleAt(dst.id).length-1;
+       const open=dst.tiles.filter(t=>t.owner<0).length,here=list(me,me.e).length;
+       if(dst.king===id)extra-=.65;
+       if(!node.warped&&G.round<8&&!foes&&open>=3&&!frozen(dst)&&now().money>=2&&dst.king<0){
+        const flee=G.ps.some(q=>q.id!==id&&q.e===src.id&&alive(q));
+        const initiative=dst.id!==7&&!dst.seen.includes(dst.alt);
+        extra+=(hard?1:.5)*((initiative?1.85:.55)+(initiative&&G.first<0?1.15:0)+(flee?1.4:0)+(src.king===id?1.15:0)-(here===2&&src.king!==id?3.6:0))
+       }
+      }
+     }
+     const first=node.first||a;
+     const value=aiScore(ctx)+extra,remaining=G.ap;
+     // Prefer an earlier payoff on ties. Carry diverse positions forward.
+     const path=(node.path||0)+value,merit=value-.008*step;
+     if(merit>peak+1e-7||Math.abs(merit-peak)<1e-7&&path>bestPath){
+      peak=merit;bestPath=path;answer=first
+     }
+     if(remaining&&step+1<depth){
+      let score=value+remaining*(final?1.8:1.5);
+      if(final&&hard)score+=aiPosition(aiCounts()[id],hard)*.75;
+      next.push({g:G,extra,first,score,path,warped:node.warped||a.type==='warp'})
+     }
+    }
+   }
+   next.sort((a,b)=>b.score-a.score||b.path-a.path);
+   beam=[];const seen=new Set();
+   for(const n of next){
+    const q=n.g.ps[id],sig=[q.e,q.x,q.dirt,q.money,q.hand.join(','),n.g.ap,n.g.es.map(e=>e.tiles.map(t=>t.owner+':'+t.v).join(',')).join('/')].join('|');
+    if(seen.has(sig))continue;
+    seen.add(sig);beam.push(n);if(beam.length>=width)break
+   }
+  }
+  G=real;
+  if(answer.type!=='end')return answer;
+  // No immediate scoring line. Defend a lead if rivals still have a turn.
+  if(final&&G.step<2*G.ps.length-1){
+   const fort=p.hand.find(c=>key(c)===56);
+   if(fort!=null){
+    const best=plays(fort).sort((a,b)=>tile(p.e,a.x).v-tile(p.e,b.x).v)[0];
+    if(best&&(key(p.goal)!==137||p.dirt+D[fort].dirt<=2)&&(key(G.common)!==141||p.dirt+D[fort].dirt<=3))return best
+   }
+   if(p.hand.length<=6&&has(p,47)==null&&has(p,48)==null)return moves(p).find(a=>a.type==='draw')||answer;
+   if(has(p,47)!=null&&p.money<5&&p.dirt<7)return moves(p).find(a=>a.type==='money')||answer
+  }
+  return !final?(moves(p).find(a=>a.type==='money')||answer):answer
+ }finally{G=real}
+}
+
+
+function aiChoice(p,t,hard){
+ const options=choices(t),a=aiCounts(),s=a[p.id],late=G.round===8&&G.step>=G.ps.length;
+ const leader=Math.max(...a.filter(q=>q!==s).map(q=>q.base+q.badges));
+ const weight=i=>i===p.id?-1:(G.ps.length===2||!hard?1:.52+.48*Math.max(0,1-(leader-a[i].base-a[i].badges)/12));
+ const sign=q=>weight(q.id);
+ const select=score=>{
+  let top=-Infinity,winner=options[0];
+  for(const z of options){const n=score(z);if(n>top){winner=z;top=n}}
+  return winner
+ };
+ if(t.kind==='seed')return select(z=>{
+  const col=s.col.slice();for(const x of z.xs)col[tile(t.e,x).id%5]++;
+  const spread=col.filter(Boolean).length,best=Math.max(...col);
+  return spread*((key(p.goal)===134?4:0)+(key(G.common)===142?2:0)+.25)+best*(key(p.goal)===139?4:1)
  });
- if(['pick','search','discard'].includes(t.kind))return best(a,z=>value(z.card)*(t.kind==='discard'?-1:1));
- return best(a,z=>{let k=key(z.card);if(z.pass)return 0;
- if(t.kind==='bid'){let n=t.v-tile(t.e,t.x).v;if(k===47){z.n=Math.min(n,z.max);return n<=z.max?9:-1}return k===55?4:n<=5?8:1}
- return k===46&&p.dirt<3?11:k===45?8:k===49?3:9})
+ if(t.kind==='change'){
+  function removal(e,tiles){
+   let value=0,counts=[0,0,0,0];
+   for(const r of tiles)if(r.owner>=0){
+    value+=weight(r.owner)*(1+.065*Math.min(10,r.v));counts[r.owner]++
+   }
+   if(e.king>=0&&a[e.king].count[e.id]-counts[e.king]<3){
+    value+=weight(e.king)*5;
+    for(const q of a)if(q.p.id!==e.king&&q.count[e.id]-counts[q.p.id]>=3)value-=5*weight(q.p.id)
+   }
+   return value
+  }
+  function reset(e){
+   let val=removal(e,e.tiles);
+   const people=peopleAt(e.id);
+   for(const q of people)val+=sign(q)*(late? 0.2:1.95);
+   if(people.length&&G.lostFirst<0)val-=3*sign(people.sort((u,v)=>(u.id-G.turn+a.length)%a.length-(v.id-G.turn+a.length)%a.length)[0]);
+   return val
+  }
+  return select(z=>{
+   if(z.pass)return 0;
+   const k=key(z.card),e=E(z.e);
+   if(k===150)return timeline().filter(o=>o.id>t.from&&o.id!==7).reduce((n,o)=>n+reset(o),0);
+   if(k===149)return timeline().filter(o=>o.id>t.from).reduce((v,o)=>v+o.tiles.reduce((n,r)=>n+(r.owner<0||r.guard.includes(59)?0:r.v<=3?removal(o,[r]):.32*weight(r.owner)),0)/6,0);
+   if([120,124,151].includes(k))return reset(e);
+   if(k===126)return 4.5+(key(p.goal)===135||key(G.common)===140?1.8:0);
+   if(k===128)return removal(e,z.xs.map(x=>e.tiles[x]));
+   if(k===146){
+    const sorted=e.tiles.slice().sort((u,v)=>v.v-u.v),cut=sorted[1].v;
+    const tied=sorted.filter(u=>u.v===cut),ahead=sorted.filter(u=>u.v>cut);
+    const pairs=combos(tied,2-ahead.length).filter(xs=>xs.length===2-ahead.length);
+    return pairs.reduce((n,xs)=>n+removal(e,ahead.concat(xs)),0)/pairs.length
+   }
+   if(k===147)return removal(e,e.tiles.filter(r=>r.id%5===2))-peopleAt(e.id).reduce((v,q)=>v+.58*sign(q),0);
+   if(k===145)return peopleAt(e.id).reduce((v,q)=>v+sign(q)*(a[q.id].count[e.id]===2?1.7:.6),0);
+   if(k===148)return (e.king===p.id?2.3:s.count[e.id]===2?-2:0)+peopleAt(e.id).reduce((v,q)=>v+sign(q)*1.15,0);
+   if(k===144)return e.tiles.reduce((v,r)=>v+(r.owner<0?0:weight(r.owner)*(a[r.owner].col[r.id%5]>=3? 0.54:.03)),0);
+   return k===130? 0.42:0
+  })
  }
- if(!G.ap)return {type:'end'};
- let e=E(p.e),here=list(p,p.e).length;
- function tileScore(j){let u=e.tiles[j];if(!u)return 0;
- if(frozen(e))return -4;
- if(u.owner===p.id)return 2;
- if(u.guard.includes(56))return -3;
- let n=10+(u.owner<0?0:4)+(here===2?6:0)+(e.king===u.owner&&u.owner>=0?3:0)-u.v*.55;
- if(key(p.goal)===134&&!owned(p).some(t=>t.id%5===u.id%5))n+=4;
- if(key(p.goal)===139)n+=owned(p).filter(t=>t.id%5===u.id%5).length*1.5;
- return n}
- return best(moves().concat(p.hand.flatMap(plays)),a=>{
- let k=key(a.card),u=e.tiles[a.x],need=p.money<3;
- if(a.type==='bid'){
- if(a.min){a.n=Math.min(a.max,a.min+(a.min===1&&p.money>6&&u.owner!==p.id?1:0))}
- if(u.owner===p.id)return u.v<6&&key(p.goal)===136&&a.max+u.v>=6?(a.n=6-u.v,15):u.v<3&&p.money>=4?4:0;
- return tileScore(a.x)+5+(k===38?4:0)
- }
- if(a.type==='money')return !p.money?17:need?10:3;
- if(a.type==='clean')return p.dirt>=7?24:p.dirt>=4&&here>=3?12:p.dirt>=3?5:0;
- if(a.type==='draw')return p.hand.length<=2?5:1;
- if(a.type==='move'||k===26)return a.x===6?1:tileScore(a.x)-(need&&u.v>=p.money?7:0);
- if(a.type==='warp'){
- let dst=list(p,a.to).length,opp=G.ps.filter(q=>q.e===a.to&&alive(q)).length;
- if(frozen(E(a.to)))return -4;
- return (frozen(e)||here>=3||!e.tiles.some(u=>u.owner!==p.id&&u.v<p.money)?14:here===2?-2:3)+dst*2-(dst>=3?20:0)-opp-a.cost*.45+(key(p.goal)===133&&E(a.to).early?5:0)+(key(p.goal)===135&&!dst?3:0)-(a.cost>=p.money?6:0)
- }
- if(k<=8)return Math.min(19,a.xs.reduce((s,j)=>s+Math.min(e.tiles[j].v,[50,3,4,2,6,5,5,5,5][k])+3+(e.tiles[j].owner===e.king?3:0),0));
- if(k<20)return [13,16,18,19].includes(k)?8:3;
- if(k<=23)return (need?11:3)+[8,5,Math.min(8,owned(p).length),domains(p).length*4][k-20];
- if(k===24||k===37)return -5;
- if(k===25||k===44)return 7;
- if(k===32||k===33||k===57)return e.tiles[p.x].v<5?9:1;
- if(k===34)return here*3;
- if(k===35)return 18;
- if(k===39||k===40)return 23;
- if(k===41||k===42)return p.dirt>=4?26:0;
- if(k===43)return p.dirt*1.6;
- if(k===56||k===59)return here>=3?6:2;
- return 1
+ if(['pick','search','discard'].includes(t.kind))return select(z=>{
+  const k=key(z.card),discard=t.kind==='discard';
+  let value=aiCardValue(z.card,p);
+  if(discard&&p.hand.filter(c=>key(c)===k).length>1)value*=.57;
+  if(!discard&&late&&G.ap){
+   if([27,3,0,38,36,39,40].includes(k))value+=4;
+   if(p.dirt>=7&&[41,42].includes(k))value+=8
+  }
+  return discard?-value:value
+ });
+ return select(z=>{
+  if(z.pass)return 0;
+  const k=key(z.card);
+  if(t.kind==='bid'){
+   const u=tile(t.e,t.x),n=t.v-u.v;
+   if(k===47){if(n>z.max)return -1;z.n=n;return 10-n*.47}
+   if(k===48)return n<=5?(p.dirt>=5?7.4:8.8):-1;
+   return k===55&&u.v>=2&&!late?2:-1
+  }
+  if(t.kind==='lost')return G.lostFirst<0&&late?-1:4;
+  if(k===46)return p.dirt<4&&[13,14,16,18,19].includes(t.k)?10:1;
+  if(k===45)return t.group&&G.queue.some(o=>o!==t&&o.who===p.id&&o.group===t.group)?12:6;
+  if(k===49)return t.loss>=tile(t.e,t.x).v?5:7;
+  return 8
  })
+}
+function bot(){
+ const p=actor(),hard=p.level==='hard',t=pending();
+ if(t)return aiChoice(p,t,hard);
+ if(!G.ap)return {type:'end'};
+ return aiPlan(p,hard)
 }
 

@@ -19,7 +19,7 @@ function onlineDialog(tab='create',message=''){
  <label for="roomname">서버명</label><input type="text" required maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}">
  <label for="nickname">내 닉네임</label><input type="text" required maxlength="12" id="nickname" placeholder="다른 사람과 구분되는 이름" value="${esc(roomForm.name||'')}">
  <label for="roompin">입장 암호 · 선택</label><input type="password" maxlength="24" id="roompin" placeholder="게임 전용 암호" autocomplete="off" value="${esc(roomForm.pin||'')}">
- <div class="notice" id="netmsg">${esc(message||(create?'대기실에서 AI를 추가할 수 있습니다. 방장과 AI를 포함해 총 2~4명으로 시작하세요.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 다시 참가할 때는 처음 사용한 기기와 닉네임을 사용하세요.'))}</div>
+ <div class="notice" id="netmsg">${esc(message||(create?'대기실에서 AI를 추가할 수 있습니다. 방장과 AI를 포함해 총 2~4명으로 시작하세요.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 다시 참가하려면 처음 참가한 기기에서 같은 닉네임을 입력하세요.'))}</div>
  <button class="btn primary full" id="goOnline">${create?'대기실 열기':'참가하기'}</button></form>
  <p class="help">${nodeMode?'같은 서버 주소로 접속한 기기를 연결합니다.':'PeerJS로 기기를 직접 연결합니다. 방장은 게임 화면을 열어 두세요. 방장이 나가면 방이 종료됩니다. 연결 과정에서 참가자에게 서로의 IP 주소가 공개될 수 있습니다.'}</p>`)
 }
@@ -54,7 +54,7 @@ function roomFail(n,message){
 }
 function askLeave(){
  if(!net)return home();
- popup(net.host?'서버 종료':'방 나가기',`<p>${net.host?'모든 참가자의 게임이 종료됩니다. 서버를 닫을까요?':net.data?.game&&!net.data.game.done?'지금 나가면 다른 참가자들은 내가 돌아올 때까지 기다려야 합니다. 같은 기기와 닉네임으로 재입장할 수 있습니다.':'시작 화면으로 돌아갈까요?'}</p>${btn(net.host?'서버 종료':'나가기','leaveRoom()','primary full')}${btn('계속하기','closeModal()','full')}`)
+ popup(net.host?'서버 종료':'방 나가기',`<p>${net.host?'모든 참가자의 게임이 종료됩니다. 서버를 닫을까요?':net.data?.game&&!net.data.game.done?'지금 나가면 다른 참가자들은 내가 돌아올 때까지 기다려야 합니다. 같은 기기에서 같은 닉네임으로 다시 입장할 수 있습니다.':'시작 화면으로 돌아갈까요?'}</p>${btn(net.host?'서버 종료':'나가기','leaveRoom()','primary full')}${btn('계속하기','closeModal()','full')}`)
 }
 function leaveRoom(){
  let n=net;if(!n)return home();
@@ -69,15 +69,16 @@ function lobby(){
  screen='lobby';document.body.className='play';
  root.innerHTML=`<section class="pass"><div class="dialog onlineLobby"><div class="split"><div class="gold">온라인 대기실</div><small>${d.players.length} / 4명</small></div>
  <h2>${esc(n.title)}</h2>
- <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누르고 같은 '+(n.pin?'서버명과 암호를':'서버명을')+' 입력하세요.':'방장이 게임을 시작하면 게임 화면이 자동으로 열립니다.'}</div>
+ <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누른 뒤 이 방의 '+(n.pin?'서버명과 암호를':'서버명을')+' 입력하세요.':'방장이 게임을 시작하면 게임 화면이 자동으로 열립니다.'}</div>
  <div class="split lineupCount" aria-live="polite"><b>참가자</b><small>사람 ${d.players.length-count}명 · AI ${count}명${d.players.length>1?' · 시대 '+(d.players.length*2)+'개':''}</small></div>
- ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)}${i===d.seat?' (나)':''}</b>${p.ai?botBadge():`<small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>`}${n.host&&i?circle('close',p.ai?'P'+(i+1)+' AI 제거':'P'+(i+1)+' 참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
- ${n.host?`<div class="roomActions">${btn(icon('bot')+' AI 추가',"roomCommand({kind:'addAI'})",'addBot',d.players.length>=4)}${btn(ready?'게임 시작':d.players.length===1?'참가 대기 중':'재접속 대기 중',"roomCommand({kind:'start'})",'primary',!ready)}</div><small class="capacity">${d.players.length>=4?'정원이 찼습니다. 자리를 비우려면 ×를 누르세요.':'빈자리에 AI를 추가하거나 친구를 기다리세요.'}</small>`:'<p>방장이 게임을 시작할 때까지 기다려 주세요.</p>'}
+ ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)}${i===d.seat?' (나)':''}</b>${p.ai?(n.host?levelControl(p,i,true):levelBadge(p)):`<small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>`}${n.host&&i?circle('close',p.ai?'P'+(i+1)+' AI 제거':'P'+(i+1)+' 참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
+ ${n.host&&count?levelHint():''}
+ ${n.host?`<div class="roomActions">${btn(icon('bot')+' AI 추가',"roomCommand({kind:'addAI'})",'addBot',d.players.length>=4)}${btn(ready?'게임 시작':d.players.length===1?'참가 대기 중':'재접속 대기 중',"roomCommand({kind:'start'})",'primary',!ready)}</div><small class="capacity">${d.players.length>=4?'정원이 찼습니다. 참가자를 내보내려면 ×를 누르세요.':'빈자리에 AI를 추가하거나 친구를 기다리세요.'}</small>`:'<p>방장이 게임을 시작할 때까지 기다려 주세요.</p>'}
  ${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}</div></section>`
 }
 function roomUpdate(n,d){
  if(net!==n||!d)return;
- if(d.closed)return roomFail(n,'서버가 없거나 종료됐습니다. 방장과 서버명을 확인하세요.');
+ if(d.closed)return roomFail(n,'서버를 찾을 수 없거나 서버가 종료되었습니다. 방장과 서버명을 확인하세요.');
  if(d.error){n.busy=false;clearTimeout(n.ack);if(!n.data)return roomFail(n,d.error);toast(d.error);return}
  if(d.same||d.version<n.version||d.version===n.version&&!n.recover)return;
  if(!Array.isArray(d.players)||!d.players[d.seat]||d.players.length>4)return;
@@ -96,7 +97,7 @@ function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.a
 function canAct(){return !actor().ai&&actor().id===viewer&&!onlinePaused()}
 function onlineInfo(){
  let n=net;
- popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.ai?'AI':p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기와 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 게임 탭을 닫지 마세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
+ popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.ai?'AI · '+levelText(p):p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기에서 같은 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 게임 탭을 닫지 마세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
 }
 function roomCommand(msg){
  const n=net;if(!n||n.busy)return;
