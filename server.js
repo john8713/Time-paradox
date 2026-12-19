@@ -4,8 +4,8 @@ const http=require('node:http'), fs=require('node:fs'), path=require('node:path'
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText})',{setTimeout});
 const rooms=new Map(),port=Number(process.env.PORT||8080);
-const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8',png:'image/png',css:'text/css',pdf:'application/pdf',mp4:'video/mp4',txt:'text/plain; charset=utf-8'};
-const files=new Set('index.html portal.png style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 PEERJS-LICENSE.txt'.split(' '));
+const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8',png:'image/png',css:'text/css',pdf:'application/pdf',mp4:'video/mp4',mp3:'audio/mpeg',txt:'text/plain; charset=utf-8'};
+const files=new Set('index.html portal.png style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 title.mp3 PEERJS-LICENSE.txt'.split(' '));
 function stale(rec){
  for(let p of rec.room.players)if(!p.ai&&Date.now()-(rec.last.get(p.id)||0)>18000)rec.room.presence(p.id,false)
 }

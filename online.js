@@ -38,9 +38,9 @@ async function connectRoom(){
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
-  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v2',title,pin])));
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3',title,pin])));
   if(net!==n)return;
-  n.address='tp22-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
+  n.address='tp3-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
   openPeer(n)
  }catch(e){roomFail(n,e.message)}
 }
@@ -70,7 +70,7 @@ function lobby(){
  root.innerHTML=`<section class="pass"><div class="dialog onlineLobby"><div class="split"><div class="gold">온라인 대기실</div><small>${d.players.length} / 4명</small></div>
  <h2>${esc(n.title)}</h2>
  <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누르고 같은 '+(n.pin?'서버명과 암호를':'서버명을')+' 입력하세요.':'방장이 게임을 시작하면 게임 화면이 자동으로 열립니다.'}</div>
- <div class="split lineupCount" aria-live="polite"><b>참가자</b><small>사람 ${d.players.length-count}명 · AI ${count}명</small></div>
+ <div class="split lineupCount" aria-live="polite"><b>참가자</b><small>사람 ${d.players.length-count}명 · AI ${count}명${d.players.length>1?' · 시대 '+(d.players.length*2)+'개':''}</small></div>
  ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)}${i===d.seat?' (나)':''}</b>${p.ai?botBadge():`<small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>`}${n.host&&i?circle('close',p.ai?'P'+(i+1)+' AI 제거':'P'+(i+1)+' 참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
  ${n.host?`<div class="roomActions">${btn(icon('bot')+' AI 추가',"roomCommand({kind:'addAI'})",'addBot',d.players.length>=4)}${btn(ready?'게임 시작':d.players.length===1?'참가 대기 중':'재접속 대기 중',"roomCommand({kind:'start'})",'primary',!ready)}</div><small class="capacity">${d.players.length>=4?'정원이 찼습니다. 자리를 비우려면 ×를 누르세요.':'빈자리에 AI를 추가하거나 친구를 기다리세요.'}</small>`:'<p>방장이 게임을 시작할 때까지 기다려 주세요.</p>'}
  ${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}</div></section>`
@@ -82,15 +82,15 @@ function roomUpdate(n,d){
  if(d.same||d.version<n.version||d.version===n.version&&!n.recover)return;
  if(!Array.isArray(d.players)||!d.players[d.seat]||d.players.length>4)return;
  clearTimeout(n.watch);clearTimeout(n.ack);
- const prev=n.data?.game,was=prev&&(prev.queue[0]?.who??prev.turn),first=!prev;
+ const prev=n.data?.game,was=prev&&(prev.queue[0]?.who??prev.turn),first=!prev,fromLobby=first&&!!n.data;
  n.busy=false;n.recover=false;n.tries=0;if(nodeMode)n.host=d.seat===0;n.version=d.version;n.data=d;
  if(!d.game){if(modal)closeModal();lobby();return}
  const reset=first||prev.serial!==d.game.serial||prev.ps[prev.turn].e!==d.game.ps[d.game.turn].e||was!==(d.game.queue[0]?.who??d.game.turn);
- if(modal)closeModal();screen='play';document.body.className='play';viewer=d.seat;G=d.game;
+ if(modal)closeModal();screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;
  if(reset||!E(focus)?.tiles.length)focus=actor().lost?7:actor().e;
  if(first||was!==viewer&&actor().id===viewer)sound([330,495,660],.5);
  if(G.done)sound([262,330,392,523,659],.8);
- render();if(reset||G.done)scrollTo(0,0)
+ if(first)clearEffects(fromLobby?0:G.fx);render();if(reset||G.done)scrollTo(0,0)
 }
 function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.ai&&!p.online))}
 function canAct(){return !actor().ai&&actor().id===viewer&&!onlinePaused()}
