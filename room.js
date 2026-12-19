@@ -66,6 +66,12 @@ class TimeRoom{
    else this.presence(id,false);
    return
   }
+  // Readiness is seat-specific and commutative. Simultaneous confirmations
+  // may have the same version. They never change the turn or spend AP.
+  if(msg.kind==='ready'){
+   if(!this.game?.briefing?.includes(seat))throw Error('미션 확인이 이미 끝났습니다.');
+   this.game.briefing=this.game.briefing.filter(i=>i!==seat);this.version++;return
+  }
   if(msg.version!==this.version)throw Error('상태가 바뀌었습니다. 현재 화면에서 다시 선택하세요.');
   if(msg.kind==='addAI'){
    if(seat!==0||this.game)throw Error('게임 시작 전에 방장만 AI를 추가할 수 있습니다.');
@@ -76,7 +82,7 @@ class TimeRoom{
   }
   if(msg.kind==='level'){
    if(seat!==0||this.game)throw Error('게임을 시작하기 전에 방장만 AI 난이도를 바꿀 수 있습니다.');
-   if(!Number.isInteger(msg.seat)||!this.players[msg.seat]?.ai||!['normal','hard'].includes(msg.level))
+   if(!Number.isInteger(msg.seat)||!this.players[msg.seat]?.ai||!['easy','normal','hard'].includes(msg.level))
     throw Error('AI와 난이도를 다시 선택하세요.');
    this.players[msg.seat].level=msg.level;this.version++;return
   }
@@ -85,8 +91,9 @@ class TimeRoom{
   const before=G;
   try{
    if(msg.kind==='start'&&seat===0&&!this.game&&this.players.length>=2){
-    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai),this.players.map(p=>p.level))
+    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai),this.players.map(p=>p.level),true);beginBriefing()
    }else if(msg.kind==='play'&&this.game&&!this.game.done){
+    if(this.game.briefing?.length)throw Error('모든 참가자가 미션을 확인한 뒤 시작합니다.');
     G=JSON.parse(JSON.stringify(this.game));
     if(actor().id!==seat)throw Error('지금은 내 차례가 아닙니다.');
     let a=checkedAction(msg.action);
@@ -99,7 +106,7 @@ class TimeRoom{
  // Only the authoritative room can advance a computer-controlled seat.
  aiReady(){
   const g=this.game;
-  return !this.closed&&!!g&&!g.done&&g.ps[g.queue[0]?.who??g.turn].ai&&
+  return !this.closed&&!!g&&!g.done&&!g.briefing?.length&&g.ps[g.queue[0]?.who??g.turn].ai&&
    this.players.every(p=>p.ai||p.online)
  }
  advanceAI(){

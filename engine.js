@@ -22,12 +22,13 @@ function eventCard(p,c,detail=''){
  G.events.push({id:++G.fx,by:p.id,card:c,detail});
  if(G.events.length>12)G.events.shift()
 }
-function fresh(names,solo,aiSeats=null,levels=[]){
- let n=names.length,goals=shuffle(seq(8,116)),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
- G={edition:3,solo,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(102)),dis:[],changes:shuffle(seq(14,102)),used:[],pool:shuffle(seq(60)),common:124+random(4),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
+function fresh(names,solo,aiSeats=null,levels=[],online=false){
+ let local=!solo&&!online,n=names.length,goals=local?[]:shuffle(seq(8,116)),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
+ G={edition:3,solo,local,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(102)),dis:[],changes:shuffle(seq(14,102)),used:[],pool:shuffle(seq(60)),common:124+random(8),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
  es:seq(8).map(id=>({id,inPlay:selected.includes(id),destroyed:false,early:selected.slice(0,3).includes(id),tiles:[],alt:false,seen:[],king:-1,until:0})),
- ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
- for(const p of G.ps)p.level=p.ai?(levels[p.id]==='hard'?'hard':'normal'):null;
+ ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:local?null:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
+ if(local)G.commons=[G.common,...shuffle(seq(8,124).filter(c=>c!==G.common)).slice(0,2)];
+ for(const p of G.ps)p.level=p.ai?(['easy','hard'].includes(levels[p.id])?levels[p.id]:'normal'):null;
  for(let p of G.ps) p.hand=[68,110].map(k=>remove(G.deck,G.deck.find(c=>key(c)===k)));
  G.ps.forEach(p=>draw(p,3));openEra(7);reveal();startTurn()
 }
@@ -75,17 +76,33 @@ function check(){
  G.queue.push({kind:'change',who:p.id,from:e.id,cards})
  }
 }
+const commonCards=()=>G.commons||[G.common],usesMission=k=>commonCards().some(c=>key(c)===k);
+// The same predicate is used for display, settlement and AI evaluation.
+function didMission(c,s){
+ switch(key(c)){
+  case 140:return s.pairs>=2;
+  case 141:return s.r>=3&&s.p.dirt<=3;
+  case 142:return s.colors>=4;
+  case 143:return s.away>0;
+  case 152:return s.best>=4;
+  case 153:return s.r>=3&&s.p.money>=10;
+  case 154:return !!s.p.changed||s.p.id===G.first;
+  case 155:return s.forts>=3;
+  default:return false
+ }
+}
 function stats(p){
  let counts=G.es.map(e=>list(p,e.id).length),tiles=owned(p),r=tiles.length,d=domains(p).length,col=seq(5).map(i=>tiles.filter(t=>t.id%5===i).length),best=Math.max(...col),colors=col.filter(Boolean).length;
- let goal=[d>=2,domains(p).some(e=>e.early),colors===5,counts.filter(Boolean).length>=4,tiles.filter(t=>t.v>=6).length>=2,d>=1&&p.dirt<=2,counts[7]>=2&&r-counts[7]>=3,best>=3][key(p.goal)-132],
- mission=[counts.filter(n=>n>=2).length>=2,r>=3&&p.dirt<=3,colors>=4,domains(p).some(e=>e.id<7)][key(G.common)-140];
- return {p,r,d,best,goal,mission,col}
+ let goal=p.goal!=null&&[d>=2,domains(p).some(e=>e.early),colors===5,counts.filter(Boolean).length>=4,tiles.filter(t=>t.v>=6).length>=2,d>=1&&p.dirt<=2,counts[7]>=2&&r-counts[7]>=3,best>=3][key(p.goal)-132],
+ data={p,r,best,colors,pairs:counts.filter(n=>n>=2).length,away:domains(p).filter(e=>e.id<7).length,forts:tiles.filter(t=>t.v>=5).length},
+ achieved=commonCards().filter(c=>didMission(c,data));
+ return {...data,d,goal,mission:achieved.length>0,achieved,col}
 }
 function rank(){
  let a=G.ps.map(stats);
  for(let s of a){
  let badges=[G.first===s.p.id,G.lostFirst===s.p.id,s.r===Math.max(...a.map(t=>t.r)),s.best===Math.max(...a.map(t=>t.best))];
- s.badges=badges;s.total=s.r+s.d*5+8*s.goal+5*s.mission+3*badges.filter(Boolean).length
+ s.badges=badges;s.total=s.r+s.d*5+8*s.goal+5*s.achieved.length+3*badges.filter(Boolean).length
  }
  return a.sort((a,b)=>b.total-a.total||b.d-a.d||b.r-a.r)
 }
@@ -285,7 +302,7 @@ function replaceEra(e,permanent=false){
 function applyChange(t,a,p){
  G.used.push(...t.cards);
  if(a.pass){log('개변할 대상 없음');return}
- if(G.first<0)G.first=p.id;
+ p.changed=true;if(G.first<0)G.first=p.id;
  const c=a.card,b=key(c),e=E(a.e),target=e?ename(a.e):'미래 시대 전체';
  log(p.name+' · '+D[c].name+' / '+target);eventCard(p,c,target);
  switch(b){
@@ -398,7 +415,7 @@ function aiBranch(g){
   log:[],events:[],queue:[],deck:g.deck.slice(),dis:g.dis.slice(),changes:g.changes.slice()}
 }
 function aiCounts(){
- const a=G.ps.map(p=>({p,r:0,d:0,best:0,strong:0,colors:0,spread:0,pairs:0,early:0,away:0,
+ const a=G.ps.map(p=>({p,r:0,d:0,best:0,strong:0,forts:0,colors:0,spread:0,pairs:0,early:0,away:0,
   col:[0,0,0,0,0],count:[0,0,0,0,0,0,0,0],security:0}));
  for(const e of G.es){
   if(e.king>=0){const s=a[e.king];s.d++;if(e.early)s.early++;if(e.id!==7)s.away++}
@@ -406,16 +423,16 @@ function aiCounts(){
    if(t.owner<0)continue;
    const s=a[t.owner],n=++s.count[e.id],c=++s.col[t.id%5];
    s.r++;if(n===1)s.spread++;if(n===2)s.pairs++;
-   if(c===1)s.colors++;if(c>s.best)s.best=c;if(t.v>=6)s.strong++;
+   if(c===1)s.colors++;if(c>s.best)s.best=c;if(t.v>=6)s.strong++;if(t.v>=5)s.forts++;
    const secured=t.guard.includes(56);
    s.security+=.105*Math.min(5,t.v-1)+.027*Math.min(5,Math.max(0,t.v-6))+(secured? 0.56:t.guard.length? 0.18:0)
   }
  }
  for(const s of a){
   let p=s.p,d=p.dirt;
-  s.goal=p.id===(pending()?.who??G.turn)&&[s.d>=2,s.early>0,s.colors===5,s.spread>=4,s.strong>=2,s.d>=1&&d<=2,s.count[7]>=2&&s.r-s.count[7]>=3,s.best>=3][key(p.goal)-132];
-  s.mission=[s.pairs>=2,s.r>=3&&d<=3,s.colors>=4,s.away>=1][key(G.common)-140];
-  s.base=s.r+5*s.d+5*Number(s.mission)+3*((G.first===p.id)+(G.lostFirst===p.id));
+  s.goal=p.goal!=null&&p.id===(pending()?.who??G.turn)&&[s.d>=2,s.early>0,s.colors===5,s.spread>=4,s.strong>=2,s.d>=1&&d<=2,s.count[7]>=2&&s.r-s.count[7]>=3,s.best>=3][key(p.goal)-132];
+  s.achieved=commonCards().filter(c=>didMission(c,s));
+  s.base=s.r+5*s.d+5*s.achieved.length+3*((G.first===p.id)+(G.lostFirst===p.id));
   s.badges=3*((!a.some(q=>q.r>s.r))+(!a.some(q=>q.best>s.best)))
  }
  return a
@@ -425,8 +442,21 @@ function aiProgress(s){
  const priv=[Math.min(1,s.d/2),Math.max(...G.es.map(e=>e.early?Math.min(count[e.id],3)/3:0)),
   s.colors/5,Math.min(s.spread,4)/4,Math.min(s.strong,2)/2,s.d? 0.8:0,
   .25*Math.min(2,count[7])+Math.min(s.r-count[7],3)/6,Math.min(3,s.best)/3][k-132]||0;
- const common=[Math.min(2,s.pairs)/2,Math.min(s.r,3)/3,Math.min(s.colors,4)/4,Math.max(...count.slice(0,7))/3][key(G.common)-140];
- return 4.6*priv+2.4*Math.min(1,common)
+ const common=commonCards().reduce((n,c)=>{
+  let progress=0;
+  switch(key(c)){
+   case 140:progress=s.pairs/2;break;
+   case 141:progress=s.r/3;break;
+   case 142:progress=s.colors/4;break;
+   case 143:progress=Math.max(...count.slice(0,7))/3;break;
+   case 152:progress=s.best/4;break;
+   case 153:progress=.62*Math.min(1,s.r/3)+.38*Math.min(1,s.p.money/10);break;
+   case 154:progress=s.p.changed?1:Math.max(0,...G.es.filter(e=>e.id!==7&&!e.seen.includes(e.alt)).map(e=>s.count[e.id]/3));break;
+   case 155:progress=s.forts/3;break
+  }
+  return n+Math.min(1,progress)
+ },0);
+ return 4.6*priv+2.4*common
 }
 function aiCardValue(c,p){
  const k=key(c),gate=has(p,68)!=null,coord=has(p,110)!=null;
@@ -466,7 +496,7 @@ function aiScore(ctx){
   let v=points+q.badges*(final?1:.20+.05*G.round);
   if(!final){
    // A mission that can be regained by cleansing should not paralyse expansion.
-   if(q.mission)v-=key(G.common)===141?3.9:1.2;
+   for(const c of q.achieved)v-=[141,153].includes(key(c))?3.9:1.2;
    if(mine&&q.goal)v-=key(p.goal)===137?6.6:2.8;
    if(mine)v+=aiProgress(q)*(hard?1:.65);
    v+=q.security*(mine&&hard?1.09:.82);
@@ -509,6 +539,7 @@ function aiActions(p,hard){
    const amounts=new Set([a.min]);
    const target=v=>amounts.add(Math.max(a.min,Math.min(a.max,Math.ceil((v-base)/a.mult))));
    target(danger?4:2);
+   if(usesMission(155))target(5);
    if(key(p.goal)===136||hard)target(6);
    if(hard&&t.owner>=0&&!own&&P(t.owner).hand.length)target(t.v+6);
    if(hard&&danger&&t.owner!==p.id&&G.round>=7)target(10);
@@ -546,7 +577,7 @@ function aiPlan(p,hard){
      // Unknown cards are valued as opportunities, never read from the real piles.
      for(const t of G.queue){
       if(t.kind==='change'){
-       if(G.first<0)G.first=t.who;
+       P(t.who).changed=true;if(G.first<0)G.first=t.who;
        extra+=(t.who===id?1:-weights[t.who])*(final?1.15:2.55)
       }
       if(t.kind==='search'||t.kind==='pick')extra+=final? 0.1:t.kind==='search'?1.3:1.23
@@ -599,7 +630,7 @@ function aiPlan(p,hard){
    const fort=p.hand.find(c=>key(c)===56);
    if(fort!=null){
     const best=plays(fort).sort((a,b)=>tile(p.e,a.x).v-tile(p.e,b.x).v)[0];
-    if(best&&(key(p.goal)!==137||p.dirt+D[fort].dirt<=2)&&(key(G.common)!==141||p.dirt+D[fort].dirt<=3))return best
+    if(best&&(key(p.goal)!==137||p.dirt+D[fort].dirt<=2)&&(!usesMission(141)||p.dirt+D[fort].dirt<=3))return best
    }
    if(p.hand.length<=6&&has(p,47)==null&&has(p,48)==null)return moves(p).find(a=>a.type==='draw')||answer;
    if(has(p,47)!=null&&p.money<5&&p.dirt<7)return moves(p).find(a=>a.type==='money')||answer
@@ -622,7 +653,7 @@ function aiChoice(p,t,hard){
  if(t.kind==='seed')return select(z=>{
   const col=s.col.slice();for(const x of z.xs)col[tile(t.e,x).id%5]++;
   const spread=col.filter(Boolean).length,best=Math.max(...col);
-  return spread*((key(p.goal)===134?4:0)+(key(G.common)===142?2:0)+.25)+best*(key(p.goal)===139?4:1)
+  return spread*((key(p.goal)===134?4:0)+(usesMission(142)?2:0)+.25)+best*(key(p.goal)===139||usesMission(152)?4:1)
  });
  if(t.kind==='change'){
   function removal(e,tiles){
@@ -649,7 +680,7 @@ function aiChoice(p,t,hard){
    if(k===150)return timeline().filter(o=>o.id>t.from&&o.id!==7).reduce((n,o)=>n+reset(o),0);
    if(k===149)return timeline().filter(o=>o.id>t.from).reduce((v,o)=>v+o.tiles.reduce((n,r)=>n+(r.owner<0||r.guard.includes(59)?0:r.v<=3?removal(o,[r]):.32*weight(r.owner)),0)/6,0);
    if([120,124,151].includes(k))return reset(e);
-   if(k===126)return 4.5+(key(p.goal)===135||key(G.common)===140?1.8:0);
+   if(k===126)return 4.5+(key(p.goal)===135||usesMission(140)?1.8:0);
    if(k===128)return removal(e,z.xs.map(x=>e.tiles[x]));
    if(k===146){
     const sorted=e.tiles.slice().sort((u,v)=>v.v-u.v),cut=sorted[1].v;
@@ -690,10 +721,51 @@ function aiChoice(p,t,hard){
   return 8
  })
 }
+
+// Easy chooses a legal move for the current position. It does not search
+// sequences or estimate a rival's score, and commits modest amounts.
+function easyAction(p){
+ const e=E(p.e),n=list(p,p.e).length,available=moves(p);
+ const cards=p.hand.flatMap(c=>key(c)<60?plays(c):[]);
+ const invest=available.find(a=>a.type==='bid'&&e.tiles[a.x].owner!==p.id);
+ if(invest){
+  if(invest.min===1&&p.money>=5)invest.n=2;
+  return invest
+ }
+ const clean=available.find(a=>a.type==='clean');
+ if(clean&&p.dirt>=5)return clean;
+ const boost=cards.find(a=>[39,40].includes(key(a.card)));
+ if(boost)return boost;
+ const cash=cards.find(a=>[20,21].includes(key(a.card)))||available.find(a=>a.type==='money');
+ if(p.money<3&&cash)return cash;
+ const travel=available.filter(a=>a.type==='warp'&&!frozen(E(a.to))&&a.cost<p.money&&list(p,a.to).length<3)
+  .sort((a,b)=>distance(p.e,a.to)-distance(p.e,b.to))[0];
+ if((n>=4||frozen(e))&&travel)return travel;
+ const practice=available.find(a=>a.type==='bid'&&e.tiles[a.x].owner===p.id&&e.tiles[a.x].v<3);
+ if(practice&&p.money>=6&&n===3)return practice;
+ const jump=cards.find(a=>a.type==='bid'&&e.tiles[a.x].owner!==p.id);
+ if(jump)return jump;
+ const next=available.filter(a=>a.type==='move'&&a.x!==6&&e.tiles[a.x].owner!==p.id&&!e.tiles[a.x].guard.includes(56));
+ const step=next.find(a=>e.tiles[a.x].owner<0)||next.find(a=>e.tiles[a.x].v<p.money);
+ if(step&&!frozen(e))return step;
+ const strike=cards.find(a=>key(a.card)<=8&&a.xs?.length);
+ if(strike)return strike;
+ if(travel)return travel;
+ if(next.length&&!frozen(e)&&cash)return cash;
+ const center=available.find(a=>a.type==='move'&&a.x===6);
+ if(center&&n<6&&!frozen(e))return center;
+ if(clean)return clean;
+ const fortify=available.find(a=>a.type==='bid'&&e.tiles[a.x].v<3);
+ if(fortify)return fortify;
+ const drawTwo=available.find(a=>a.type==='draw');
+ return p.hand.length<7&&drawTwo?drawTwo:cash||{type:'end'}
+}
+function beginBriefing(){G.briefing=G.local?[0]:G.ps.filter(p=>!p.ai).map(p=>p.id)}
 function bot(){
  const p=actor(),hard=p.level==='hard',t=pending();
  if(t)return aiChoice(p,t,hard);
  if(!G.ap)return {type:'end'};
+ if(p.level==='easy')return easyAction(p);
  return aiPlan(p,hard)
 }
 

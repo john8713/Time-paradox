@@ -38,9 +38,9 @@ async function connectRoom(){
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
-  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3',title,pin])));
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.2',title,pin])));
   if(net!==n)return;
-  n.address='tp3-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
+  n.address='tp32-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
   openPeer(n)
  }catch(e){roomFail(n,e.message)}
 }
@@ -87,14 +87,18 @@ function roomUpdate(n,d){
  n.busy=false;n.recover=false;n.tries=0;if(nodeMode)n.host=d.seat===0;n.version=d.version;n.data=d;
  if(!d.game){if(modal)closeModal();lobby();return}
  const reset=first||prev.serial!==d.game.serial||prev.ps[prev.turn].e!==d.game.ps[d.game.turn].e||was!==(d.game.queue[0]?.who??d.game.turn);
- if(modal)closeModal();screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;
- if(reset||!E(focus)?.tiles.length)focus=actor().lost?7:actor().e;
- if(first||was!==viewer&&actor().id===viewer)sound([330,495,660],.5);
+ const preserve=modal&&reading&&!first&&!d.game.done;
+ if(modal&&!preserve)closeModal(false);screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;
+ if(!E(focus)?.tiles.length||reset&&(!mapPinned||actor().id===viewer)){mapPinned=false;focus=actor().lost?7:actor().e}
+ const started=prev?.briefing?.length&&!G.briefing?.length;
+ if(!G.briefing?.length&&(first||started||was!==viewer&&actor().id===viewer))sound([330,495,660],.5);
  if(G.done)sound([262,330,392,523,659],.8);
- if(first)clearEffects(fromLobby?0:G.fx);render();if(reset||G.done)scrollTo(0,0)
+ if(first){clearEffects(fromLobby?0:G.fx);resetMilestones()}
+ render();
+ if(!preserve&&(first||started||G.done||was!==viewer&&actor().id===viewer))scrollTo(0,0)
 }
 function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.ai&&!p.online))}
-function canAct(){return !actor().ai&&actor().id===viewer&&!onlinePaused()}
+function canAct(){return !G.briefing?.length&&!G.done&&!actor().ai&&actor().id===viewer&&!onlinePaused()}
 function onlineInfo(){
  let n=net;
  popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.ai?'AI · '+levelText(p):p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기에서 같은 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 게임 탭을 닫지 마세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
