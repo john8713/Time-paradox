@@ -1,0 +1,238 @@
+"use strict";
+const $=id=>document.getElementById(id),root=$('root'),layer=$('layer');
+const symbols={
+ people:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2 20v-1.5a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5V20M16 4.4a3.4 3.4 0 0 1 0 6.5m2 3q4 .6 4 6"/>',
+ bot:'<rect x="3" y="7" width="18" height="14" rx="4"/><path d="M12 7V4m-4 9v2m8-2v2M1 12v4m22-4v4"/><circle cx="12" cy="3" r="1"/>',
+ book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+ cards:'<rect x="8" y="3.5" width="13" height="17" rx="2"/><path d="m5 5-3 .8L5 21m9.5-12-2.5 3 2.5 3 2.5-3Z"/>',
+ sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
+ mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
+ full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
+ close:'<path d="M5 5l14 14M5 19 19 5"/>',menu:'<path d="M3 5h18M3 12h18M3 19h18"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ coin:'<circle cx="12" cy="12" r="9"/><path d="m12 6 5 6-5 6-5-6z"/>',
+ drop:'<path d="M12 2Q5 11 5 15a7 7 0 1 0 14 0Q19 11 12 2ZM9 15q0 2 2 3"/>',
+ target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-3 3V3m0 4h4"/>',
+ warp:'<ellipse cx="12" cy="12" rx="7" ry="10" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="3" ry="6" transform="rotate(35 12 12)"/>',
+ pin:'<path d="M12 22C9 18 4 13 4 9a8 8 0 1 1 16 0c0 4-5 9-8 13Z"/><circle cx="12" cy="9" r="3"/>',
+ history:'<path d="M3 4v6h6m-6 0a9 9 0 1 1 1 7M12 7v6l4 2"/>',
+ play:'<path d="M6 4v16l13-8z"/>',star:'<path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z"/>'
+};
+const icon=(n,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[n]+'</svg>';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'),
+btn=(s,fn,cl='',disabled=false)=>`<button class="btn ${cl}" onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`,
+circle=(i,n,f)=>`<button class="circle" title="${n}" aria-label="${n}" onclick="${f}">${icon(i)}</button>`,
+link=(i,n,f)=>`<button class="link" onclick="${f}">${icon(i)}${n}</button>`,
+fig=i=>pictures[i],pc=['#ff9079','#66cafa','#f3ce62','#8cddb5'],pid=p=>`<span class="pid" style="--pc:${pc[p.id]}">P${p.id+1}</span>`,nm=p=>esc(p.name),
+tab=(s,f,b)=>`<button onclick="${f}" class="${b?'active':''}">${s}</button>`;
+let setupSolo=true,num=2,screen='home',modal=false,viewer=-1,focus=7,selected=-1,options=[],timer,tt,fast=false,volume=true,ctx,oldFocus,storageOK=true;
+const saveKey='TimeParadoxKR-1';
+function stored(){try{return JSON.parse(localStorage.getItem(saveKey))}catch{return null}}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify(G))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 이 창을 유지해 주세요.');storageOK=false}}
+function toast(s){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
+function sound(notes=[420],length=.18){
+ if(!volume)return;
+ try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+ notes.forEach((f,i)=>{let t=ctx.currentTime+i*.095,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g).connect(ctx.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.start(t);o.stop(t+length+.01)})}catch{}
+}
+function audioButton(){return circle(volume?'sound':'mute',volume?'효과음 끄기':'효과음 켜기','audioToggle(this)')}
+function audioToggle(b){volume=!volume;b.outerHTML=audioButton();sound([440,660])}
+async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}
+function closeModal(){modal=false;root.inert=false;layer.innerHTML='';document.body.style.overflow='';oldFocus?.focus?.({preventScroll:true});if(screen==='play')schedule()}
+function popup(title,html,wide=false){
+ clearTimeout(timer);if(!modal)oldFocus=document.activeElement;modal=true;root.inert=true;document.body.style.overflow='hidden';
+ layer.innerHTML=`<div class="veil" onclick="if(event.target===this)closeModal()"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="dialog ${wide?'wide':''}"><header class="split"><h2>${esc(title)}</h2>${circle('close','닫기','closeModal()')}</header>${html}</section></div>`;
+ layer.querySelector('button')?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal)closeModal();if(e.key==='Tab'&&modal){let items=[...layer.querySelectorAll('button:not(:disabled),input,summary,a')];if(e.shiftKey&&document.activeElement===items[0]){items.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===items.at(-1)){items[0].focus();e.preventDefault()}}});
+const crest=`<svg class="crest" viewBox="0 0 120 78" fill="none" stroke="currentColor"><path d="M5 39h22m66 0h22M60 1v10m0 56v10M20 35l-7 4 7 4m80-8 7 4-7 4"/><circle cx="60" cy="39" r="30" stroke-width=".9"/><circle cx="60" cy="39" r="26" stroke-dasharray="1 3"/><path d="M60 1 98 39 60 77 22 39Z" opacity=".75"/><path d="M46 21h28M46 57h28M49 23C49 35 60 35 60 39S49 43 49 55M71 23C71 35 60 35 60 39S71 43 71 55" stroke-width="2"/><path fill="currentColor" d="m54 29 6 6 6-6zm0 23 6-5 6 5z"/><path d="M60 40v5" stroke-dasharray="1 1"/></svg>`;
+const mark=`<svg class="wordmark" viewBox="0 0 600 210" role="img" aria-label="TIME PARADOX"><defs><linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff5cb"/><stop offset=".48" stop-color="#f8d38c"/><stop offset="1" stop-color="#bf8434"/></linearGradient></defs><g text-anchor="middle" font-family="Times New Roman,Times,serif"><text x="311" y="93" font-size="123" letter-spacing="22" fill="#fff3d9">TIME</text><text x="303" y="199" font-size="113" textLength="594" lengthAdjust="spacingAndGlyphs" letter-spacing="4" fill="url(#shine)">PARADOX</text></g></svg>`;
+function home(){
+ screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
+ root.innerHTML=`<div class="tools home-tools">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
+ <div class="dust">${seq(55).map(i=>`<i style="left:${random(100)}%;top:${random(100)}%;animation-delay:-${random(15)}s;animation-duration:${8+random(10)}s"></i>`).join('')}</div>
+ <section class="home"><div class="lobby">${crest}${mark}<div class="subtitle"><i></i>타임 패러독스<i></i></div>
+ <div class="modes">
+ ${state&&!state.done?`<button class="resume" onclick="resume()">${icon('play',16)} 이어하기 · ${state.solo?'AI 대전':'함께 플레이'} · ${state.round}라운드</button>`:''}
+ <button class="mode primary" onclick="setup(true)">${icon('bot',34)}<span><b>AI 대전</b><small>혼자서 AI 1~3명과 대결</small></span></button>
+ <button class="mode" onclick="setup(false)">${icon('people',34)}<span><b>함께 플레이</b><small>한 기기에서 2~4인 교대</small></span></button>
+ </div><div class="links">${link('book','게임 가이드','guide()')}<span></span>${link('cards','카드 도감','library()')}</div></div></section>`;scrollTo(0,0)
+}
+let setupNames=[];
+function setup(solo,n=2,reset=true){
+ if(reset){setupNames=[];sound([294,440])}else layer.querySelectorAll('input').forEach((a,i)=>setupNames[i]=a.value);
+ setupSolo=solo;num=n;
+ let s=stored();
+ popup(solo?'AI 대전':'함께 플레이',`<p>${solo?'상대할 AI의 수를 선택하세요.':'한 기기를 돌려가며 플레이합니다. 앉은 순서대로 이름을 입력하세요.'}</p>
+ <div class="tabs">${[2,3,4].map(i=>tab(solo?'AI '+(i-1)+'명':i+'인','setup('+solo+','+i+',false)',n===i)).join('')}</div>
+ <div class="names">${seq(n).map(i=>`<div class="row">${pid({id:i})}${solo&&i?`<b>AI · ${['','아틀라스','셀레네','오리온'][i]}</b>`:`<input aria-label="플레이어 ${i+1} 이름" type="text" value="${esc(setupNames[i]||'')}" maxlength="10" placeholder="${solo?'나':'플레이어 '+(i+1)}">`}</div>`).join('')}</div>
+ <div class="notice">8라운드 · 라운드마다 두 차례 · 차례당 2 AP<br>첫 선공은 무작위로 정합니다.${s&&!s.done?'<br>시작하면 이전에 저장한 판을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full')}`)
+}
+function begin(){
+ let inputs=layer.querySelectorAll('input'),names=seq(num).map(i=>setupSolo&&i?'AI '+['','아틀라스','셀레네','오리온'][i]:inputs[i].value.trim()||(setupSolo?'나':'플레이어 '+(i+1)));
+ if(new Set(names).size!==names.length)return toast('서로 다른 이름을 입력해 주세요.');
+ fresh(names,setupSolo);launch()
+}
+function resume(){G=stored();if(G)launch();else home()}
+function launch(){closeModal();screen='play';document.body.className='play';viewer=G.solo?0:-1;focus=now().e;selected=-1;save();sound([220,330,440,660],.8);render()}
+function card(c,big=false){
+ let d=D[c],color=d.type.includes('방어')?'#81c4ff':d.type==='방해'?'#ff9284':d.type==='특수'?'#7ae4c6':'#e6cb91';
+ return `<article class="card ${big?'big':''}" style="--tag:${color}"><div class="name"><span class="type">${d.type} · ${String(c+1).padStart(3,'0')}</span><b>${d.name}</b></div><figure><img alt="${d.name}" src="${fig(d.key)}"></figure><div class="desc">${d.desc}</div><div class="cost">${d.price}</div></article>`
+}
+function library(i=0){
+ let groups=['전체','방해','특수','방어','워프','시간대','미래 개변','개인 목표','공통 미션'],items=D.filter(d=>!i||d.type.includes(groups[i]));
+ popup('카드 도감',`<div class="tabs">${groups.map((s,j)=>tab(s,'library('+j+')',i===j)).join('')}</div><p>${items.length}장 · 실물 카드 번호순 · 같은 종류의 복제본 포함</p><div class="library">${items.map(d=>card(d.id)).join('')}</div>`,true)
+}
+function guide(){
+ let rules=[
+ ['목표와 순서','8라운드 종료 시 점수가 가장 높은 사람이 승리합니다. 모두 22세기 중앙, 오염 0, 카드 5장으로 출발합니다. 무작위 선공부터 15·16·17·18토큰을 받습니다. 각 라운드에 선공부터 시계방향으로 두 바퀴, 한 차례에 2 AP를 씁니다. 2라운드부터 22세기에 가장 가까운 사람, 미사용 토큰이 적은 사람, 직전 순서가 빠른 사람 순으로 선공을 정합니다.'],
+ ['첫 차례에 할 일','지역을 눌러 한 칸 이동한 뒤 투자해 점령하세요. 중앙과 인접한 6개 지역 중 3개를 차지하면 시대를 지배합니다. 토큰 3개 획득, 카드 2장 뽑기, 정화, 인접 이동, 투자, 강화, 워프는 각각 1 AP입니다. 자동 토큰 지급은 없고 1~7라운드 종료 시 카드 1장을 받습니다.'],
+ ['지도와 워프','위의 시간선을 눌러 다른 시대를 살펴보세요. 매 라운드 미공개 시대가 하나 열립니다. 워프와 시간대 카드를 함께 사용하면 그 시대 중앙으로 갑니다. 과거는 한 시대마다 토큰 1개, 미래는 무료입니다. 22세기는 사라지지 않습니다.'],
+ ['투자와 방어','직접 투자는 현재 지역에서만 합니다. 기존 영향력보다 많이 걸어야 탈취합니다. 방어 후 동률이면 기존 주인이 지키며 투자한 토큰은 반환되지 않습니다. 자기 지역을 강화할 수 있고 영향력은 0이 되면 중립입니다. 즉시 방어는 대응할 때 자동으로 선택 창이 열립니다. 사전 방어는 내 차례에 설치하세요.'],
+ ['오염과 개변','워프 +1, 시대 지배 +3, 카드는 표시된 오염만 적용합니다. 오염 4부터 워프, 7부터 영향력 행사도 금지됩니다. 정화하면 2 감소합니다. 3 대 3은 기존 지배자가 유지하며 2개 이하면 상실합니다. 22세기 외 최초 지배 시 개변 2장 중 하나를 고릅니다. 복원해도 최초 기록은 유지됩니다.'],
+ ['시간미아','교체된 시대의 모든 영향력이 사라지고 그곳에 있던 말은 한 차례 쉽니다. 그다음 차례에 가장 가까운 현존 과거 시대 중앙, 없으면 22세기로 무료 복귀합니다.'],
+ ['점수와 동점','지역마다 1점, 시대마다 5점, 개인 목표 8점, 공통 미션 5점. 최초 개변과 최초 시간미아, 최다 지역 및 단일 색 최다에 각각 3점입니다. 최다 동률은 모두 받습니다. 총점, 지배 시대 수, 지역 수 순으로 비교하며 이후 공동 승리합니다.'],
+ ['디지털 판 적용 기준','설정집의 임시 운영안을 적용합니다. 시작 손패에 워프와 자유 좌표 각 1장 보장, 손패 제한 8장, 같은 시대의 카드 원거리 효과 허용, 방어는 피해자당 1장입니다. 기본 시대와 대체 시대의 최초 지배를 별도 기록합니다. 일반 행동 중 차례 종료를 선택하면 남은 AP는 사라집니다. 이 기기의 브라우저에 최근 1판이 자동 저장됩니다.']
+ ];
+ popup('게임 가이드',`<div class="book">${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 원본 설정집 PDF · 49쪽</a></div>`)
+}
+home();
+const phases={change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응'};
+function schedule(){clearTimeout(timer);if(!modal&&screen==='play'&&!G.done&&actor().ai)timer=setTimeout(()=>commit(bot()),fast?180:900)}
+function commit(a){
+ clearTimeout(timer);let old=G.serial,from=now().e;modal=false;root.inert=false;layer.innerHTML='';document.body.style.overflow='';
+ act(a);save();
+ if(!actor().ai&&!G.done&&G.serial!==old&&G.solo)sound([330,494],.45);
+ else if(G.done)sound([262,330,392,523,659],.9);
+ else if(a.type==='warp'||pending()?.kind==='change')sound([220,330,494,658],.55);
+ else if(a.type==='bid')sound([330,440],.3);else sound([284],.12);
+ if(!G.solo&&viewer!==actor().id)viewer=-1;
+ if(old!==G.serial||from!==now().e||!E(focus)?.tiles.length||pending())focus=actor().lost?7:actor().e;
+ selected=-1;render();
+ if(old!==G.serial||viewer<0||G.done)scrollTo(0,0)
+}
+function render(){
+ clearTimeout(timer);
+ if(G.done){results();return}
+ if(viewer<0){handoff();return}
+ let p=now(),v=P(viewer),e=E(focus),forced=pending(),auto=actor().ai,actions=moves(),active=!auto&&!forced,sub=G.step<G.ps.length?1:2;
+ let tip=auto?nm(actor())+' 행동 중…':forced?phases[forced.kind]:p.lost?'시간미아 · 한 차례 휴식':!G.ap?'행동을 마쳤습니다. 차례를 종료하세요.':focus!==p.e?'다른 시대를 살펴보는 중입니다.':p.dirt>=7?'오염 7 이상 · 먼저 정화하세요.':p.x===6?'테두리가 빛나는 지역을 눌러 이동하세요.':'현재 지역에 투자하거나 인접 칸으로 이동하세요.';
+ let b=actions.find(a=>a.type==='bid');
+ let previous=$('hand')?.scrollLeft||0;
+ let action=(typ,i,s,extra='')=>`<button class="action" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,19)}${s}<small>${extra}</small></button>`;
+ root.innerHTML=`<div class="game">
+ <header class="bar split"><div class="brand row">${crest}<span>TIME PARADOX</span></div><div class="round row"><img class="roundmark" src="${fig('event1')}"><b>${G.round} / 8 라운드</b><span>${sub}번째 바퀴</span></div>
+ <div class="tools">${G.solo?`<button class="speed" onclick="fast=!fast;render()">AI ×${fast?5:1}</button>`:''}${circle('history','진행 기록','historyView()')}${circle('book','가이드','guide()')}${circle('menu','메뉴','menuView()')}</div></header>
+ <nav class="timeline">${G.es.map((z,i)=>`<button class="${i===focus?'current':''}" onclick="look(${i})" ${z.tiles.length?'':'disabled'}><small>${i+1} ${z.tiles.length?z.king>=0?'· P'+(z.king+1)+' 지배':z.seen.includes(z.alt)?'· 개변 완료':'':'· 미공개'}</small><b>${ename(i)}</b><div class="pips">${G.ps.filter(o=>alive(o)&&o.e===i).map(o=>`<i style="background:${pc[o.id]}"></i>`).join('')}</div></button>`).join('')}</nav>
+ <div class="table">
+ <aside class="players panel"><div class="split"><h3>플레이어</h3>${link('target','현황','statusView()')}</div>
+ <div class="roster">${seq(G.ps.length).map(i=>P((i+G.lead)%G.ps.length)).map(o=>`<button onclick="playerView(${o.id})" class="player ${p===o?'active':''}"><div class="row">${pid(o)}<b>${nm(o)}</b><small>${o.lost?'미아':ename(o.e)}</small></div><div class="metrics"><span title="미사용 토큰">${icon('coin',16)} ${o.money}</span><span class="${o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',16)} ${o.dirt}</span><span title="손패">${icon('cards',16)} ${o.hand.length}</span><span>지역 ${owned(o).length}</span></div></button>`).join('')}</div>
+ ${G.ps.length===2?'<button class="miniLog" onclick="historyView()">'+G.log.filter(([r,s])=>!s.includes(' 차례 · ')).slice(0,3).map(([r,s])=>'<div>'+esc(s)+'</div>').join('')+'</button>':''}<div class="missions">${[G.common,v.goal].map((c,i)=>`<button onclick="showGoals()"><img src="${fig(i?'b132':'b140')}"><div><small>${i?'개인 목표 +8':'공통 미션 +5'} ${stats(v)[i?'goal':'mission']?'✓':''}</small><b>${D[c].name}</b></div></button>`).join('')}</div></aside>
+ <section class="map"><div class="split maplabel"><b>${ename(focus)} ${e.king>=0?'· '+nm(P(e.king))+' 지배':''}</b><small>${focus===7?'소멸 불가'+(G.legacy?' · 보급 '+G.legacy:''):e.seen.includes(e.alt)?'개변 완료':'최초 지배 시 개변'}</small></div>
+ <div class="hexgrid">${seq(7).map(j=>{
+ let t=e.tiles[j],spots=G.ps.filter(o=>o.x===j&&o.e===focus&&alive(o)),can=active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j),here=spots.includes(p);
+ let deg=(j*60-90)*Math.PI/180,x=j===6?50:50+34.64*Math.cos(deg),y=j===6?50:50+33.32*Math.sin(deg);
+ return `<button onclick="cell(${j})" class="hex ${can?'can':''} ${here?'here':''}" style="left:${x}%;top:${y}%;--owner:${t&&t.owner>=0?pc[t.owner]:'#a7b1bc55'}" aria-label="${loc(focus,j)} ${can?'이동':here?'현재 위치':''}"><img src="${fig(t?'t'+t.id:'e'+(focus+8*Number(e.alt)))}"><span class="pawns">${spots.map(pid).join('')}</span>
+ ${t&&t.owner>=0?`<b class="owner">P${t.owner+1} · ${t.v}</b>`:''}${t&&(t.block!=null||t.guard.length)?'<span class="buff">'+(t.block!=null?'봉쇄':'방어')+'</span>':''}</button>`
+ }).join('')}</div><div class="hint">${focus!==p.e&&!p.lost?btn('내 위치 보기','look('+p.e+')'):tip}</div>
+ </section>
+ <aside class="controls panel">
+ <div class="split"><div class="row">${pid(p)}<h3>${nm(p)}</h3></div><b class="ap">${G.ap} AP</b></div>
+ <div class="balance row"><span>${icon('coin',17)} 토큰 ${p.money}</span><span class="${p.dirt>=4?'warn':''}">${icon('drop',17)} 오염 ${p.dirt}</span></div>
+ <small class="condition">${p.lost?'시간미아':p.dirt>=7?'워프 · 영향력 금지':p.dirt>=4?'워프 금지':'정상'}${p.lock.length?' · '+p.lock.map(k=>D[k].name).join(' '):''}</small>
+ <div class="actions">${action('bid','pin',p.x===6?'지역 투자':tile(p.e,p.x)?.owner===p.id?'지역 강화':'지역 투자',b?b.min+'개부터':'현재 칸')}${action('warp','warp','시간 워프','중앙 도착')}${action('money','coin','토큰 획득','+3')}${action('draw','cards','카드 뽑기','+2')}${action('clean','drop','오염 정화','−2')}${action('move','pin','한 칸 이동','인접 칸')}</div>
+ <small class="apnote">기본 행동마다 1 AP</small>
+ ${auto?'<div class="thinking">'+nm(actor())+' 생각 중…</div>':forced?btn(phases[forced.kind]+' 선택','decision()','primary full'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()','primary full')}
+ <button class="latest" onclick="historyView()">${icon('history',16)} <span>${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</span></button>
+ </aside></div>
+ <section class="rack panel"><div class="split"><h3>내 손패 <small>${v.hand.length} / 8</small></h3><small>남은 덱 ${G.deck.length}장 · 버림 ${G.dis.length}장</small>${link('cards','도감','library()')}</div>
+ <div class="hand" id="hand">${v.hand.map(c=>`<button class="handcard ${active&&plays(c).length?'ready':''}" onclick="handView(${c})"><img src="${fig(key(c))}"><b>${D[c].name}</b><small>${D[c].type} · ${key(c)>=45&&key(c)<=55?'반응':key(c)>=68?'한 쌍':'1 AP'}</small></button>`).join('')||'<p class="muted">카드 뽑기로 손패를 채우세요.</p>'}</div></section></div>`;
+ $('hand').scrollLeft=previous;
+ if(forced&&!auto)decision();schedule()
+}
+function handoff(){
+ let p=actor();root.innerHTML=`<section class="pass"><div class="dialog"><div class="row split"><span class="gold">${G.round}라운드 · ${G.step<G.ps.length?1:2}번째 바퀴</span>${circle('menu','메뉴','menuView()')}</div><img src="${fig('b0')}"><h2>${pid(p)} ${nm(p)}</h2><p>${pending()?phases[pending().kind]+' 선택이 필요합니다.':'차례가 돌아왔습니다.'}<br>기기를 넘긴 뒤 본인만 확인하세요.</p>${btn('내 화면 열기','unlock()','primary full')}</div></section>`
+}
+function unlock(){viewer=actor().id;focus=actor().lost?7:actor().e;render()}
+function menuView(){popup('게임 메뉴',`<div class="split"><small>${storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn('계속 플레이','closeModal()','primary full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('시작 화면으로','home()','full')}`)}
+function showGoals(){let v=P(viewer);popup('목표와 미션',`<div class="duo">${card(v.goal)}${card(G.common)}</div><p>종료 시점에 조건을 만족하면 득점합니다.</p><div class="notice">현재 개인 목표 ${stats(v).goal?'달성':'미달성'} · 공통 미션 ${stats(v).mission?'달성':'미달성'}</div>`)}
+function historyView(){popup('진행 기록',G.log.map(([r,s])=>`<div class="logrow"><small>${r}R</small>${esc(s)}</div>`).join(''))}
+function playerView(i){let p=P(i),s=stats(p);popup(p.name,`${personal(p)}<div class="row">${pid(p)} ${p.lost?'시간미아':ename(p.e)+' · '+loc(p.e,p.x)}</div><p>토큰 ${p.money} · 시간오염 ${p.dirt} · 손패 ${p.hand.length}장</p><div class="notice">지역 ${s.r}개 · 시대 ${s.d}개 · 단일 색 최대 ${s.best}개</div><p>${fields.map((v,j)=>v+' '+s.col[j]).join(' / ')}</p><p>${p.shield?'시간 보호막 적용 중':''} ${p.next.length?'다음 차례 · '+p.next.map(k=>D[k].name).join(', '):''}</p>${G.es.filter(e=>list(p,e.id).length).map(e=>btn(ename(e.id)+' · '+list(p,e.id).length+'개'+(e.king===i?' 지배':''),'closeModal();look('+e.id+')','full')).join('')}`)}
+function statusView(){popup('시간선 현황',`<p><img width="27" style="vertical-align:middle" src="${fig('event4')}"> 최초 개변 · ${G.first<0?'없음':nm(P(G.first))}<br><img width="27" style="vertical-align:middle" src="${fig('event5')}"> 최초 시간미아 · ${G.lostFirst<0?'없음':nm(P(G.lostFirst))}</p>${G.ps.map(p=>`<button class="selectable" onclick="playerView(${p.id})">${pid(p)} ${nm(p)}<small>지역 ${owned(p).length} · 시대 ${domains(p).length} · 한 색 최대 ${stats(p).best}</small></button>`).join('')}<h3>시대별 지역 수</h3>${G.es.filter(e=>e.tiles.length).map(e=>btn(ename(e.id)+' · '+G.ps.map(p=>'P'+(p.id+1)+' '+list(p,e.id).length).join(' / '),'closeModal();look('+e.id+')','full')).join('')}`)}
+function look(i){focus=i;render()}
+function passTurn(){if(G.ap)popup('차례 종료',`<p>남은 ${G.ap} AP가 사라집니다. 차례를 마칠까요?</p>${btn('차례 종료', "commit({type:'end'})",'primary full')}`);else commit({type:'end'})}
+function cell(x){
+ let e=E(focus),t=e.tiles[x],p=now(),same=p.e===focus&&!p.lost&&!pending()&&!p.ai;
+ let a=same?moves().find(o=>o.x===x):null;
+ let info=(t?fields[t.id%5]+' · '+(t.owner<0?'중립':nm(P(t.owner))+' · 영향력 '+t.v)+(t.block!=null?' · 공간 봉쇄':'')+' '+t.guard.map(k=>D[k].name).join(' '):'시간대 중앙 · 투자 불가');
+ let html=`<div class="center"><img class="tileart" src="${fig(t?'t'+t.id:'e'+(focus+8*Number(e.alt)))}"><p>${info}</p></div>`;
+ if(a){options=[a];html+=btn(a.type==='move'?'여기로 이동 · 1 AP':t.owner===p.id?'강화하기':'투자하기','selectAction(0)','primary full')}
+ else if(focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=moves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):'<p>이 시대로 워프할 수 없습니다. 카드 한 쌍, 토큰, 오염, AP를 확인하세요.</p>'}
+ else html+='<small>'+(G.ap?(p.x===x?'현재 위치입니다. 토큰과 오염, 방어 상태를 확인하세요.':'변이 맞닿은 타일로만 이동할 수 있습니다.'):'남은 AP가 없습니다.')+'</small>';
+ popup(ename(focus)+' · '+loc(focus,x),html)
+}
+function basic(type){
+ let a=moves().filter(z=>z.type===type);
+ if(['money','draw','clean'].includes(type))commit(a[0]);
+ else if(type==='bid'){options=a;selectAction(0)}
+ else popup(type==='move'?'인접 타일 선택':'워프 목적지',`<p>${type==='move'?'이동 비용 1 AP':'1 AP · 오염 +1 · 타임워프와 목적지 카드 각 1장'}</p>`+optionList(a))
+}
+function reason(c){
+ let p=now(),k=key(c);
+ if(k>=45&&k<=55)return '즉시 방어 카드입니다. 대응 가능한 사건이 발생하면 선택 창이 열립니다.';
+ if(p.ai||pending())return '내 행동 차례에 사용할 수 있습니다.';
+ if(!G.ap)return '남은 AP가 없습니다.';
+ if((k>=68||k>=28&&k<=30)&&p.dirt>=4)return '오염을 3 이하로 낮추면 워프할 수 있습니다.';
+ if(k>=68||k===31)return '목적지 공개 여부, 카드 한 쌍, 이동 토큰과 봉쇄 상태를 확인하세요.';
+ if(p.dirt>=7&&[27,32,33,34,35,36,37,38,57].includes(k))return '오염을 6 이하로 낮춰야 영향력을 행사할 수 있습니다.';
+ return '현재 시대에 유효한 대상이 없거나 사용 조건을 충족하지 못했습니다.'
+}
+function handView(c){
+ let a=now()===P(viewer)&&!pending()?plays(c):[];
+ popup('손패 확인',card(c,true)+(a.length?'<h3>'+([68,94,96,98,100,102,104,106,108,110,28,29,30,31].includes(key(c))?'목적지 선택':'카드 사용')+'</h3>'+optionList(a):'<div class="notice">'+reason(c)+'</div>'))
+}
+
+function optionList(a,detail=false){
+ options=a;
+ return '<div class="options">'+a.map((z,i)=>{
+ let d=D[z.card];
+ return `<button class="selectable" onclick="selectAction(${i})">${detail&&d?'<img src="'+fig(d.key)+'">':''}<div><b>${esc(z.label)}</b>${detail&&d?'<br><small>'+d.desc+' · '+d.price+'</small>':''}</div></button>`
+ }).join('')+'</div>'
+}
+function selectAction(i){
+ let a=options[i];if(!a)return;
+ if(a.max!=null&&(a.max>1||a.type==='bid')){
+ let k=key(a.card),t=tile(now().e,a.x);
+ popup(a.type==='bid'?'영향력 투자':D[a.card].name,`<p>${esc(a.label)}<br>선택 범위 ${a.min} ~ ${a.max}개</p><div class="number">${btn('−','adjust(-1)')}<input id="amount" aria-label="토큰 수" type="number" inputmode="numeric" value="${a.n}" min="${a.min}" max="${a.max}">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
+ <div class="notice">${a.type==='bid'?'현재 영향력 '+t.v+' · 보유 토큰 '+now().money+'개'+(a.mult===2?' · 투자량의 2배 적용':'')+'<br>방어로 탈취에 실패해도 토큰을 소비합니다.':D[a.card].desc}</div>${btn('확정','confirmN('+i+')','primary full')}`)
+ }else commit(a)
+}
+function adjust(n){let q=$('amount');q.value=Math.min(+q.max,Math.max(+q.min,+q.value+n))}
+function confirmN(i){let a=options[i],n=Number($('amount').value);if(!Number.isInteger(n)||n<a.min||n>a.max)return toast('범위 안의 정수를 입력해 주세요.');commit({...a,n})}
+function decision(){
+ let t=pending(),a=choices(),body='';
+ if(t.kind==='change'){
+ body='<p><img width="27" style="vertical-align:middle" src="'+fig('b120')+'"> '+ename(t.from)+' 최초 지배 · 적용할 카드와 대상을 선택하세요.</p><div class="duo">'+t.cards.map(c=>card(c)).join('')+'</div>';
+ for(let z of a)if(!z.pass)z.label=D[z.card].name+' · '+z.label;
+ body+='<h3>가능한 개변</h3>'+optionList(a)
+ }else{
+ let text=t.kind==='discard'?'손패가 8장이 될 때까지 버릴 카드를 고르세요.':t.kind==='search'?'덱에서 가져올 카드 1장을 선택하세요.':t.kind==='pick'?'획득할 카드 '+t.left+'장을 한 장씩 선택하세요.':t.kind==='bid'?nm(P(t.by))+'의 투자 '+t.v+' / 나의 영향력 '+tile(t.e,t.x).v+' · '+loc(t.e,t.x):t.kind==='lost'?'현재 시대가 소멸했습니다. 시간의 닻으로 탈출할 수 있습니다.':nm(P(t.by))+' · '+D[t.k].name+'<br>'+D[t.k].desc+(t.loss?' ('+loc(t.e,t.x)+' −'+t.loss+')':'');
+ if(t.kind==='search')a.sort((u,v)=>u.label.localeCompare(v.label,'ko'));
+ body='<div class="notice">'+text+'</div>'+optionList(a,true)
+ }
+ popup(phases[t.kind],body)
+}
+function results(){
+ let a=rank(),best=a[0],wins=a.filter(s=>s.total===best.total&&s.d===best.d&&s.r===best.r);
+ root.innerHTML=`<section class="endgame"><div class="dialog wide"><div class="center">${crest}<p>8라운드 종료 · 최종 결산</p><h2>${wins.map(s=>nm(s.p)).join(' · ')} ${wins.length>1?'공동 ':''}승리</h2><p class="gold">${best.total}점</p></div>
+ ${a.map(s=>`<div class="score"><div class="split"><div class="row">${pid(s.p)}<b>${nm(s.p)}</b></div><h2>${s.total}점</h2></div><p>지역 ${s.r}점 · 시대 ${s.d*5}점 · 개인 목표 ${8*s.goal}점 · 공통 미션 ${5*s.mission}점 · 업적 ${s.badges.filter(Boolean).length*3}점</p><small>${D[s.p.goal].name} ${s.goal?'달성':'미달성'} · ${['첫 개변','첫 미아','최다 지역','단일 색 최다'].filter((v,i)=>s.badges[i]).join(' / ')||'업적 없음'}</small></div>`).join('')}
+ <p>공통 미션 · ${D[G.common].name} / ${D[G.common].desc}</p>
+ <div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
+}
+
+
+function personal(p){
+ let n=p.money,notes=[];
+ for(let i of [3,2,1,0]){let d=[1,5,10,20][i],num=Math.floor(n/d);n%=d;if(num)notes.push('<span><img width="28" src="'+fig('chip'+i)+'"> × '+num+'</span>')}
+ return `<div class="personal"><img src="${fig('player'+p.id)}" alt="P${p.id+1} 개인 보드"><img class="meter" style="left:${(11+14.3*Math.min(p.dirt,11))/1.8}%" src="${fig('marker'+p.id)}"><div class="coins">${notes.join(' ')||'0'}</div>${p.lost?'<strong style="left:'+(p.lost===2?49:81)+'%">시대 '+(p.e+1)+'</strong>':''}${p.dirt>11?'<b>'+p.dirt+'</b>':''}</div>`
+}
