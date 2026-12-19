@@ -1,0 +1,86 @@
+"use strict";
+// Both direct rooms and the optional Node server run the same authoritative rules.
+function roomText(value,limit) {
+ if(typeof value!=='string')return '';
+ const s=value.normalize('NFC').trim();
+ return s.length<=limit&&!/[\u0000-\u001f\u007f<>]/u.test(s)?s:'';
+}
+function ruleKey(a){
+ return JSON.stringify(['type','card','pass','e','to','x','xs','q','gate','coord'].map(k=>a[k]??null))
+}
+function checkedAction(input){
+ if(!input||typeof input!=='object')return null;
+ const all=pending()?choices():[...moves(),...now().hand.flatMap(plays),{type:'end'}];
+ const match=all.find(x=>ruleKey(x)===ruleKey(input));
+ if(!match)return null;
+ if(match.max!=null){
+  if(!Number.isSafeInteger(input.n)||input.n<match.min||input.n>match.max)return null;
+  match.n=input.n
+ }
+ return match
+}
+function personalState(game,seat){
+ const g=JSON.parse(JSON.stringify(game));
+ for(const p of g.ps)if(p.id!==seat){
+  p.hand=p.hand.map(()=>null);
+  if(!g.done)p.goal=null
+ }
+ let t=g.queue[0];
+ g.queue=t?[t.who===seat?t:{who:t.who,kind:t.kind}]:[];
+ g.log=g.log.slice(0,50);
+ g.deck=t?.who===seat&&t.kind==='search'?g.deck.sort((a,b)=>a-b):g.deck.map(()=>null);
+ g.dis=g.dis.map(()=>null);g.pool=[];g.changes=[];g.used=[];
+ return g
+}
+class TimeRoom{
+ constructor(title,pin){
+  this.title=title;this.pin=pin;this.players=[];this.game=null;this.version=0;this.closed=false
+ }
+ enter(name,id,pin){
+  name=roomText(name,12);
+  if(this.closed)throw Error('종료된 방입니다.');
+  if(!name||typeof id!=='string'||!(/^[a-f0-9]{40}$/).test(id))throw Error('닉네임을 확인해 주세요.');
+  if(this.pin!==pin)throw Error('입장 암호가 맞지 않습니다.');
+  let i=this.players.findIndex(p=>p.id===id);
+  if(i>=0){if(this.players[i].name!==name)throw Error('기존 닉네임으로 재접속하세요.');this.presence(id,true);return i}
+  if(this.game)throw Error('진행 중인 방입니다. 원래 기기로 다시 접속하세요.');
+  if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
+  if(this.players.some(p=>p.name===name))throw Error('이미 사용 중인 닉네임입니다.');
+  this.players.push({name,id,online:true});this.version++;return this.players.length-1
+ }
+ presence(id,on){
+  let o=this.players.find(p=>p.id===id);
+  if(o&&o.online!==on){o.online=on;this.version++}
+ }
+ packet(id){
+  const seat=this.players.findIndex(p=>p.id===id);
+  if(seat<0||this.closed)return {closed:true};
+  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online})=>({name,online})),game:this.game?personalState(this.game,seat):null}
+ }
+ command(id,msg){
+  const seat=this.players.findIndex(p=>p.id===id);
+  if(seat<0||this.closed)throw Error('방 연결이 종료되었습니다.');
+  if(msg.kind==='leave'){
+   if(seat===0){this.closed=true;this.version++}
+   else if(!this.game){this.players.splice(seat,1);this.version++}
+   else this.presence(id,false);
+   return
+  }
+  if(msg.version!==this.version)throw Error('상태가 바뀌었습니다. 현재 화면에서 다시 선택하세요.');
+  if(msg.kind==='remove'&&!this.game&&seat===0&&Number.isInteger(msg.seat)&&msg.seat>0&&msg.seat<this.players.length){this.players.splice(msg.seat,1);this.version++;return}
+  if(this.players.some(p=>!p.online))throw Error('다른 플레이어가 다시 연결될 때까지 기다려 주세요.');
+  const before=G;
+  try{
+   if(msg.kind==='start'&&seat===0&&!this.game&&this.players.length>=2){
+    fresh(this.players.map(p=>p.name),false)
+   }else if(msg.kind==='play'&&this.game&&!this.game.done){
+    G=JSON.parse(JSON.stringify(this.game));
+    if(actor().id!==seat)throw Error('현재 행동할 차례가 아닙니다.');
+    let a=checkedAction(msg.action);
+    if(!a)throw Error('현재 선택할 수 없는 행동입니다.');
+    act(a)
+   }else throw Error('방장만 대기실에서 게임을 시작할 수 있습니다.');
+   this.game=G;this.version++
+  }finally{G=before}
+ }
+}

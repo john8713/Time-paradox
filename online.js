@@ -1,0 +1,196 @@
+'use strict';
+let net=null, roomForm={}, joinTab='create';
+const nodeMode=!!window.TIME_NODE;
+const hexBytes=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join('');
+function randomSeat(){return hexBytes(crypto.getRandomValues(new Uint8Array(20)))}
+function seatId(title,name,create){
+ const key='tp-seat:'+JSON.stringify([title,name]);
+ let id=randomSeat();
+ try{if(!create)id=localStorage.getItem(key)||id;localStorage.setItem(key,id)}catch{}
+ return id
+}
+function onlineDialog(tab='create',message=''){
+ if($('roomname'))roomForm={title:$('roomname').value,name:$('nickname').value,pin:$('roompin').value};
+ joinTab=tab;let create=tab==='create';
+ popup('온라인 멀티플레이',`<div class="tabs">
+ <button class="${create?'active':''}" onclick="onlineDialog('create')">서버 만들기</button>
+ <button class="${!create?'active':''}" onclick="onlineDialog('join')">서버 참가</button></div>
+ <form onsubmit="event.preventDefault();connectRoom()">
+ <label for="roomname">서버명</label><input type="text" required maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}">
+ <label for="nickname">내 닉네임</label><input type="text" required maxlength="12" id="nickname" placeholder="다른 사람과 구분되는 이름" value="${esc(roomForm.name||'')}">
+ <label for="roompin">입장 암호 · 선택</label><input type="password" maxlength="24" id="roompin" placeholder="게임 전용 암호" autocomplete="off" value="${esc(roomForm.pin||'')}">
+ <div class="notice" id="netmsg">${esc(message||(create?'서버명과 암호를 친구에게 알려 주세요. 방장을 포함해 2~4명이 모이면 시작할 수 있습니다.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 재입장은 원래 기기와 닉네임을 사용하세요.'))}</div>
+ <button class="btn primary full" id="goOnline">${create?'대기실 열기':'참가하기'}</button></form>
+ <p class="help">${nodeMode?'같은 서버 주소로 접속한 기기를 연결합니다.':'PeerJS로 기기를 직접 연결합니다. 방장 화면을 열어 두세요. 방장이 나가면 방이 종료됩니다. 연결 과정에서 참가 기기끼리 IP 주소가 공유될 수 있습니다.'}</p>`)
+}
+function onlineWaiting(n,s){
+ screen='lobby';clearTimeout(timer);closeModal();document.body.className='play';
+ root.innerHTML=`<section class="pass"><div class="dialog"><div class="center">${crest}<h2>${esc(n.title)}</h2><p id="connecting">${esc(s)}</p></div>${btn('취소','leaveRoom()','full')}</div></section>`
+}
+async function connectRoom(){
+ if(net)return;
+ let title=roomText($('roomname').value,24),name=roomText($('nickname').value,12),pin=$('roompin').value.trim().normalize('NFC'),host=joinTab==='create';
+ if(!title||!name){$('netmsg').textContent='서버명과 닉네임을 입력하세요. 꺾쇠는 쓸 수 없습니다.';return}
+ roomForm={title,name,pin};
+ let n=net={title,name,pin,id:seatId(title,name,host),host,version:-1,conns:new Map(),busy:false,tries:0};
+ onlineWaiting(n,host?'서버를 여는 중…':'서버를 찾는 중…');
+ if(nodeMode){await postRoom(n,{kind:joinTab,name,pin});return}
+ try{
+  if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
+  if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v2',title,pin])));
+  if(net!==n)return;
+  n.address='tp22-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
+  openPeer(n)
+ }catch(e){roomFail(n,e.message)}
+}
+function stopNet(n){
+ if(!n)return;clearTimeout(n.timer);clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.retry);clearTimeout(n.ack);
+ if(net===n)net=null;
+ n.peer?.destroy()
+}
+function roomFail(n,message){
+ if(net!==n)return;stopNet(n);home();onlineDialog(n.host?'create':'join',message)
+}
+function askLeave(){
+ if(!net)return home();
+ popup(net.host?'서버 종료':'방 나가기',`<p>${net.host?'모든 참가자의 게임이 종료됩니다. 서버를 닫을까요?':net.data?.game&&!net.data.game.done?'다른 참가자는 돌아올 때까지 기다려야 합니다. 같은 기기와 닉네임으로 재입장할 수 있습니다.':'시작 화면으로 돌아갈까요?'}</p>${btn(net.host?'서버 종료':'나가기','leaveRoom()','primary full')}${btn('계속하기','closeModal()','full')}`)
+}
+function leaveRoom(){
+ let n=net;if(!n)return home();
+ let msg={kind:'leave',id:n.id,title:n.title,version:n.version};
+ if(nodeMode)fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg),keepalive:true}).catch(()=>{});
+ else if(n.host){for(let conn of n.conns.values())sendChannel(conn,{closed:true})}
+ else if(n.link)sendChannel(n.link,msg);
+ net=null;setTimeout(()=>stopNet(n),240);roomForm={};home()
+}
+function lobby(){
+ let n=net,d=n.data,ready=d.players.length>1&&d.players.every(p=>p.online);
+ screen='lobby';document.body.className='play';
+ root.innerHTML=`<section class="pass"><div class="dialog onlineLobby"><div class="split"><div class="gold">온라인 대기실</div><small>${d.players.length} / 4명</small></div>
+ <h2>${esc(n.title)}</h2>
+ <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누르고 같은 서버명'+(n.pin?'과 암호':'')+'을 입력하세요.':'방장이 게임을 시작하면 자동으로 이동합니다.'}</div>
+ ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)} ${i===d.seat?'(나)':''}</b><small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>${n.host&&i?circle('close','참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
+ ${n.host?btn(ready?'게임 시작':'참가자를 기다리는 중…',"roomCommand({kind:'start'})",'primary full',!ready):'<p>곧 시작합니다.</p>'}
+ ${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}</div></section>`
+}
+function roomUpdate(n,d){
+ if(net!==n||!d)return;
+ if(d.closed)return roomFail(n,'서버가 없거나 종료됐습니다. 방장과 서버명을 확인하세요.');
+ if(d.error){n.busy=false;clearTimeout(n.ack);if(!n.data)return roomFail(n,d.error);toast(d.error);return}
+ if(d.same||d.version<n.version||d.version===n.version&&!n.recover)return;
+ if(!Array.isArray(d.players)||!d.players[d.seat]||d.players.length>4)return;
+ clearTimeout(n.watch);clearTimeout(n.ack);
+ const prev=n.data?.game,was=prev&&(prev.queue[0]?.who??prev.turn),first=!prev;
+ n.busy=false;n.recover=false;n.tries=0;if(nodeMode)n.host=d.seat===0;n.version=d.version;n.data=d;
+ if(!d.game){if(modal)closeModal();lobby();return}
+ const reset=first||prev.serial!==d.game.serial||prev.ps[prev.turn].e!==d.game.ps[d.game.turn].e||was!==(d.game.queue[0]?.who??d.game.turn);
+ if(modal)closeModal();screen='play';document.body.className='play';viewer=d.seat;G=d.game;
+ if(reset||!E(focus)?.tiles.length)focus=actor().lost?7:actor().e;
+ if(first||was!==viewer&&actor().id===viewer)sound([330,495,660],.5);
+ if(G.done)sound([262,330,392,523,659],.8);
+ render();if(reset||G.done)scrollTo(0,0)
+}
+function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.online))}
+function canAct(){return !net||!onlinePaused()&&actor().id===viewer}
+function onlineInfo(){
+ let n=net;
+ popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기와 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 탭을 유지해 주세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
+}
+function roomCommand(msg){
+ const n=net;if(!n||n.busy)return;
+ if(msg.kind==='play'&&!canAct())return toast('현재 행동할 수 없습니다.');
+ msg={...msg,version:n.version};n.busy=true;
+ if(nodeMode){postRoom(n,msg);return}
+ if(n.host){
+  try{n.room.command(n.id,msg);broadcast(n)}catch(e){n.busy=false;toast(e.message)}
+ }else{
+  if(!sendChannel(n.link,msg))return retryGuest(n);
+  n.ack=setTimeout(()=>{if(net===n&&n.busy)retryGuest(n)},8000)
+ }
+}
+async function postRoom(n,msg){
+ if(n!==net)return;
+ clearTimeout(n.timer);
+ try{
+  const resp=await fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,title:n.title,id:n.id}),signal:AbortSignal.timeout(6500)});
+  if(!resp.ok)throw Error();
+  let d=await resp.json();if(n!==net)return;
+  if(msg.kind!=='poll')n.busy=false;n.tries=0;
+  roomUpdate(n,d)
+ }catch{
+  if(net!==n)return;
+  if(!n.data)return roomFail(n,'서버에 연결하지 못했습니다. 주소와 네트워크를 확인하세요.');
+  n.busy=false;n.recover=true;if(++n.tries===1)toast('연결을 복구하고 있습니다.');
+ }
+ if(net===n){clearTimeout(n.timer);n.timer=setTimeout(()=>postRoom(n,{kind:'poll',version:n.recover?-1:n.version}),n.data?.game?900:1250)}
+}
+function sendChannel(c,msg){try{if(c?.open){c.send(msg);return true}}catch{}return false}
+function broadcast(n){
+ if(n!==net)return;
+ roomUpdate(n,n.room.packet(n.id));
+ for(let [id,c] of n.conns)sendChannel(c,n.room.packet(id))
+}
+function acceptPeer(n,c){
+ if(net!==n||!n.host||c.serialization!=='json'){c.close();return}
+ let who=null;let idle=setTimeout(()=>{if(!who)c.close()},12000);
+ c.on('data',m=>{
+  if(net!==n||!m||typeof m!=='object')return;
+  try{
+   if(!who){
+    if(m.kind!=='join')return;
+    if(n.id===m.id)throw Error('방장과 다른 닉네임을 사용해 주세요.');
+    n.room.enter(m.name,m.id,m.pin);
+    clearTimeout(idle);who=m.id;let old=n.conns.get(who);n.conns.set(who,c);if(old&&old!==c)old.close();
+   }else{
+    if(n.conns.get(who)!==c)return;
+    if(m.kind==='ping'){sendChannel(c,{pong:true});return}
+    n.room.command(who,m);
+    if(m.kind==='leave')n.conns.delete(who)
+   }
+   broadcast(n)
+  }catch(e){sendChannel(c,{error:e.message});if(who)sendChannel(c,n.room.packet(who))}
+ });
+ function drop(){clearTimeout(idle);if(net!==n||!who||n.conns.get(who)!==c)return;n.conns.delete(who);n.room.presence(who,false);broadcast(n)}
+ c.on('close',drop);c.on('error',drop)
+}
+function retryGuest(n){
+ if(net!==n||n.host||n.retry)return;
+ clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.ack);n.recover=true;n.busy=false;
+ if(!n.data||++n.tries>5)return roomFail(n,n.data?'방장 연결이 끊겼습니다. 같은 이름으로 다시 참가하세요.':'방을 찾을 수 없습니다. 서버명과 암호를 확인하세요. 직접 연결이 막힌 경우 동봉된 서버를 이용하세요.');
+ if(n.tries===1)toast('방장과 다시 연결하는 중입니다.');
+ n.retry=setTimeout(()=>{n.retry=null;connectGuest(n)},1800)
+}
+function connectGuest(n){
+ if(net!==n)return;
+ const old=n.link,c=n.peer.connect(n.address,{reliable:true,serialization:'json'});n.link=c;old?.close();
+ n.watch=setTimeout(()=>retryGuest(n),15000);
+ c.on('open',()=>{
+  if(net!==n||c!==n.link)return;
+  sendChannel(c,{kind:'join',name:n.name,pin:n.pin,id:n.id});
+  n.last=Date.now();clearInterval(n.pulse);
+  n.pulse=setInterval(()=>{if(net===n&&n.link===c){if(Date.now()-n.last>17000)retryGuest(n);else sendChannel(c,{kind:'ping'})}},5000)
+ });
+ c.on('data',d=>{if(net!==n||c!==n.link)return;n.last=Date.now();if(!d?.pong)roomUpdate(n,d)});
+ const drop=()=>{if(n.link===c)retryGuest(n)};
+ c.on('error',drop);c.on('close',drop)
+}
+function openPeer(n){
+ let p=n.peer=new Peer(n.host?n.address:undefined,{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});
+ n.watch=setTimeout(()=>roomFail(n,'연결 서버 응답이 없습니다. 인터넷 연결을 확인하세요.'),20000);
+ p.on('open',()=>{
+  if(net!==n||n.data)return;clearTimeout(n.watch);
+  if(n.host){n.room=new TimeRoom(n.title,n.pin);n.room.enter(n.name,n.id,n.pin);broadcast(n)}
+  else connectGuest(n)
+ });
+ p.on('connection',c=>acceptPeer(n,c));
+ p.on('disconnected',()=>{if(net===n&&!p.destroyed)setTimeout(()=>{if(n===net&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch{}},1500)});
+ p.on('error',e=>{
+  if(net!==n)return;
+  if(e.type==='unavailable-id')return roomFail(n,'이미 사용 중인 서버명입니다. 다른 이름을 선택하세요.');
+  if(e.type==='peer-unavailable')return retryGuest(n);
+  if(!n.data)return roomFail(n,'기기 연결 실패 · '+e.type+' / 인터넷이나 서버 설정을 확인하세요.');
+  if(n.host)toast('일부 기기의 연결이 불안정합니다.');else if(!n.link?.open)retryGuest(n)
+ })
+}
+window.addEventListener('beforeunload',e=>{if(net?.host&&!nodeMode&&net.data&&!net.data.game?.done){e.preventDefault();e.returnValue=''}});

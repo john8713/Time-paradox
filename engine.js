@@ -12,7 +12,7 @@ freeTile=()=>({id:G.pool.pop(),owner:-1,v:0,guard:[]});
 function log(s){G.log.unshift([G.round,s]);if(G.log.length>500)G.log.pop()}
 function fresh(names,solo){
  let n=names.length,goals=shuffle(seq(8,132)),lead=random(n);
- G={solo,round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(120)),dis:[],changes:shuffle(seq(12,120)),used:[],pool:shuffle(seq(60)),common:140+random(4),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
+ G={solo,round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(120).concat(seq(16,144))),dis:[],changes:shuffle(seq(12,120)),used:[],pool:shuffle(seq(60)),common:140+random(4),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
  es:seq(8).map(id=>({id,tiles:[],alt:false,seen:[],king:-1})),
  ps:names.map((name,i)=>({id:i,name,ai:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
  for(let p of G.ps) p.hand=[68,110].map(k=>remove(G.deck,G.deck.find(c=>key(c)===k)));
@@ -26,7 +26,7 @@ function use(p,c){G.dis.push(remove(p.hand,c))}
 function decay(t){if(t.v<=0){t.v=0;t.owner=-1;t.guard=[]}}
 function dirt(p,n){p.dirt=Math.max(0,p.dirt+n)}
 function startTurn(){
- G.serial++;let p=now();G.ap=2;G.bonus=false;p.shield=false;p.lock=p.next;p.next=[];
+ G.serial++;let p=now();G.ap=3;G.bonus=false;p.shield=false;p.lock=p.next;p.next=[];
  for(let e of G.es)for(let t of e.tiles){if(t.block===p.id)delete t.block;if(t.owner===p.id)t.guard=t.guard.filter(k=>k!==56)}
  if(p.lock.includes(13))G.ap--;
  if(p.lost===2){p.lost=1;G.ap=0;log(p.name+' · 시간미아로 한 차례 휴식');return}
