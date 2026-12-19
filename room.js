@@ -29,7 +29,7 @@ function personalState(game,seat){
  g.queue=t?[t.who===seat?t:{who:t.who,kind:t.kind}]:[];
  g.log=g.log.slice(0,50);
  g.deck=t?.who===seat&&t.kind==='search'?g.deck.sort((a,b)=>a-b):g.deck.map(()=>null);
- g.dis=g.dis.map(()=>null);g.pool=[];g.changes=[];g.used=[];
+ g.dis=g.dis.map(()=>null);g.branchBag=[];g.pool=[];g.changes=[];g.used=[];
  return g
 }
 class TimeRoom{
