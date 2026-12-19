@@ -31,7 +31,7 @@ function startTurn(){
  if(p.lock.includes(13))G.ap--;
  if(p.lost===2){p.lost=1;G.ap=0;log(p.name+' · 시간미아로 한 차례 휴식');return}
  if(p.lost===1){returnPast(p)}
- log(p.name+' 차례 · '+ename(p.e))
+ log((p.name==='나'?'내':p.name+'의')+' 차례 · '+ename(p.e))
 }
 function returnPast(p){
  let dst=G.es.filter(e=>e.tiles.length&&e.id<p.e).at(-1);p.e=dst?.id??7;p.x=6;p.lost=0;log(p.name+' · '+ename(p.e)+' 중앙으로 복귀')
@@ -87,7 +87,7 @@ function warps(p,card){
  let coords=normal?p.hand.filter(c=>key(c)===94+2*to||key(c)===110):[null];
  if(k>=94)coords=coords.filter(v=>v===card);
  for(let coord of coords.filter((v,i)=>i===coords.findIndex(u=>key(u)===key(v)))){
- a.push({type:'warp',to,cost,card:normal&&k!==31?undefined:card,gate:normal?gate:null,coord,label:ename(to)+' · '+cost+'토큰'+(normal?' / '+D[coord].name:'')})
+ a.push({type:'warp',to,cost,card:normal&&k!==31?undefined:card,gate:normal?gate:null,coord,label:ename(to)+' · 토큰 '+cost+'개'+(normal?' / '+D[coord].name:'')})
  }
  }
  return a
@@ -137,7 +137,7 @@ function plays(c){
  if(k===26)add(loc(p.e,j),{x:j});else{let b=bid(p,j,c);if(b)a.push(b)}}
  }else if(k===36){let b=bid(p,x,c);if(b)a.push(b)}
  else if(k===37){
- for(let i of seq(6))for(let j of seq(6))if(i!==j&&e.tiles[i].owner===p.id&&e.tiles[j].owner===p.id)add(loc(p.e,i)+' 에서 '+loc(p.e,j),{x:i,to:j,n:1,min:1,max:e.tiles[i].v})
+ for(let i of seq(6))for(let j of seq(6))if(i!==j&&e.tiles[i].owner===p.id&&e.tiles[j].owner===p.id)add(loc(p.e,i)+' → '+loc(p.e,j),{x:i,to:j,n:1,min:1,max:e.tiles[i].v})
  }else if(k===38){
  if(t&&targets.includes(x)&&t.v<=5)a.push({type:'bid',card:c,x,n:0,fixed:t.v+1,label:loc(p.e,x)+' · 영향력 '+(t.v+1)})
  }else{
@@ -165,7 +165,7 @@ function execute(a){
  if(k===27)p.x=a.x;
  let v=a.fixed??a.n*a.mult;
  p.money-=a.n;
- log(name+loc(p.e,a.x)+'에 영향력 '+v+' 투자');
+ log(name+loc(p.e,a.x)+' · 영향력 '+v+' 투자');
  if(u.owner<0||u.owner===p.id){u.owner=p.id;u.v+=v}
  else G.queue.push({kind:'bid',who:u.owner,by:p.id,x:a.x,v,e:p.e});break
  }
@@ -264,7 +264,7 @@ function resolve(t,a){
  }
  if(c!=null){use(p,c);dirt(p,D[c].dirt);log(p.name+' · '+D[c].name)}
  if(t.kind==='lost'){
- if(b===53)returnPast(p);else {if(G.lostFirst<0)G.lostFirst=p.id;p.lost=2;log(p.name+' · 시간미아 발생')}return
+ if(b===53)returnPast(p);else {if(G.lostFirst<0)G.lostFirst=p.id;p.lost=2;log(p.name+' · 시간미아가 됨')}return
  }
  if(t.kind==='bid'){
  if(b===47){p.money-=a.n;u.v+=a.n}

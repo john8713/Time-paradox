@@ -43,7 +43,7 @@ class TimeRoom{
   if(this.pin!==pin)throw Error('입장 암호가 맞지 않습니다.');
   let i=this.players.findIndex(p=>p.id===id);
   if(i>=0){if(this.players[i].name!==name)throw Error('기존 닉네임으로 재접속하세요.');this.presence(id,true);return i}
-  if(this.game)throw Error('진행 중인 방입니다. 원래 기기로 다시 접속하세요.');
+  if(this.game)throw Error('진행 중인 방입니다. 처음 사용한 기기로 다시 접속하세요.');
   if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
   if(this.players.some(p=>p.name===name))throw Error('이미 사용 중인 닉네임입니다.');
   this.players.push({name,id,online:true});this.version++;return this.players.length-1
@@ -59,7 +59,7 @@ class TimeRoom{
  }
  command(id,msg){
   const seat=this.players.findIndex(p=>p.id===id);
-  if(seat<0||this.closed)throw Error('방 연결이 종료되었습니다.');
+  if(seat<0||this.closed)throw Error('대기실과의 연결이 끊겼습니다.');
   if(msg.kind==='leave'){
    if(seat===0){this.closed=true;this.version++}
    else if(!this.game){this.players.splice(seat,1);this.version++}
@@ -75,11 +75,11 @@ class TimeRoom{
     fresh(this.players.map(p=>p.name),false)
    }else if(msg.kind==='play'&&this.game&&!this.game.done){
     G=JSON.parse(JSON.stringify(this.game));
-    if(actor().id!==seat)throw Error('현재 행동할 차례가 아닙니다.');
+    if(actor().id!==seat)throw Error('지금은 내 차례가 아닙니다.');
     let a=checkedAction(msg.action);
     if(!a)throw Error('현재 선택할 수 없는 행동입니다.');
     act(a)
-   }else throw Error('방장만 대기실에서 게임을 시작할 수 있습니다.');
+   }else throw Error('대기실에서는 방장만 게임을 시작할 수 있습니다.');
    this.game=G;this.version++
   }finally{G=before}
  }

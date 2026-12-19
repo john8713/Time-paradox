@@ -19,9 +19,9 @@ function onlineDialog(tab='create',message=''){
  <label for="roomname">서버명</label><input type="text" required maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}">
  <label for="nickname">내 닉네임</label><input type="text" required maxlength="12" id="nickname" placeholder="다른 사람과 구분되는 이름" value="${esc(roomForm.name||'')}">
  <label for="roompin">입장 암호 · 선택</label><input type="password" maxlength="24" id="roompin" placeholder="게임 전용 암호" autocomplete="off" value="${esc(roomForm.pin||'')}">
- <div class="notice" id="netmsg">${esc(message||(create?'서버명과 암호를 친구에게 알려 주세요. 방장을 포함해 2~4명이 모이면 시작할 수 있습니다.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 재입장은 원래 기기와 닉네임을 사용하세요.'))}</div>
+ <div class="notice" id="netmsg">${esc(message||(create?'서버명과 암호를 친구에게 알려 주세요. 방장을 포함해 2~4명이 모이면 시작할 수 있습니다.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 다시 참가할 때는 처음 사용한 기기와 닉네임을 사용하세요.'))}</div>
  <button class="btn primary full" id="goOnline">${create?'대기실 열기':'참가하기'}</button></form>
- <p class="help">${nodeMode?'같은 서버 주소로 접속한 기기를 연결합니다.':'PeerJS로 기기를 직접 연결합니다. 방장 화면을 열어 두세요. 방장이 나가면 방이 종료됩니다. 연결 과정에서 참가 기기끼리 IP 주소가 공유될 수 있습니다.'}</p>`)
+ <p class="help">${nodeMode?'같은 서버 주소로 접속한 기기를 연결합니다.':'PeerJS로 기기를 직접 연결합니다. 방장은 게임 화면을 열어 두세요. 방장이 나가면 방이 종료됩니다. 연결 과정에서 참가자에게 서로의 IP 주소가 공개될 수 있습니다.'}</p>`)
 }
 function onlineWaiting(n,s){
  screen='lobby';clearTimeout(timer);closeModal();document.body.className='play';
@@ -54,7 +54,7 @@ function roomFail(n,message){
 }
 function askLeave(){
  if(!net)return home();
- popup(net.host?'서버 종료':'방 나가기',`<p>${net.host?'모든 참가자의 게임이 종료됩니다. 서버를 닫을까요?':net.data?.game&&!net.data.game.done?'다른 참가자는 돌아올 때까지 기다려야 합니다. 같은 기기와 닉네임으로 재입장할 수 있습니다.':'시작 화면으로 돌아갈까요?'}</p>${btn(net.host?'서버 종료':'나가기','leaveRoom()','primary full')}${btn('계속하기','closeModal()','full')}`)
+ popup(net.host?'서버 종료':'방 나가기',`<p>${net.host?'모든 참가자의 게임이 종료됩니다. 서버를 닫을까요?':net.data?.game&&!net.data.game.done?'지금 나가면 다른 참가자들은 내가 돌아올 때까지 기다려야 합니다. 같은 기기와 닉네임으로 재입장할 수 있습니다.':'시작 화면으로 돌아갈까요?'}</p>${btn(net.host?'서버 종료':'나가기','leaveRoom()','primary full')}${btn('계속하기','closeModal()','full')}`)
 }
 function leaveRoom(){
  let n=net;if(!n)return home();
@@ -69,7 +69,7 @@ function lobby(){
  screen='lobby';document.body.className='play';
  root.innerHTML=`<section class="pass"><div class="dialog onlineLobby"><div class="split"><div class="gold">온라인 대기실</div><small>${d.players.length} / 4명</small></div>
  <h2>${esc(n.title)}</h2>
- <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누르고 같은 서버명'+(n.pin?'과 암호':'')+'을 입력하세요.':'방장이 게임을 시작하면 자동으로 이동합니다.'}</div>
+ <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누르고 같은 '+(n.pin?'서버명과 암호를':'서버명을')+' 입력하세요.':'방장이 게임을 시작하면 게임 화면이 자동으로 열립니다.'}</div>
  ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)} ${i===d.seat?'(나)':''}</b><small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>${n.host&&i?circle('close','참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
  ${n.host?btn(ready?'게임 시작':'참가자를 기다리는 중…',"roomCommand({kind:'start'})",'primary full',!ready):'<p>곧 시작합니다.</p>'}
  ${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}</div></section>`
@@ -95,7 +95,7 @@ function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.o
 function canAct(){return !net||!onlinePaused()&&actor().id===viewer}
 function onlineInfo(){
  let n=net;
- popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기와 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 탭을 유지해 주세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
+ popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기와 닉네임으로 다시 참가할 수 있습니다. ${!nodeMode?'방장은 게임 탭을 닫지 마세요.':''}</p>${btn('계속 플레이','closeModal()','primary full')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}`)
 }
 function roomCommand(msg){
  const n=net;if(!n||n.busy)return;
@@ -157,7 +157,7 @@ function acceptPeer(n,c){
 function retryGuest(n){
  if(net!==n||n.host||n.retry)return;
  clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.ack);n.recover=true;n.busy=false;
- if(!n.data||++n.tries>5)return roomFail(n,n.data?'방장 연결이 끊겼습니다. 같은 이름으로 다시 참가하세요.':'방을 찾을 수 없습니다. 서버명과 암호를 확인하세요. 직접 연결이 막힌 경우 동봉된 서버를 이용하세요.');
+ if(!n.data||++n.tries>5)return roomFail(n,n.data?'방장과의 연결이 끊겼습니다. 같은 이름으로 다시 참가하세요.':'방을 찾을 수 없습니다. 서버명과 암호를 확인하세요. 직접 연결할 수 없다면 배포 파일에 포함된 전용 서버를 이용하세요.');
  if(n.tries===1)toast('방장과 다시 연결하는 중입니다.');
  n.retry=setTimeout(()=>{n.retry=null;connectGuest(n)},1800)
 }
@@ -177,7 +177,7 @@ function connectGuest(n){
 }
 function openPeer(n){
  let p=n.peer=new Peer(n.host?n.address:undefined,{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});
- n.watch=setTimeout(()=>roomFail(n,'연결 서버 응답이 없습니다. 인터넷 연결을 확인하세요.'),20000);
+ n.watch=setTimeout(()=>roomFail(n,'연결 서버가 응답하지 않습니다. 인터넷 연결을 확인하세요.'),20000);
  p.on('open',()=>{
   if(net!==n||n.data)return;clearTimeout(n.watch);
   if(n.host){n.room=new TimeRoom(n.title,n.pin);n.room.enter(n.name,n.id,n.pin);broadcast(n)}
