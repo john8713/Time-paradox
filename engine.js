@@ -10,11 +10,13 @@ list=(p,e)=>E(e).tiles.filter(t=>t.owner===p.id),domains=p=>G.es.filter(e=>e.kin
 blocked=(p,e,x)=>x!==6&&tile(e,x).block!=null&&tile(e,x).block!==p.id,
 freeTile=()=>({id:G.pool.pop(),owner:-1,v:0,guard:[]});
 function log(s){G.log.unshift([G.round,s]);if(G.log.length>500)G.log.pop()}
-function fresh(names,solo){
+const botNames=['AI 아틀라스','AI 셀레네','AI 오리온','AI 이리스'];
+function nextBotName(names){return botNames.find(name=>!names.includes(name))}
+function fresh(names,solo,aiSeats=null){
  let n=names.length,goals=shuffle(seq(8,132)),lead=random(n);
  G={solo,round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(seq(120).concat(seq(16,144))),dis:[],changes:shuffle(seq(12,120)),used:[],pool:shuffle(seq(60)),common:140+random(4),legacy:0,first:-1,lostFirst:-1,queue:[],done:false,
  es:seq(8).map(id=>({id,tiles:[],alt:false,seen:[],king:-1})),
- ps:names.map((name,i)=>({id:i,name,ai:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
+ ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
  for(let p of G.ps) p.hand=[68,110].map(k=>remove(G.deck,G.deck.find(c=>key(c)===k)));
  G.ps.forEach(p=>draw(p,3));openEra(7);reveal();startTurn()
 }

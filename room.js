@@ -34,31 +34,31 @@ function personalState(game,seat){
 }
 class TimeRoom{
  constructor(title,pin){
-  this.title=title;this.pin=pin;this.players=[];this.game=null;this.version=0;this.closed=false
+  this.title=title;this.pin=pin;this.players=[];this.game=null;this.version=0;this.closed=false;this.aiTimer=null;this.botSerial=0
  }
  enter(name,id,pin){
   name=roomText(name,12);
   if(this.closed)throw Error('종료된 방입니다.');
   if(!name||typeof id!=='string'||!(/^[a-f0-9]{40}$/).test(id))throw Error('닉네임을 확인해 주세요.');
   if(this.pin!==pin)throw Error('입장 암호가 맞지 않습니다.');
-  let i=this.players.findIndex(p=>p.id===id);
+  let i=this.players.findIndex(p=>!p.ai&&p.id===id);
   if(i>=0){if(this.players[i].name!==name)throw Error('기존 닉네임으로 재접속하세요.');this.presence(id,true);return i}
   if(this.game)throw Error('진행 중인 방입니다. 처음 사용한 기기로 다시 접속하세요.');
   if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
   if(this.players.some(p=>p.name===name))throw Error('이미 사용 중인 닉네임입니다.');
-  this.players.push({name,id,online:true});this.version++;return this.players.length-1
+  this.players.push({name,id,online:true,ai:false});this.version++;return this.players.length-1
  }
  presence(id,on){
-  let o=this.players.find(p=>p.id===id);
+  let o=this.players.find(p=>!p.ai&&p.id===id);
   if(o&&o.online!==on){o.online=on;this.version++}
  }
  packet(id){
-  const seat=this.players.findIndex(p=>p.id===id);
+  const seat=this.players.findIndex(p=>!p.ai&&p.id===id);
   if(seat<0||this.closed)return {closed:true};
-  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online})=>({name,online})),game:this.game?personalState(this.game,seat):null}
+  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online,ai})=>({name,online,ai})),game:this.game?personalState(this.game,seat):null}
  }
  command(id,msg){
-  const seat=this.players.findIndex(p=>p.id===id);
+  const seat=this.players.findIndex(p=>!p.ai&&p.id===id);
   if(seat<0||this.closed)throw Error('대기실과의 연결이 끊겼습니다.');
   if(msg.kind==='leave'){
    if(seat===0){this.closed=true;this.version++}
@@ -67,12 +67,19 @@ class TimeRoom{
    return
   }
   if(msg.version!==this.version)throw Error('상태가 바뀌었습니다. 현재 화면에서 다시 선택하세요.');
+  if(msg.kind==='addAI'){
+   if(seat!==0||this.game)throw Error('게임 시작 전에 방장만 AI를 추가할 수 있습니다.');
+   if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
+   const name=nextBotName(this.players.map(p=>p.name));
+   this.players.push({id:'bot-'+(++this.botSerial),name,online:true,ai:true});
+   this.version++;return
+  }
   if(msg.kind==='remove'&&!this.game&&seat===0&&Number.isInteger(msg.seat)&&msg.seat>0&&msg.seat<this.players.length){this.players.splice(msg.seat,1);this.version++;return}
-  if(this.players.some(p=>!p.online))throw Error('다른 플레이어가 다시 연결될 때까지 기다려 주세요.');
+  if(this.players.some(p=>!p.ai&&!p.online))throw Error('다른 플레이어가 다시 연결될 때까지 기다려 주세요.');
   const before=G;
   try{
    if(msg.kind==='start'&&seat===0&&!this.game&&this.players.length>=2){
-    fresh(this.players.map(p=>p.name),false)
+    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai))
    }else if(msg.kind==='play'&&this.game&&!this.game.done){
     G=JSON.parse(JSON.stringify(this.game));
     if(actor().id!==seat)throw Error('지금은 내 차례가 아닙니다.');
@@ -82,5 +89,31 @@ class TimeRoom{
    }else throw Error('대기실에서는 방장만 게임을 시작할 수 있습니다.');
    this.game=G;this.version++
   }finally{G=before}
+ }
+ // Only the authoritative room can advance a computer-controlled seat.
+ aiReady(){
+  const g=this.game;
+  return !this.closed&&!!g&&!g.done&&g.ps[g.queue[0]?.who??g.turn].ai&&
+   this.players.every(p=>p.ai||p.online)
+ }
+ advanceAI(){
+  if(!this.aiReady())return false;
+  const before=G;
+  try{
+   G=JSON.parse(JSON.stringify(this.game));
+   const a=checkedAction(bot());
+   if(!a)throw Error('AI가 선택한 행동을 처리할 수 없습니다.');
+   act(a);this.game=G;this.version++;return true
+  }finally{G=before}
+ }
+ scheduleAI(notify,active){
+  // Polls and broadcasts may overlap. Keep a single timer for each room.
+  if(this.aiTimer!==null||!this.aiReady())return;
+  this.aiTimer=setTimeout(()=>{
+   this.aiTimer=null;
+   if(!active()||!this.advanceAI())return;
+   notify();
+   this.scheduleAI(notify,active)
+  },900)
  }
 }

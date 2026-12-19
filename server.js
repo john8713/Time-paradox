@@ -2,12 +2,12 @@
 // Optional same-origin room server. Node.js 20+, no dependencies.
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'), os=require('node:os'), vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
-const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText})');
+const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText})',{setTimeout});
 const rooms=new Map(),port=Number(process.env.PORT||8080);
 const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8',png:'image/png',css:'text/css',pdf:'application/pdf',mp4:'video/mp4',txt:'text/plain; charset=utf-8'};
 const files=new Set('index.html portal.png style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 PEERJS-LICENSE.txt'.split(' '));
 function stale(rec){
- for(let p of rec.room.players)if(Date.now()-(rec.last.get(p.id)||0)>18000)rec.room.presence(p.id,false)
+ for(let p of rec.room.players)if(!p.ai&&Date.now()-(rec.last.get(p.id)||0)>18000)rec.room.presence(p.id,false)
 }
 setInterval(()=>{for(let [key,r] of rooms){stale(r);if(Date.now()-r.live>3*3600000||r.room.closed)rooms.delete(key)}},6000).unref();
 function api(m){
@@ -23,10 +23,11 @@ function api(m){
  }else{
   if(!r||r.room.closed)return {closed:true};
   if(m.kind==='join')r.room.enter(m.name,m.id,m.pin);
-  else if(!r.room.players.some(p=>p.id===m.id))return {closed:true};
+  else if(!r.room.players.some(p=>!p.ai&&p.id===m.id))return {closed:true};
  }
  r.last.set(m.id,Date.now());r.live=Date.now();stale(r);r.room.presence(m.id,true);
  if(!['join','create','poll'].includes(m.kind))r.room.command(m.id,m);
+ r.room.scheduleAI(()=>{},()=>{stale(r);return rooms.get(title)===r});
  if(m.kind==='poll'&&m.version===r.room.version)return {same:true};
  return r.room.packet(m.id)
 }
