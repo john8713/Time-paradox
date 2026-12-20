@@ -57,7 +57,8 @@ const timeline=()=>G.path.map(E).filter(e=>e.inPlay&&!e.destroyed),
 function eventCard(p,c,detail=''){
  const d=D[c];if(!d||!(d.type==='미래 개변'||d.type==='방해'||d.type.includes('방어')))return;
  G.events.push({id:++G.fx,by:p.id,card:c,detail});
- if(G.events.length>12)G.events.shift()
+ if(G.events.length>12)G.events.shift();
+ return G.events.at(-1)
 }
 function fresh(names,solo,aiSeats=null,levels=[],online=false){
  if(!solo&&!online)throw Error("온라인 대전은 방에서 시작하세요.");
@@ -71,7 +72,10 @@ function fresh(names,solo,aiSeats=null,levels=[],online=false){
 }
 function openEra(e){if(!E(e).inPlay||E(e).destroyed||E(e).tiles.length)return;E(e).tiles=seq(6).map(freeTile);log(ename(e)+' 공개')}
 function reveal(){let a=timeline().filter(e=>!e.tiles.length);if(a.length)openEra(a[random(a.length)].id)}
-function deal(){if(G.simulation){if(G.deck.length)return G.deck.pop();if(G.dis.length){G.dis.pop();return -1}return}if(!G.deck.length)G.deck=shuffle(G.dis.splice(0));return G.deck.pop()}
+function refillDeck(){
+ if(!G.deck.length&&G.dis.length)G.deck=G.simulation?G.dis.splice(0):shuffle(G.dis.splice(0))
+}
+function deal(){if(G.simulation){if(G.deck.length)return G.deck.pop();if(G.dis.length){G.dis.pop();return -1}return}refillDeck();return G.deck.pop()}
 function draw(p,n){for(let i=0;i<n;i++){let c=deal();if(c!=null)p.hand.push(c)}}
 function use(p,c){G.dis.push(remove(p.hand,c))}
 function decay(t){if(t.v<=0){t.v=0;t.owner=-1;t.guard=[]}}
@@ -211,7 +215,7 @@ function plays(c){
  }else if(k===38){
  if(t&&targets.includes(x)&&t.v<=5)a.push({type:'bid',card:c,x,n:0,fixed:t.v+1,label:loc(p.e,x)+' · 영향력 '+(t.v+1)})
  }else{
- if([32,33,57].includes(k)&&!isMine||k===57&&t.guard.includes(k)||k===34&&!mine.length||k===35&&t?.owner!==-1||(k===39||k===40)&&G.bonus||k===40&&p.money<2||k===44&&!G.deck.length||k===58&&p.shield)return a;
+ if([32,33,57].includes(k)&&!isMine||k===57&&t.guard.includes(k)||k===34&&!mine.length||k===35&&t?.owner!==-1||(k===39||k===40)&&G.bonus||k===40&&p.money<2||(k===44||k===25)&&!G.deck.length&&!G.dis.length||k===58&&p.shield)return a;
  add(D[c].name+' 사용')
  }
  return a
@@ -220,7 +224,9 @@ function execute(a){
  let p=now(),e=E(p.e),t=e.tiles[p.x],c=a.card,k=key(c),u=e.tiles[a.x],q=P(a.q),name=p.name+' · ';
  if(a.type==='end'){finish();return}
  G.ap--;
- if(c!=null){eventCard(p,c,a.q!=null?P(a.q).name:ename(p.e));use(p,c);log(name+D[c].name);dirt(p,D[c].dirt)}
+ if(c!=null){eventCard(p,c,a.q!=null?P(a.q).name:ename(p.e));// Resolve searches and draws before the card can return from the discard pile.
+ if(k===25||k===44)remove(p.hand,c);else use(p,c);
+ log(name+D[c].name);dirt(p,D[c].dirt)}
  switch(a.type){
  case 'move':p.x=a.x;log(name+loc(p.e,a.x)+' 이동');break;
  case 'money':p.money+=3;log(name+'토큰 +3');break;
@@ -255,7 +261,12 @@ function execute(a){
  case 22:p.money+=Math.min(8,owned(p).length);break;
  case 23:p.money+=Math.min(12,4*domains(p).length);break;
  case 24:p.money+=a.n;u.v-=a.n;decay(u);break;
- case 25:G.queue.push({kind:'pick',who:p.id,cards:seq(5).map(deal).filter(v=>v!=null),left:2});break;
+ case 25:{
+  const cards=seq(5).map(deal).filter(v=>v!=null);
+  G.dis.push(c);
+  if(cards.length)G.queue.push({kind:'pick',who:p.id,cards,left:Math.min(2,cards.length)});
+  break
+ }
  case 26:p.x=a.x;break;
  case 32:case 33:t.v+=k===32?5:8;break;
  case 34:list(p,p.e).forEach(r=>{r.v+=2});break;
@@ -265,7 +276,7 @@ function execute(a){
  case 41:dirt(p,-4);break;
  case 42:p.dirt=0;break;
  case 43:p.money+=Math.min(10,p.dirt-1);break;
- case 44:G.queue.push({kind:'search',who:p.id});break;
+ case 44:refillDeck();G.dis.push(c);if(G.deck.length)G.queue.push({kind:'search',who:p.id});break;
  case 56:case 59:u.guard.push(k);break;
  case 57:t.v+=3;t.guard.push(k);break;
  case 58:p.shield=true;break;
@@ -273,19 +284,37 @@ function execute(a){
  }
  check();settle()
 }
+// The defended tile may be in a different era from the defender's pawn.
+function defenseInfo(t,p){
+ const base=tile(t.e,t.x).v,need=t.v-base,limit=Math.min(5,p.money);
+ const blockedBy=frozen(E(t.e))?'역사의 정체로 강화할 수 없습니다.':p.dirt>=7?'시간오염이 7 이상이어서 강화할 수 없습니다.':
+  need>5?'필요한 증원량이 한도인 5개를 넘습니다.':'';
+ return {base,need,limit,blockedBy,canAdd:!blockedBy&&need<=limit,canResist:!blockedBy}
+}
+function canReflect(t){
+ const k=t.k,p=P(t.by);
+ if(k<9||k===10||p.next.includes(k))return false;
+ if(k===11)return p.x!==6;
+ if(k===12)return adj(p.x,t.x)&&!blocked(p,t.e,t.x);
+ if(k===13)return p.robbed!==G.round;
+ if(k===16)return p.money>0;
+ if(k===17)return p.hand.length>0;
+ if(k>=18)return !p.shield;
+ return true
+}
 function reaction(t,p){
- let k=t.k,opts=[];
- for(let c of p.hand){
- let b=key(c),max=1;
- if(t.kind==='bid'){
- if(b===47&&p.money&&p.dirt<7&&!frozen(E(t.e)))max=Math.min(5,p.money);
- else if(!(b===48&&p.dirt<7&&!frozen(E(t.e))||b===55&&tile(t.e,t.x).v<t.v))continue
- }else if(t.kind==='lost'){if(b!==53)continue}
- else if(t.kind==='hit'){
- if(t.used||t.noDefense)continue;
- if(!(b===45||b===46&&k>=9&&k!==10&&!(k===11&&P(t.by).x===6||k===16&&!P(t.by).money||k===17&&!P(t.by).hand.length||k===12&&(!adj(P(t.by).x,t.x)||blocked(P(t.by),t.e,t.x)))||b===49&&k<=8||b===50&&k===16||b===51&&k===17||b===52&&k>=18||b===54&&[9,10,11,12,14].includes(k)))continue
- }else continue;
- opts.push({card:c,min:1,max,n:max,label:D[c].name})
+ const k=t.k,opts=[],bidInfo=t.kind==='bid'?defenseInfo(t,p):null;
+ for(const c of p.hand){
+  const b=key(c);let min=1,max=1;
+  if(bidInfo){
+   if(b===47&&bidInfo.canAdd){min=bidInfo.need;max=bidInfo.limit}
+   else if(!(b===48&&bidInfo.canResist||b===55&&bidInfo.need>0))continue
+  }else if(t.kind==='lost'){if(b!==53)continue}
+  else if(t.kind==='hit'){
+   if(t.used||t.noDefense)continue;
+   if(!(b===45||b===46&&canReflect(t)||b===49&&k<=8||b===50&&k===16||b===51&&k===17||b===52&&k>=18||b===54&&[9,10,11,12,14].includes(k)))continue
+  }else continue;
+  opts.push({card:c,min,max,n:min,label:D[c].name})
  }
  return opts
 }
@@ -340,7 +369,7 @@ function replaceEra(e,permanent=false){
 function applyChange(t,a,p){
  G.used.push(...t.cards);
  if(a.pass){log('개변할 대상 없음');return}
- p.changed=true;if(G.first<0)G.first=p.id;
+ p.changed=true;if(G.first<0){G.first=p.id;log(p.name+' · 최초 미래 개변 달성 · +3점')}
  const c=a.card,b=key(c),e=E(a.e),target=b===156?'새로운 시대 2개':e?ename(a.e):'미래 시대 전체';
  log(p.name+' · '+D[c].name+' / '+target);eventCard(p,c,target);
  switch(b){
@@ -391,49 +420,92 @@ function resolve(t,a){
   for(const x of a.xs){const tile=E(t.e).tiles[x];tile.owner=p.id;tile.v=1}
   log(p.name+' · '+ename(t.e)+' / '+a.xs.map(x=>loc(t.e,x)).join(', ')+' 점령');return
  }
- if(c!=null){eventCard(p,c,t.by!=null?P(t.by).name:ename(t.e));use(p,c);dirt(p,D[c].dirt);log(p.name+' · '+D[c].name)}
+ let fx;
+ if(c!=null){fx=eventCard(p,c,t.kind==='bid'?ename(t.e)+' · '+loc(t.e,t.x):t.by!=null?P(t.by).name:ename(t.e));use(p,c);dirt(p,D[c].dirt);log(p.name+' · '+D[c].name)}
  if(t.kind==='lost'){
- if(b===53)returnPast(p);else {if(G.lostFirst<0)G.lostFirst=p.id;p.lost=2;log(p.name+' · 시간미아가 됨')}return
+ if(b===53)returnPast(p);else {if(G.lostFirst<0){G.lostFirst=p.id;log(p.name+' · 최초 시간미아 달성 · +3점')}p.lost=2;log(p.name+' · 시간미아가 됨')}return
  }
  if(t.kind==='bid'){
- if(b===47){p.money-=a.n;u.v+=a.n}
- if(b===48)u.v+=5;
- if(t.v>u.v){
- if(b===55)p.money+=Math.floor(u.v/2);
- u.owner=s.id;u.v=t.v;u.guard=[];log(s.name+' · '+place(u)+' 탈취 성공')
- }else log(p.name+' · '+place(u)+' 방어 성공');
- return
+  const {base,need,blockedBy,canAdd}=defenseInfo(t,p);
+  const added=b===47?a.n:b===48?5:0,refund=b===55?Math.floor(base/2):0;
+  if(b===47)p.money-=added;
+  u.v=base+added;
+  const site=ename(t.e)+' · '+loc(t.e,t.x);
+  if(t.v>u.v){
+   p.money+=refund;
+   u.owner=s.id;u.v=t.v;u.guard=[];
+   const reason=blockedBy||(!canAdd?'증원에 쓸 토큰이 부족합니다.':'');
+   const result='공격 '+t.v+' · 방어 '+base+(b===55?' · 토큰 '+refund+'개 회수':'');
+   log(s.name+' · '+site+' 탈취 성공 · '+result+(b!==55&&reason?' · '+reason:''));
+   if(fx)fx.outcome=result;
+   // Public numbers only. A client may show a private explanation based on its own hand.
+   if(reason)G.lastBid={id:(G.lastBid?.id||0)+1,who:p.id,site,need,reason,blocked:!!blockedBy}
+  }else{
+   const result='영향력 '+base+' + '+added+' = '+u.v+' · 공격 '+t.v+' · '+(t.v===u.v?'동률로 ':'')+'방어 성공';
+   if(fx)fx.outcome=result;
+   log(p.name+' · '+site+' · '+D[c].name+' · '+result)
+  }
+  return
  }
- if(t.group&&c!=null)for(let z of G.queue)if(z.group===t.group&&z.who===t.who)z.used=true;
- if([45,50,51,52,54].includes(b)){if(b===45&&t.group)G.queue=G.queue.filter(z=>z.group!==t.group||z.who!==t.who);return}
+ if([45,50,51,52,54].includes(b))return;
  if(b===46){[s,p]=[p,s];if(k>=18&&p.shield)return}
- if(k<=8){let loss=b===49?Math.floor(t.loss/2):t.loss;u.v-=loss;decay(u);log(p.name+' · '+place(u)+' 영향력 −'+loss)}
+ if(k<=8){
+  for(const hit of t.hits||[t]){
+   const r=tile(t.e,hit.x),loss=b===49?Math.floor(hit.loss/2):hit.loss;
+   r.v-=loss;decay(r);log(p.name+' · '+loc(t.e,hit.x)+' 영향력 −'+loss+' · 남은 영향력 '+r.v)
+  }
+ }
  else if(k===10)u.block=s.id;
  else if(k===11||k===12)p.x=k===11?6:t.x;
  else if(k===16){let n=Math.min(t.n,p.money);p.money-=n;s.money+=n}
  else if(k===17){if(p.hand.length)use(p,p.hand[G.simulation?0:random(p.hand.length)])}
  else if(k===18){let n=Math.min(t.n,s.dirt);dirt(p,n);dirt(s,-n)}
  else if(k===19)dirt(p,3);
- else p.next.push(k)
+ else {if(k===13)p.robbed=G.round;p.next.push(k)}
+}
+function prevented(t){
+ const p=P(t.who),region=t.k<=8||t.k===10;
+ const g=region?tile(t.e,t.x).guard:[];
+ const k=g.includes(57)?57:t.k<=8&&g.includes(59)?59:null;
+ if(k==null&&!g.includes(56)&&!(p.shield&&t.k>=18))return false;
+ if(k!=null)remove(g,k);
+ log(p.name+' · '+(region?loc(t.e,t.x)+' · ':'')+D[k??(region?56:58)].name+' 효과로 무효화');
+ return true
 }
 function settle(){
  for(;;){
- let t=pending();
- if(!t){let p=G.ps.find(o=>o.hand.length>8);if(p)G.queue.push({kind:'discard',who:p.id});return}
- if(!['bid','hit','lost'].includes(t.kind))return;
- let p=P(t.who),u=E(t.e)?.tiles[t.x];
- if(t.kind==='hit'){
- let g=t.k<=8||t.k===10?u.guard:[];
- let k=g.includes(57)?57:t.k<=8&&g.includes(59)?59:null;
- if(k||g.includes(56)||p.shield&&t.k>=18){if(k)remove(g,k);log(p.name+' · 사전 방어로 무효화');G.queue.shift();continue}
- }
- if(reaction(t,p).length)return;
- resolve(G.queue.shift(),{pass:true});check()
+  const t=pending();
+  if(!t){let p=G.ps.find(o=>o.hand.length>8);if(p)G.queue.push({kind:'discard',who:p.id});return}
+  if(!['bid','hit','lost'].includes(t.kind))return;
+  const p=P(t.who);
+  if(t.kind==='hit'&&!t.hits){
+   if(t.group){
+    // First resolve installed guards, then give each victim one reaction
+    // covering every remaining tile targeted by the same card.
+    const hits=[];
+    G.queue=G.queue.filter(z=>{
+     if(z.group!==t.group||z.who!==t.who)return true;
+     if(!prevented(z))hits.push({x:z.x,loss:z.loss});
+     return false
+    });
+    if(!hits.length)continue;
+    Object.assign(t,hits[0],{hits});G.queue.unshift(t)
+   }else if(prevented(t)){G.queue.shift();continue}
+  }
+  if(reaction(t,p).length)return;
+  resolve(G.queue.shift(),{pass:true});check()
  }
 }
 function act(a){
  if(G.done)return;
- if(pending()){resolve(G.queue.shift(),a);check();settle()}
+ if(pending()){
+  const t=pending();
+  if(['bid','lost','hit'].includes(t.kind)&&!a.pass){
+   const allowed=reaction(t,P(t.who)).find(z=>z.card===a.card);
+   if(!allowed||key(a.card)===47&&(!Number.isSafeInteger(a.n)||a.n<allowed.min||a.n>allowed.max))return false
+  }
+  resolve(G.queue.shift(),a);check();settle()
+ }
  else {execute(a);settle()}
 }
 
@@ -757,7 +829,7 @@ function aiChoice(p,t,hard){
   }
   if(t.kind==='lost')return G.lostFirst<0&&late?-1:4;
   if(k===46)return p.dirt<4&&[13,14,16,18,19].includes(t.k)?10:1;
-  if(k===45)return t.group&&G.queue.some(o=>o!==t&&o.who===p.id&&o.group===t.group)?12:6;
+  if(k===45)return t.hits?.length>1?12:6;
   if(k===49)return t.loss>=tile(t.e,t.x).v?5:7;
   return 8
  })

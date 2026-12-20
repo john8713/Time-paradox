@@ -99,12 +99,12 @@ function acceptBriefing(){
 
 
 const firstLabels=['최초 미래 개변','최초 시간미아'];
-let milestoneCache=new Map(),mapPinned=false;
+let milestoneCache=new Map(),recentAwards=[],mapPinned=false;
 function resetMilestones(){
- milestoneCache.clear();mapPinned=false;
+ milestoneCache.clear();recentAwards=[];mapPinned=false;
  const panel=$('awardStage');if(panel)panel.innerHTML=''
 }
-// Live achievement panels are always tied to this device's seat, even during another turn.
+// Holdings and missions stay tied to this seat. Only the two firsts are shared.
 function myHoldings(){
  const v=P(viewer);
  if(!v)return [];
@@ -128,9 +128,9 @@ function expertRows(v,detail=false){
 }
 function firstRows(detail=false){
  return `<div class="firstRows">${[G.first,G.lostFirst].map((id,i)=>{
-  const mine=id>=0&&viewer===id;
-  return `<button class="firstRow ${mine?'earned':''}" ${detail?'disabled':'onclick="showGoals()"'}>
-   ${badgeArt(1+i)}<span><b>${firstLabels[i]}</b><small>${mine?'✓ 내가 달성':'미달성'}</small></span><strong>+3점</strong></button>`
+  const winner=P(id),label=winner?'✓ P'+(id+1)+' '+nm(winner)+(viewer===id&&winner.name!=='나'?' (나)':''):'미달성';
+  return `<button class="firstRow ${winner?'earned':''}" ${detail?'disabled':'onclick="showGoals()"'}>
+   ${badgeArt(1+i)}<span><b>${firstLabels[i]}</b><small>${label}</small></span><strong>+3점</strong></button>`
  }).join('')}</div>`
 }
 function raceRows(){
@@ -158,7 +158,7 @@ function boardGoals(){
 }
 function goalsContent(){
  const v=P(viewer);
- return `<div class="goalDetails"><h3>최초 업적 · 즉시 확정</h3>${firstRows(true)}
+ return `<div class="goalDetails"><h3>최초 업적 · 전체 공개</h3>${firstRows(true)}
  <h3>최다 보유 업적 · 내 보유 현황</h3>${raceRows()}
  <p class="fine">게임이 끝나면 각 항목의 1위가 3점을 받습니다. 공동 1위는 모두 3점씩 받습니다.</p>
  <h3>계열 업적 · 예상 ${fieldWins(v).length*4} / 20점</h3><p class="fine">게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 얻습니다. 같은 이름의 지역은 한 종류로 셉니다.</p>${expertRows(v,true)}
@@ -176,16 +176,20 @@ function trackMilestones(){
  const rows=[],current=[];
  for(const k of fieldWins(v))current.push(['field-'+k,fields[k]+' 계열 · 예상 +4점',false]);
  for(const [i,id] of [G.first,G.lostFirst].entries()){
-  if(id===v.id)current.push(['a'+i,firstLabels[i]+' 달성 · +3점',true])
+  if(P(id))current.push(['a'+i,firstLabels[i]+' · P'+(id+1)+' '+P(id).name+' +3점',true])
  }
  const slot=viewer,prev=milestoneCache.get(slot)||new Set();
  const next=new Set(current.map(r=>r[0]));
  milestoneCache.set(slot,next);
  for(const row of current)if(!prev.has(row[0]))rows.push(row);
- if(rows.length){
-  el.innerHTML=`<div class="awardFlash" onanimationend="if(event.target===this)this.remove()">${badgeArt(7)}<div>${rows.map(r=>'<b>'+esc(r[1])+'</b>').join('')}${rows.some(r=>!r[2])?'<small>게임이 끝날 때까지 조건을 유지하세요.</small>':''}</div></div>`;
-  sound([523,659,784],.42)
- }else if([...prev].some(k=>!next.has(k)))el.innerHTML=''
+ const stamp=Date.now();
+ const lost=[...prev].some(k=>!next.has(k));
+ if(!rows.length&&!lost)return;
+ recentAwards=recentAwards.filter(r=>r[3]===slot&&r[4]>stamp&&next.has(r[0]));
+ for(const row of rows)recentAwards.push([...row,slot,stamp+4000]);
+ const visible=recentAwards.slice().sort((a,b)=>Number(b[2])-Number(a[2]));
+ el.innerHTML=visible.length?`<div class="awardFlash" onanimationend="if(event.target===this)this.remove()">${badgeArt(7)}<div>${visible.map(r=>'<b>'+esc(r[1])+'</b>').join('')}${visible.some(r=>!r[2])?'<small>게임이 끝날 때까지 계열 조건을 유지하세요.</small>':''}</div></div>`:'';
+ if(rows.length)sound([523,659,784],.42)
 }
 
 function closeModal(returnToPlay=true){
@@ -260,6 +264,7 @@ function resume(){
  if(!G.solo||G.edition!==33)return home();
  // Older saves included permanent awards in the public action log.
  if(!G.done)G.log=G.log.filter(([,line])=>!line.endsWith(' 계열 업적 달성 +4점'));
+ if(['hit','bid','lost'].includes(pending()?.kind)){settle();check()}
  launch()
 }
 function launch(){clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();sound([220,330,440,660],.8);render()}
@@ -291,7 +296,7 @@ function guide(){
  ],
  [
   "투자와 방어",
-  "내 말이 있는 지역에만 직접 투자할 수 있습니다. 상대의 영향력보다 많이 투자해야 지역을 빼앗을 수 있습니다. 방어가 끝난 뒤 양쪽의 영향력이 같으면 기존 소유자가 지역을 지킵니다. 공격에 쓴 토큰은 돌려받지 못합니다. 내 지역에 추가로 투자해 영향력을 높일 수 있습니다. 영향력이 0이 되면 그 지역은 중립이 됩니다. 즉시 방어 카드를 쓸 수 있을 때는 선택 창이 열립니다. 사전 방어 카드는 내 차례에 설치하세요."
+  "내 말이 있는 지역에만 직접 투자할 수 있습니다. 상대의 영향력보다 많이 투자해야 지역을 빼앗을 수 있습니다. 방어가 끝난 뒤 양쪽의 영향력이 같으면 기존 소유자가 지역을 지킵니다. 공격에 쓴 토큰은 돌려받지 못합니다. 내 지역에 추가로 투자해 영향력을 높일 수 있습니다. 영향력이 0이 되면 그 지역은 중립이 됩니다. 즉시 방어 카드를 쓸 수 있을 때는 선택 창이 열립니다. ‘긴급 증원’은 방어에 필요한 최소 수량부터 보유 토큰 범위에서 최대 5개까지 투자합니다. 동률을 만들 수 없으면 카드와 토큰을 쓰지 않습니다. 한 번 막은 뒤에도 상대가 다시 투자할 수 있습니다. 각 공격의 결과는 진행 기록에서 확인하세요. 사전 방어 카드는 내 차례에 설치하세요."
  ],
  [
   "시간오염과 미래 개변",
@@ -315,7 +320,7 @@ function guide(){
  ],
  [
   "미션 확인과 업적",
-  "게임을 시작할 때 개인 미션 1개와 공통 미션 1개를 확인하세요. 온라인에서는 모두 준비를 마치면 첫 차례가 시작됩니다. 최초 미래 개변과 최초 시간미아는 각각 3점으로 즉시 확정됩니다. 게임 중에는 내 미션과 업적 현황만 확인할 수 있습니다. 개인 미션과 공통 미션은 최종 결산에서만 달성 여부와 점수를 표시합니다. ‘역사의 설계자’는 게임 중 미래를 개변한 적이 있는지 최종 결산에서 확인합니다. 다른 사람의 차례에도 내 손패와 가이드를 볼 수 있습니다."
+  "게임을 시작할 때 개인 미션 1개와 공통 미션 1개를 확인하세요. 온라인에서는 모두 준비를 마치면 첫 차례가 시작됩니다. 최초 미래 개변과 최초 시간미아는 각각 3점으로 즉시 확정됩니다. 두 최초 업적의 달성자와 점수는 모든 참가자에게 표시됩니다. 다른 업적의 실시간 현황과 개인 미션은 본인만 확인할 수 있습니다. 개인 미션과 공통 미션은 최종 결산에서만 달성 여부와 점수를 표시합니다. ‘역사의 설계자’는 게임 중 미래를 개변한 적이 있는지 최종 결산에서 확인합니다. 다른 사람의 차례에도 내 손패와 가이드를 볼 수 있습니다."
  ],
  [
   "계열 업적 · 각 4점",
@@ -327,7 +332,7 @@ function guide(){
  ],
  [
   "디지털 버전의 적용 기준",
-  "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
+  "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
  ]
 ];
  readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 43초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
@@ -342,7 +347,9 @@ function schedule(){
 }
 function commit(a){
  if(G.done||G.briefing?.length)return;
- if(net){if(!a||net.busy)return;roomCommand({kind:'play',action:a});return}
+ if(!a)return;
+ if(net){if(net.busy)return;roomCommand({kind:'play',action:a});return}
+ if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
  act(a);save();
@@ -387,7 +394,8 @@ function render(){
 
  trackMilestones();updateReading();
  if(!E(focus)?.tiles.length)focus=7;
- if(pending()?.kind==='seed'&&pending().who===viewer)focus=pending().e;
+ if(['seed','bid'].includes(pending()?.kind)&&pending().who===viewer&&!modal)focus=pending().e;
+ showBlockedBid();
 
  let p=now(),v=P(viewer),e=E(focus),forced=pending(),auto=actor().ai||!canAct(),actions=auto?[]:moves(),active=!auto&&!forced,sub=G.step<G.ps.length?1:2;
  let tip=onlinePaused()?'연결 복구 대기 중':auto?nm(actor())+' · 행동 중…':forced?phases[forced.kind]:p.lost?'시간미아 · 한 차례 휴식':!G.ap?'행동을 마쳤습니다. 차례를 종료하세요.':focus!==p.e?'다른 시대를 살펴보는 중입니다.':frozen(e)?'역사의 정체 · 이 시대에서는 투자하거나 강화할 수 없습니다.':p.dirt>=7?'오염 7 이상 · 먼저 정화하세요.':p.x===6?'테두리가 빛나는 지역을 눌러 이동하세요.':'현재 지역에 투자하거나 인접한 칸으로 이동하세요.';
@@ -439,7 +447,7 @@ function historyView(){
  const recent=(G.events||[]).slice().reverse();
  const cards=recent.length?`<details class="recentFx"><summary>최근 카드 효과 · ${recent.length}장</summary>${recent.map(ev=>{
   const d=D[ev.card];
-  return `<article><img src="${fig(d.key)}" alt=""><div><small>${nm(P(ev.by))}${ev.detail?' · '+esc(ev.detail):''}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p></div></article>`
+  return `<article><img src="${fig(d.key)}" alt=""><div><small>${nm(P(ev.by))}${ev.detail?' · '+esc(ev.detail):''}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p>${outcomeText(ev)}</div></article>`
  }).join('')}</details>`:'';
  readPopup('진행 기록',cards+G.log.map(([r,s])=>`<div class="logrow"><small>${r}R</small>${esc(s)}</div>`).join(''))}
 function playerView(i){
@@ -461,7 +469,7 @@ function profileContent(i){
 }
 function statusView(){readPopup('시간선 현황',`<div id="statusLive" data-live="status">${statusContent()}</div>`)}
 function statusContent(){
- return `<div class="goalDetails"><h3>내 업적</h3>${firstRows(true)}<div class="myRaceStatus">${raceRows()}</div></div>
+ return `<div class="goalDetails"><h3>최초 업적 · 전체 공개</h3>${firstRows(true)}<h3>내 보유 현황</h3><div class="myRaceStatus">${raceRows()}</div></div>
  <h3>플레이어 현황</h3>${G.ps.map(p=>`<button class="selectable" onclick="playerView(${p.id})">${pid(p)} ${nm(p)}<small>지역 ${owned(p).length}곳 · 지배 시대 ${domains(p).length}개${p.id===viewer?' · 내 계열 업적 예상 '+fieldWins(p).length*4+'점':''}</small></button>`).join('')}
  <h3>시대별 지역 수</h3>${timeline().filter(e=>e.tiles.length).map(e=>btn(ename(e.id)+' · '+G.ps.map(p=>'P'+(p.id+1)+' '+list(p,e.id).length).join(' / '),'closeModal();look('+e.id+')','full')).join('')}`
 }
@@ -486,11 +494,13 @@ function basic(type){
 }
 function reason(c){
  let p=now(),k=key(c);
+ if(k===47)return '상대가 내 지역을 빼앗으려 할 때 사용합니다. 동률까지 필요한 토큰이 5개를 넘거나 보유량이 부족하면 카드를 쓰지 않습니다. 시간오염이 7 이상이거나 역사의 정체가 적용 중이면 증원할 수 없습니다.';
  if(k>=45&&k<=55)return '즉시 방어 카드입니다. 이 카드로 방어할 수 있을 때 선택 창이 열립니다.';
  if(!canAct()||p.ai||pending())return '내 차례에 사용할 수 있습니다.';
  if(!G.ap)return '남은 AP가 없습니다.';
  if((k>=68||k>=28&&k<=30)&&p.dirt>=4)return '워프하려면 시간오염을 3 이하로 낮추세요.';
  if((k>=68||k===31)&&has(p,68)==null)return '타임워프 카드가 필요합니다.';
+ if((k===25||k===44)&&!G.deck.length&&!G.dis.length)return '일반 덱과 버린 카드 더미에 카드가 없습니다.';
  if(k>=68||k===31)return '인접한 공개 시대가 없으면 자유 좌표도 필요합니다. 이동 비용과 봉쇄 상태를 확인하세요.';
  if(frozen(E(p.e))&&[27,32,33,34,35,36,37,38,57].includes(k))return '역사의 정체가 적용되어 투자하거나 강화할 수 없습니다.';
  if(p.dirt>=7&&[27,32,33,34,35,36,37,38,57].includes(k))return '오염을 6 이하로 낮춰야 영향력을 행사할 수 있습니다.';
@@ -528,8 +538,13 @@ function pickerText(){
  }
  const submit=i=>{
   const a=options[i],d=D[a?.card];
-  let title=a?.pass?a.label:a?.max!=null&&(a.max>1||a.type==='bid')?'수량 선택':stage==='discard'?'선택한 카드 버리기':stage==='seed'?'두 지역 점령':stage==='search'||stage==='pick'?'선택한 카드 가져오기':stage==='change'?'개변 확정':a?.type==='warp'?'워프 확정':a?.type==='move'?'이동 확정':'효과 사용';
+  let title=a?.pass?a.label:wantsAmount(a)?'수량 선택':stage==='discard'?'선택한 카드 버리기':stage==='seed'?'두 지역 점령':stage==='search'||stage==='pick'?'선택한 카드 가져오기':stage==='change'?'개변 확정':a?.type==='warp'?'워프 확정':a?.type==='move'?'이동 확정':'효과 사용';
   if(a&&picker.detail&&d&&stage!=='change')out+=`<div class="choicePreview"><img alt="" src="${fig(d.key)}"><div><b>${d.name}</b><p>${d.desc}</p><small>${d.price}</small></div></div>`;
+  if(a&&stage==='bid'&&d){
+   const t=pending(),{base,need}=defenseInfo(t,actor());
+   const info=d.key===47?'토큰 '+need+'개부터 방어할 수 있습니다.':d.key===48?'방어 후 영향력 '+(base+5)+' · 토큰 소모 없음':'지역을 넘기고 토큰 '+Math.floor(base/2)+'개를 돌려받습니다.';
+   out+='<div class="choiceSummary">'+info+'</div>'
+  }
   if(a&&!a.pass&&stage==='change')out+=`<div class="choiceSummary">${d.name} · ${esc(a.label)}</div>`;
   if(a?.type==='warp')out+=`<div class="choiceSummary">${esc(a.label)} · 1 AP</div>`;
   return out+btn(i==null?'선택을 완료하세요':title,i==null?'':'selectAction('+i+')','primary full',i==null)
@@ -570,15 +585,44 @@ function pickerText(){
  return submit(target===''?null:Number(target))
 }
 
+function wantsAmount(a){
+ return a?.max!=null&&(a.max>1||a.type==='bid'||pending()?.kind==='bid'&&key(a.card)===47)
+}
+function defensePrompt(t){
+ const p=P(t.who),{base,need,blockedBy,canAdd}=defenseInfo(t,p);
+ const unavailable=blockedBy||(!canAdd&&has(p,47)!=null?'긴급 증원에 쓸 토큰이 부족합니다.':'');
+ return `<b>${ename(t.e)} · ${loc(t.e,t.x)}</b><br>${nm(P(t.by))}의 공격 ${t.v} · 내 영향력 ${base}<br>방어에 필요한 영향력 +${need} · 보유 토큰 ${p.money}개${unavailable?'<br>'+esc(unavailable):''}`
+}
+function hitPrompt(t){
+ const loss=t.loss?(t.hits||[t]).map(h=>loc(t.e,h.x)+' −'+h.loss).join('<br>'):'';
+ return nm(P(t.by))+' · '+D[t.k].name+'<br>'+D[t.k].desc+(loss?'<br>'+loss:'')
+}
+function reinforcementText(a,n){
+ const t=pending(),p=actor(),base=tile(t.e,t.x).v;
+ if(!Number.isSafeInteger(n)||n<a.min||n>a.max)return '증원 토큰을 '+a.min+'~'+a.max+'개 사이로 선택하세요.';
+ return '내 영향력 '+base+' + '+n+' = '+(base+n)+' · 상대 '+t.v+'<br><strong>'+(base+n===t.v?'동률로 ':'')+'방어 성공 예상</strong> · 남는 토큰 '+(p.money-n)+'개'
+}
+function previewAmount(i){
+ const box=$('reinforcePreview'),a=options[i];
+ if(box&&pending()?.kind==='bid'&&key(a?.card)===47)box.innerHTML=reinforcementText(a,Number($('amount').value))
+}
 function selectAction(i){
  let a=options[i];if(!a)return;
- if(a.max!=null&&(a.max>1||a.type==='bid')){
- let k=key(a.card),t=tile(now().e,a.x);
+ if(wantsAmount(a)){
+ const k=key(a.card),t=tile(now().e,a.x);
+ if(k===47&&pending()?.kind==='bid'){
+  popup('긴급 증원',`<div class="notice">${defensePrompt(pending())}</div>
+  <label class="pickLabel" for="amount">추가로 투자할 토큰 · ${a.min===a.max?a.min:a.min+'~'+a.max}개</label>
+  <div class="number">${btn('−','adjust(-1)')}<input id="amount" data-index="${i}" type="number" inputmode="numeric" step="1" value="${a.n}" min="${a.min}" max="${a.max}" oninput="previewAmount(${i})">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
+  <div class="notice reinforcePreview" id="reinforcePreview" aria-live="polite">${reinforcementText(a,a.n)}</div>
+  ${btn('증원 확정','confirmN('+i+')','primary full')}${btn('다른 대응 선택','decision()','full')}`);
+  return
+ }
  popup(a.type==='bid'?'영향력 투자':D[a.card].name,`<p>${esc(a.label)}<br>선택 범위 ${a.min}~${a.max}개</p><div class="number">${btn('−','adjust(-1)')}<input id="amount" aria-label="토큰 수" type="number" inputmode="numeric" value="${a.n}" min="${a.min}" max="${a.max}">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
  <div class="notice">${a.type==='bid'?'현재 영향력 '+t.v+' · 보유 토큰 '+now().money+'개'+(a.mult===2?' · 투자량의 2배 적용':'')+'<br>상대가 방어에 성공해도 투자한 토큰은 돌려받지 못합니다.':D[a.card].desc}</div>${btn('확정','confirmN('+i+')','primary full')}`)
  }else commit(a)
 }
-function adjust(n){let q=$('amount');q.value=Math.min(+q.max,Math.max(+q.min,+q.value+n))}
+function adjust(n){let q=$('amount');q.value=Math.min(+q.max,Math.max(+q.min,+q.value+n));if(q.dataset?.index!=null)previewAmount(+q.dataset.index)}
 function confirmN(i){let a=options[i],n=Number($('amount').value);if(!Number.isInteger(n)||n<a.min||n>a.max)return toast('범위 안의 정수를 입력해 주세요.');commit({...a,n})}
 function decision(){
  let t=pending(),a=choices(),body='';
@@ -589,7 +633,7 @@ function decision(){
  }else if(t.kind==='seed'){
  body='<div class="notice">'+ename(t.e)+' 공개 · 영향력을 1씩 행사할 지역 두 곳을 선택하세요.</div><div class="seedTiles">'+E(t.e).tiles.map((z,i)=>`<div><img src="${fig('t'+(z.id%60))}" alt="${place(z)}"><small>${direction[i]}</small></div>`).join('')+'</div>'+optionList(a)
  }else{
- let text=t.kind==='discard'?'손패가 8장이 되도록 버릴 카드를 고르세요.':t.kind==='search'?'덱에서 가져올 카드 1장을 선택하세요.':t.kind==='pick'?(t.left===1?'가져갈 카드 1장을 더 선택하세요.':'가져갈 카드 '+t.left+'장을 한 장씩 선택하세요.'):t.kind==='bid'?'공격자 '+nm(P(t.by))+' · 투자량 '+t.v+' / 내 영향력 '+tile(t.e,t.x).v+' · '+loc(t.e,t.x):t.kind==='lost'?'내 말이 있던 시대가 사라졌습니다. ‘시간의 닻’을 사용해 탈출할 수 있습니다.':nm(P(t.by))+' · '+D[t.k].name+'<br>'+D[t.k].desc+(t.loss?' ('+loc(t.e,t.x)+' −'+t.loss+')':'');
+ let text=t.kind==='discard'?'손패가 8장이 되도록 버릴 카드를 고르세요.':t.kind==='search'?'덱에서 가져올 카드 1장을 선택하세요.':t.kind==='pick'?(t.left===1?'가져갈 카드 1장을 더 선택하세요.':'가져갈 카드 '+t.left+'장을 한 장씩 선택하세요.'):t.kind==='bid'?defensePrompt(t):t.kind==='lost'?'내 말이 있던 시대가 사라졌습니다. ‘시간의 닻’을 사용해 탈출할 수 있습니다.':hitPrompt(t);
  if(t.kind==='search')a.sort((u,v)=>u.label.localeCompare(v.label,'ko'));
  body='<div class="notice">'+text+'</div>'+optionList(a,true)
  }
@@ -622,7 +666,19 @@ function multiMenu(){
  ${btn(icon('warp')+' 서버 참가',"onlineDialog('join')",'full')}`)
 }
 let seenEffect=0,fxQueue=[],fxActive=null;
+let seenBlockedBid=0;
+function outcomeText(ev){return ev.outcome?'<strong class="defenseResult">'+esc(ev.outcome)+'</strong>':''}
+function showBlockedBid(){
+ const r=G.lastBid;
+ if(!r||r.id<=seenBlockedBid)return;
+ seenBlockedBid=r.id;
+ if(r.who!==viewer||!P(viewer)?.hand.some(c=>key(c)===47||r.blocked&&key(c)===48))return;
+ // The reason is public. Only the affected player sees the hand-specific explanation.
+ document.body.querySelector('.bidMissed')?.remove();
+ document.body.insertAdjacentHTML('beforeend',`<div class="bidMissed" role="status" onanimationend="this.remove()"><b>${esc(r.site)} · 증원 불가</b>${esc(r.reason)} 방어 카드는 그대로 남습니다.</div>`)
+}
 function clearEffects(id=0){
+ seenBlockedBid=G?.lastBid?.id||0;
  seenEffect=id;fxQueue=[];fxActive=null;
  const stage=$('effectStage');if(stage)stage.innerHTML=''
 }
@@ -636,8 +692,8 @@ function nextEffect(){
  const ev=fxQueue.shift(),d=D[ev.card],cls=d.type==='방해'?'strike':d.type==='미래 개변'?'shift':'shield';
  fxActive=ev.id;
  const name=nm(P(ev.by)),who=ev.detail?' · '+esc(ev.detail):'';
- const duration=Math.max(3350,Math.min(6200,1500+d.desc.length*84));
- stage.innerHTML=`<div class="effect ${cls}" style="--delay:0ms;--hold:${duration}ms" onanimationend="if(event.target===this&&!event.pseudoElement)dismissEffect(${ev.id})"><div class="effectRibbon"><img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${name}${who}</small><b>${esc(d.name)}</b><p class="effectDesc">${esc(d.desc)}</p></div><button class="fxDismiss" aria-label="카드 효과 닫기" onclick="dismissEffect(${ev.id})">${icon('close',19)}</button></div></div>`
+ const duration=Math.max(ev.outcome?5100:3350,Math.min(6500,1500+(d.desc.length+(ev.outcome?.length||0))*84));
+ stage.innerHTML=`<div class="effect ${cls}" style="--delay:0ms;--hold:${duration}ms" onanimationend="if(event.target===this&&!event.pseudoElement)dismissEffect(${ev.id})"><div class="effectRibbon"><img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${name}${who}</small><b>${esc(d.name)}</b><p class="effectDesc">${esc(d.desc)}</p>${outcomeText(ev)}</div><button class="fxDismiss" aria-label="카드 효과 닫기" onclick="dismissEffect(${ev.id})">${icon('close',19)}</button></div></div>`
 }
 function showEffects(){
  if(!$('effectStage')||!G.events)return;

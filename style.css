@@ -767,3 +767,22 @@ body{--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px
 @media(max-width:350px){.phoneDock .badgeArt{display:none}.phoneDock button{font-size:11px}.goalStack .spec .badgeArt{width:27px;height:27px}}
 
 .myRaceStatus{margin-top:7px}.goalStack .raceMini small,.goalDetails .raceRow small{color:#d2e2f3;font-variant-numeric:tabular-nums}
+
+/* Defensive outcomes stay legible in the overlay and in the action history. */
+.defenseResult,.reinforcePreview strong,.bidMissed b{display:block;color:var(--gold);font-weight:700}
+.defenseResult{margin-top:7px;border-top:1px solid #dfc9864d;padding-top:7px;line-height:1.5;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.reinforcePreview{font-variant-numeric:tabular-nums}
+.reinforcePreview strong{display:inline}
+.bidMissed{position:fixed;z-index:44;pointer-events:none;left:50%;bottom:max(12svh,70px);transform:translateX(-50%);width:min(92vw,440px);padding:12px 17px;background:#0b1b2dfc;color:var(--light,#e8eef6);border:1px solid #caac71;border-radius:10px;box-shadow:0 8px 30px #0007;line-height:1.55;word-break:keep-all;animation:bidNotice 4.8s both}
+@keyframes bidNotice{0%,88%{opacity:1}100%{opacity:0}}
+
+/* Public firsts can have a 12-character winner name. */
+.firstRow.earned small{white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#awardStage{z-index:78}
+.awardFlash,.awardFlash>div{min-width:0;max-width:100%}
+.awardFlash b{overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:550px){
+ #awardStage{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ .awardFlash{padding:6px 12px;font-size:13px}
+ .awardFlash .badgeArt{width:27px;height:27px}
+}

@@ -25,11 +25,8 @@ function personalState(game,seat){
   p.hand=p.hand.map(()=>null);
   if(!g.done){p.goal=null;delete p.changed;delete p.influenced}
  }
- // Keep the full record in the room for scoring, but send only this seat's awards until settlement.
- if(!g.done){
-  if(g.first!==seat)g.first=-1;
-  if(g.lostFirst!==seat)g.lostFirst=-1
- }
+ // First alteration and first lost traveller are public. Individual mission
+ // state and private hands remain filtered above, even for the winners.
  let t=g.queue[0];
  g.queue=t?[t.who===seat?t:{who:t.who,kind:t.kind}]:[];
  g.log=g.log.slice(0,50);
