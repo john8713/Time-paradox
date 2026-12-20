@@ -24,7 +24,7 @@ function onlineDialog(tab='create',message=''){
  <p class="help">${nodeMode?'같은 서버 주소로 접속한 기기를 연결합니다.':'PeerJS로 기기를 직접 연결합니다. 방장은 게임 화면을 열어 두세요. 방장이 나가면 방이 종료됩니다. 연결 과정에서 참가자에게 서로의 IP 주소가 공개될 수 있습니다.'}</p>`)
 }
 function onlineWaiting(n,s){
- screen='lobby';clearTimeout(timer);closeModal();document.body.className='play';
+ screen='lobby';clearTimeout(timer);closeModal();scrollTo(0,0);document.body.className='play';
  root.innerHTML=`<section class="pass"><div class="dialog"><div class="center">${crest}<h2>${esc(n.title)}</h2><p id="connecting">${esc(s)}</p></div>${btn('취소','leaveRoom()','full')}</div></section>`
 }
 async function connectRoom(){
@@ -38,14 +38,14 @@ async function connectRoom(){
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
-  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.3',title,pin])));
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.4',title,pin])));
   if(net!==n)return;
   n.address='tp33-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
   openPeer(n)
  }catch(e){roomFail(n,e.message)}
 }
 function stopNet(n){
- if(!n)return;clearTimeout(n.timer);clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.retry);clearTimeout(n.ack);
+ if(!n)return;clearTimeout(n.timer);clearTimeout(n.wake);clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.retry);clearTimeout(n.ack);
  if(net===n)net=null;
  n.peer?.destroy()
 }
@@ -117,18 +117,25 @@ function roomCommand(msg){
 }
 async function postRoom(n,msg){
  if(n!==net)return;
+ if(msg.kind==="poll"){if(n.polling||n.busy)return;n.polling=true}
  clearTimeout(n.timer);
  try{
-  const resp=await fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,title:n.title,id:n.id}),signal:AbortSignal.timeout(6500)});
-  if(!resp.ok)throw Error();
-  let d=await resp.json();if(n!==net)return;
+  const request=new AbortController(),timeout=setTimeout(()=>request.abort(),6500);
+  let resp,d;
+  try{
+   resp=await fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,title:n.title,id:n.id}),signal:request.signal});
+   if(!resp.ok)throw Error();
+   d=await resp.json()
+  }finally{clearTimeout(timeout)}
+  if(n!==net)return;
   if(msg.kind!=='poll')n.busy=false;n.tries=0;
   roomUpdate(n,d)
  }catch{
   if(net!==n)return;
   if(!n.data)return roomFail(n,'서버에 연결하지 못했습니다. 주소와 네트워크를 확인하세요.');
-  n.busy=false;n.recover=true;if(++n.tries===1)toast('연결을 복구하고 있습니다.');
+  n.busy=false;n.recover=true;if(++n.tries===1){toast('연결을 복구하고 있습니다.');if(n.data.game&&!n.data.game.done)render()}
  }
+ if(msg.kind==="poll")n.polling=false;
  if(net===n){clearTimeout(n.timer);n.timer=setTimeout(()=>postRoom(n,{kind:'poll',version:n.recover?-1:n.version}),n.data?.game?900:1250)}
 }
 function sendChannel(c,msg){try{if(c?.open){c.send(msg);return true}}catch{}return false}
@@ -163,22 +170,22 @@ function acceptPeer(n,c){
 }
 function retryGuest(n){
  if(net!==n||n.host||n.retry)return;
- clearTimeout(n.watch);clearInterval(n.pulse);clearTimeout(n.ack);n.recover=true;n.busy=false;
+ clearTimeout(n.watch);clearTimeout(n.wake);clearInterval(n.pulse);clearTimeout(n.ack);n.recover=true;n.busy=false;
  if(!n.data||++n.tries>5)return roomFail(n,n.data?'방장과의 연결이 끊겼습니다. 같은 이름으로 다시 참가하세요.':'방을 찾을 수 없습니다. 서버명과 암호를 확인하세요. 직접 연결할 수 없다면 배포 파일에 포함된 전용 서버를 이용하세요.');
- if(n.tries===1)toast('방장과 다시 연결하는 중입니다.');
+ if(n.tries===1){toast('방장과 다시 연결하는 중입니다.');if(n.data.game&&!n.data.game.done)render()}
  n.retry=setTimeout(()=>{n.retry=null;connectGuest(n)},1800)
 }
 function connectGuest(n){
  if(net!==n)return;
  const old=n.link,c=n.peer.connect(n.address,{reliable:true,serialization:'json'});n.link=c;old?.close();
- n.watch=setTimeout(()=>retryGuest(n),15000);
+ n.watch=setTimeout(()=>{if(c===n.link)retryGuest(n)},15000);
  c.on('open',()=>{
   if(net!==n||c!==n.link)return;
   sendChannel(c,{kind:'join',name:n.name,pin:n.pin,id:n.id});
   n.last=Date.now();clearInterval(n.pulse);
-  n.pulse=setInterval(()=>{if(net===n&&n.link===c){if(Date.now()-n.last>17000)retryGuest(n);else sendChannel(c,{kind:'ping'})}},5000)
+  n.pulse=setInterval(()=>{if(net===n&&n.link===c){if(Date.now()-n.last>17000||!sendChannel(c,{kind:'ping'}))retryGuest(n)}},5000)
  });
- c.on('data',d=>{if(net!==n||c!==n.link)return;n.last=Date.now();if(!d?.pong)roomUpdate(n,d)});
+ c.on('data',d=>{if(net!==n||c!==n.link)return;clearTimeout(n.wake);n.last=Date.now();if(!d?.pong)roomUpdate(n,d)});
  const drop=()=>{if(n.link===c)retryGuest(n)};
  c.on('error',drop);c.on('close',drop)
 }
@@ -201,3 +208,23 @@ function openPeer(n){
  })
 }
 window.addEventListener('beforeunload',e=>{if(net?.host&&!nodeMode&&net.data&&!net.data.game?.done){e.preventDefault();e.returnValue=''}});
+
+function resumeRoom(){
+ const n=net;
+ if(!n||document.hidden||!n.data||n.data.game?.done)return;
+ if(nodeMode){
+  if(!n.busy&&!n.polling)postRoom(n,{kind:'poll',version:-1});
+  return
+ }
+ if(n.peer?.disconnected&&!n.peer.destroyed){try{n.peer.reconnect()}catch{}}
+ if(n.host){for(const [id,c] of n.conns)sendChannel(c,n.room.packet(id));return}
+ if(n.retry||n.recover)return;
+ if(!sendChannel(n.link,{kind:'ping'}))return retryGuest(n);
+ // A suspended tab may retain an apparently open but dead data channel.
+ clearTimeout(n.wake);
+ n.last=Date.now();const wake=n.last;
+ n.wake=setTimeout(()=>{if(net===n&&!document.hidden&&!n.recover&&n.last===wake)retryGuest(n)},7000)
+}
+document.addEventListener('visibilitychange',resumeRoom);
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeRoom()});
+window.addEventListener('online',resumeRoom);

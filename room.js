@@ -23,7 +23,12 @@ function personalState(game,seat){
  const g=JSON.parse(JSON.stringify(game));
  for(const p of g.ps)if(p.id!==seat){
   p.hand=p.hand.map(()=>null);
-  if(!g.done)p.goal=null
+  if(!g.done){p.goal=null;delete p.changed;delete p.influenced}
+ }
+ // Keep the full record in the room for scoring, but send only this seat's awards until settlement.
+ if(!g.done){
+  if(g.first!==seat)g.first=-1;
+  if(g.lostFirst!==seat)g.lostFirst=-1
  }
  let t=g.queue[0];
  g.queue=t?[t.who===seat?t:{who:t.who,kind:t.kind}]:[];
