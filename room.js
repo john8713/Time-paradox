@@ -25,9 +25,12 @@ function personalState(game,seat){
   p.hand=p.hand.map(()=>null);
   if(!g.done){p.goal=null;delete p.changed;delete p.influenced}
  }
- // First alteration and first lost traveller are public. Individual mission
+ // Both successful change bonuses are public. Individual mission
  // state and private hands remain filtered above, even for the winners.
+ // Only the current chooser needs the public board from one round earlier.
+ delete g.slots;
  let t=g.queue[0];
+ if(t?.kind!=='change'||t.who!==seat)delete g.rewind;
  g.queue=t?[t.who===seat?t:{who:t.who,kind:t.kind}]:[];
  g.log=g.log.slice(0,50);
  g.deck=t?.who===seat&&t.kind==='search'?g.deck.sort((a,b)=>a-b):g.deck.map(()=>null);

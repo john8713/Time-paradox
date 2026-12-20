@@ -6,9 +6,9 @@ function privacyRun(n){
  const all=G.es.flatMap(e=>e.tiles);
  const groups=[[0,5,10],[1,6,11,16],[2,7],[3]];
  let m=0;
- board.first=0;board.lostFirst=1;
+ board.first=0;board.second=1;
  for(let i=0;i<n;i++){
-  board.ps[i].goal=116+i;board.ps[i].changed=i%2===0;
+  board.ps[i].goal=108+i;board.ps[i].changed=i%2===0;
   for(const id of groups[i])Object.assign(all[m++],{owner:i,id,v:4})
  }
  // Simulate the view of each individual seat, both solo (full local state) and online.
@@ -17,7 +17,7 @@ function privacyRun(n){
   const own=board.ps[seat],other=board.ps[(seat+1)%n];
   board.turn=other.id;
   const packet=personalState(board,seat);
-  assert.equal(packet.first,0);assert.equal(packet.lostFirst,1);
+  assert.equal(packet.first,0);assert.equal(packet.second,1);
   assert.equal(packet.ps[seat].goal,own.goal);assert.equal(packet.ps[seat].changed,own.changed);
   for(const p of packet.ps.filter(p=>p.id!==seat)){
    assert.equal(p.goal,null);assert(!('changed' in p));assert(p.hand.every(c=>c===null))
@@ -45,12 +45,12 @@ function privacyRun(n){
    }
    trackMilestones();const notice=$('awardStage').innerHTML;
    assert(notice.includes('여행자1')&&notice.includes('여행자2'));assert(!notice.includes('미션'));
-   assert.equal(notice.includes('최초 미래 개변'),true);
-   assert.equal(notice.includes('최초 시간미아'),true);
+   assert.equal(notice.includes('최초 시간 개변'),true);
+   assert.equal(notice.includes('두 번째 시간 개변'),true);
    assert.equal(notice.includes('권력 계열'),seat===0);assert.equal(notice.includes('경제 계열'),seat===1);
    const stableGoal=goalsContent(),stableHud=boardGoals();
    const competitor=P(other.id),before=JSON.stringify(G);
-   assert.equal(G.first,0);assert.equal(G.lostFirst,1);
+   assert.equal(G.first,0);assert.equal(G.second,1);
    competitor.changed=!competitor.changed;
    G.es.flatMap(e=>e.tiles).filter(t=>t.owner<0).slice(0,9).forEach((t,i)=>Object.assign(t,{owner:other.id,id:3+5*i,v:5}));
    assert.equal(goalsContent(),stableGoal);assert.equal(boardGoals(),stableHud);
@@ -71,12 +71,12 @@ function privacyRun(n){
  board.done=true;
  const expected=JSON.stringify(rank().map(s=>[s.p.id,s.total,s.badges,s.expert,s.achieved]));
  for(let id=0;id<n;id++){
-  viewer=id;G=personalState(board,id);assert.equal(G.first,0);assert.equal(G.lostFirst,1);
+  viewer=id;G=personalState(board,id);assert.equal(G.first,0);assert.equal(G.second,1);
   assert.equal(JSON.stringify(rank().map(s=>[s.p.id,s.total,s.badges,s.expert,s.achieved])),expected);
   results();
   for(const p of board.ps)assert(root.innerHTML.includes(D[p.goal].name));
   assert(root.innerHTML.includes('권력 계열 +4점'));assert(root.innerHTML.includes('경제 계열 +4점'));
-  assert(root.innerHTML.includes('최초 미래 개변 +3점'));assert(root.innerHTML.includes('최초 시간미아 +3점'));
+  assert(root.innerHTML.includes('최초 시간 개변 +5점'));assert(root.innerHTML.includes('두 번째 시간 개변 +3점'));
  }
  console.log(n+' players: per-seat HUD, dialogs, public firsts, other progress private, live changes and full final scoring OK')
 }

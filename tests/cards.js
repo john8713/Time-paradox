@@ -8,7 +8,7 @@ function reset(a=[],b=[],count=4){
  fresh(['현우','민지','세영','우진'].slice(0,count),true);
  Object.assign(G,{lead:0,turn:0,step:0,round:1,ap:3,dis:[],queue:[],log:[],events:[],fx:0,bonus:false});
  for(const p of G.ps)Object.assign(p,{money:15,hand:p.id===0?a.slice():p.id===1?b.slice():[],dirt:0,e:7,x:0});
- G.deck=seq(102).filter(c=>!a.includes(c)&&!b.includes(c));
+ G.deck=seq(94).filter(c=>!a.includes(c)&&!b.includes(c));
  return [P(0),P(1),P(2)]
 }
 const setTile=(x,who,v,e=7,id)=>Object.assign(tile(e,x),{v,owner:who,guard:[]},id==null?{}:{id});
@@ -56,6 +56,7 @@ for(const c of [0,1,2,3,4,5,6,7,8,60,61,62,63]){
 for(let k=9;k<=19;k++){
  const [p,q]=reset([k],[21,68]);openEra(6);
  if(k===18)p.dirt=4;
+ if(k===11){p.e=q.e=6;q.x=6}
  fire(k,a=>k===10?a.x===1:a.q===1&&(k!==12||a.x===1));
  eq(p.dirt,k===18?3:D[k].dirt);assert(!pending());
  switch(k){
@@ -68,7 +69,7 @@ for(let k=9;k<=19;k++){
   if(k===15)assert(!moves().some(a=>a.type==='money'));
   startTurn();assert(!q.lock.length);eq(G.ap,3);break;
  case 10:assert(blocked(q,7,1));assert(!blocked(p,7,1));startTurn();assert(!blocked(q,7,1));break;
- case 11:eq(q.x,6);break;
+ case 11:eq(q.e,7);eq(q.x,6);break;
  case 12:eq(q.x,1);break;
  case 16:eq(p.money,18);eq(q.money,12);break;
  case 17:eq(q.hand.length,1);break;
@@ -77,7 +78,7 @@ for(let k=9;k<=19;k++){
  }
 }
 for(const c of [...seq(25,20),64,65,66]){
- const k=key(c),[p,q]=reset(k===31?[c,68,94]:[c]);openEra(6);openEra(4);
+ const k=key(c),[p,q]=reset(k===31?[c,68,88]:[c]);openEra(6);openEra(4);
  if([22,23].includes(k)){for(let e of [7,6,4]){E(e).king=0;for(let x of [0,1,2])setTile(x,0,3,e)}}
  if([24,32,33,34,37].includes(k))setTile(0,0,6);
  if([34,37].includes(k))setTile(1,0,2);
@@ -113,6 +114,7 @@ for(const c of [45,46,47,48,49,50,51,52,54,55,67]){
  const k=key(c),attack=({45:2,46:19,49:2,50:16,51:17,52:19,54:11})[k];
  const [p,q]=reset(attack==null?[]:[attack],[c,21]);
  const t=setTile(0,1,5);
+ if(k===54){openEra(6);p.e=q.e=6}
  if(attack!=null)fire(attack,a=>a.q===1||a.xs?.[0]===0);else assault(8);
  react(c,k===47?3:undefined);
  assert(!pending());
@@ -125,13 +127,13 @@ for(const c of [45,46,47,48,49,50,51,52,54,55,67]){
  case 50:eq(q.money,15);eq(p.money,15);break;
  case 51:deep(q.hand,[21]);break;
  case 52:eq(q.dirt,0);break;
- case 54:eq(q.x,0);break;
+ case 54:eq(q.e,6);eq(q.x,0);break;
  case 55:eq(t.v,8);eq(t.owner,0);eq(q.money,17);break;
  }
 }
 {
  const [p,q]=reset([],[53]);openEra(0);openEra(4);openEra(5);q.e=5;
- change(151,5);eq(pending().kind,'lost');react(53);eq(q.lost,0);eq(q.e,4);eq(q.x,6);eq(G.lostFirst,-1)
+ change(151,5);eq(pending().kind,'lost');react(53);eq(q.lost,0);eq(q.e,4);eq(q.x,6);eq(G.second,-1)
 }
 for(const k of [56,57,58,59]){
  const [p,q]=reset([k],[2,19,60]);let t=setTile(0,0,5);
@@ -140,12 +142,12 @@ for(const k of [56,57,58,59]){
  if(k===57||k===59){fire(2);eq(t.v,k===57?8:5);assert(!t.guard.includes(k));fire(60);eq(t.v,k===57?4:1)}
  if(k===58){fire(19,a=>a.q===0);eq(p.dirt,0);G.turn=0;startTurn();assert(!p.shield)}
 }
-for(let c=68;c<=101;c++){
- const [p]=reset(c<94?[c]:[68,c]);openEra(6);openEra(4);
- if(c<94)assert(!plays(c).some(a=>a.to===4));
- fire(c,a=>a.to===(c<94?6:4));eq(p.hand.length,0);eq(p.dirt,1);eq(p.money,c<94?14:12);eq(p.x,6);eq(p.e,c<94?6:4);
+for(let c=68;c<=93;c++){
+ const [p]=reset(c<88?[c]:[68,c]);openEra(6);openEra(4);
+ if(c<88)assert(!plays(c).some(a=>a.to===4));
+ fire(c,a=>a.to===(c<88?6:4));eq(p.hand.length,0);eq(p.dirt,1);eq(p.money,c<88?14:12);eq(p.x,6);eq(p.e,c<88?6:4);
 }
-assert(seq(102).every(c=>tested.has(c)));console.log('102 general cards OK');
+assert(seq(94).every(c=>tested.has(c)));console.log('94 general cards OK');
 
 for(const k of [120,122,124,126,128,130,144,145,146,147,148,149,150,151,156]){
  const [p,q,r]=reset([68]);
@@ -155,14 +157,16 @@ for(const k of [120,122,124,126,128,130,144,145,146,147,148,149,150,151,156]){
  const e=E(4);
  for(const x of seq(6))setTile(x,x%2+1,[1,5,2,4,7,3][x],4,x);
  e.king=1;e.seen=[false,true];const ids=e.tiles.map(z=>z.id),values=()=>e.tiles.map(z=>z.v),persons=()=>e.tiles.map(z=>z.owner);
- if(k===124)e.alt=true;
+ if(k===124){rememberTurn();G.round++;rememberTurn();e.alt=true;e.tiles[0].v=13}
+ if(k===144){e.tiles[1].owner=-1;e.tiles[1].v=0}
  if(k===149)for(const f of G.es)for(const r of f.tiles)r.v=5;
  if(k===130)p.e=6;
  const initial=timeline().length;
- change(k,[149,150,156].includes(k)?undefined:k===122||k===126?5:k===130?7:4,k===128?[0,2,4]:undefined);
+ change(k,[120,149,150,156].includes(k)?undefined:k===122||k===126?5:k===130?7:4,k===128?[0,2,4]:undefined);
  switch(k){
- case 120:case 124:eq(e.alt,k===120);assert(e.tiles.every(r=>!r.v&&r.owner===-1));eq(q.lost,2);eq(r.lost,2);deep(e.seen,[false,true]);break;
- case 122:assert(E(5).alt);eq(E(5).tiles.length,0);break;
+ case 120:eq(timeline().length,initial+1);eq(timePos(8),timePos(0)+1);deep(E(8).tiles.map(t=>t.id%20),E(0).tiles.map(t=>t.id%20));assert(E(8).tiles.every(t=>!t.v&&t.owner===-1));break;
+ case 124:eq(e.alt,false);eq(e.tiles[0].v,1);eq(q.lost,2);eq(r.lost,2);deep(e.seen,[false,true]);break;
+ case 122:assert(E(5).protected);assert(!E(5).alt);eq(E(5).tiles.length,0);break;
  case 126:
   eq(E(5).tiles.length,6);eq(pending().kind,'seed');eq(choices().length,15);
   play(choices().find(a=>String(a.xs)==='0,5'));deep(E(5).tiles.map(z=>z.v),[1,0,0,0,0,1]);eq(list(p,5).length,2);break;
@@ -170,7 +174,7 @@ for(const k of [120,122,124,126,128,130,144,145,146,147,148,149,150,151,156]){
   deep(values(),[0,5,0,4,0,3]);deep(persons(),[-1,2,-1,2,-1,2]);eq(r.x,2);eq(r.e,4);eq(e.king,2);break;
  case 130:eq(G.legacy,3);fire(68,a=>a.to===7);eq(p.money,18);eq(G.legacy,0);break;
  case 144:
-  deep(values(),[1,5,2,4,7,3]);deep(persons(),[1,2,1,2,1,2]);eq(r.x,2);eq(r.e,4);assert(String(e.tiles.map(x=>x.id))!==String(ids));break;
+  deep(values(),[1,0,1,1,1,1]);deep(persons(),[0,-1,0,0,0,0]);eq(e.king,0);eq(r.x,2);eq(r.e,4);assert(String(e.tiles.map(x=>x.id))!==String(ids));break;
  case 145:for(const v of [q,r]){eq(v.e,3);eq(v.x,6);eq(v.lost,0)}eq(p.e,0);break;
  case 146:deep(values(),[1,0,2,4,0,3]);deep(persons(),[1,-1,1,2,-1,2]);break;
  case 147:deep(values(),[1,5,0,4,7,3]);eq(q.hand.length,2);eq(r.hand.length,2);eq(p.hand.length,1);eq(P(3).hand.length,0);break;
@@ -183,9 +187,9 @@ for(const k of [120,122,124,126,128,130,144,145,146,147,148,149,150,151,156]){
 }
 assert(D.filter(d=>d.type==='미래 개변').every(d=>tested.has(d.id)));
 console.log('15 future changes OK');
-for(let c=116;c<=131;c++){
+for(let c=108;c<=123;c++){
  const [p]=reset();for(const e of G.es)openEra(e.id);
- const privateGoal=c<124;if(privateGoal)p.goal=c;else G.common=c;
+ const privateGoal=c<116;if(privateGoal)p.goal=c;else G.common=c;
  const done=()=>privateGoal?stats(p).goal:stats(p).mission;
  const claim=(e,n=1,v=1,id=0)=>{for(let x=0;x<n;x++)setTile(x,0,v,e,id+x);if(n>=3)E(e).king=0};
  const k=key(c);
@@ -214,15 +218,15 @@ for(let c=116;c<=131;c++){
  const score=rank().find(s=>s.p===p);
  eq(score.achieved.length*5+score.goal*8-(privateGoal?score.achieved.length*5:score.goal*8),privateGoal?8:5);tested.add(c)
 }
-eq(D[120].name,'철옹성');eq(D[131].name,'견고한 지배');
+eq(D[112].name,'철옹성');eq(D[123].name,'견고한 지배');
 for(const [arr,wantA,wantB] of [[[6,6],true,false],[[5,5,5],false,true],[[6,6,5],true,true],[[6,4,5],false,false]]){
- const [p]=reset();G.common=131;p.goal=120;
+ const [p]=reset();G.common=123;p.goal=112;
  arr.forEach((n,x)=>setTile(x,0,n));eq(stats(p).goal,false);eq(stats(p).mission,false);
  G.done=true;const s=rank().find(z=>z.p===p);
  eq(s.goal,wantA);eq(s.mission,wantB);eq(s.total,arr.length+6+8*wantA+5*wantB)
 }
-eq(tested.size,133);eq(new Set([...tested].map(key)).size,93);eq(D.length,133);
-console.log('16 missions, thresholds & no early scoring OK; 133/133 physical cards, 93 distinct keys');
+eq(tested.size,125);eq(new Set([...tested].map(key)).size,93);eq(D.length,125);
+console.log('16 missions, thresholds & no early scoring OK; 125/125 physical cards, 93 distinct keys');
 // Cross-card responses, guards, depletion, turn transitions.
 {
  const [p,q,r]=reset([3],[49]);r.hand=[45];setTile(0,1,6);setTile(1,2,7);setTile(2,1,4);
@@ -326,12 +330,14 @@ for(const seats of [2,3,4]){
   if(i!==1)deep(P(1).hand,[null])
  }
  G=room.game;openEra(timeline()[0].id);const from=timeline()[0].id;const future=timeline()[1].id;openEra(future);P(1).e=future;P(1).hand=[];P(0).e=from;
- G.queue=[{kind:'change',from,who:0,cards:[115]}];send(0,choices().find(z=>z.e===future));
+ G.queue=[{kind:'change',from,who:0,cards:[107]}];send(0,choices().find(z=>z.e===future));
+ eq(room.game.first,0);eq(room.game.second,-1);eq(room.game.ps[1].lost,2);
+ room.game.queue=[{kind:'change',from,who:1,cards:[124]}];G=room.game;send(1,choices()[0]);
  for(let i=0;i<seats;i++){
   G=room.packet(ids[i]).game;viewer=i;resetMilestones();trackMilestones();
-  eq(G.first,0);eq(G.lostFirst,1);assert(!G.done);assert(G.log.some(l=>l[1].includes('최초 미래 개변 달성')));assert(G.log.some(l=>l[1].includes('최초 시간미아 달성')));
+  eq(G.first,0);eq(G.second,1);assert(!G.done);assert(G.log.some(l=>l[1].includes('최초 시간 개변 달성')));assert(G.log.some(l=>l[1].includes('두 번째 시간 개변 달성')));
   for(const out of [firstRows(),goalsContent(),statusContent(),$('awardStage').innerHTML]){
-   for(const text of ['최초 미래 개변','최초 시간미아','여행자1','여행자2','+3점'])assert(out.includes(text),text)
+   for(const text of ['최초 시간 개변','두 번째 시간 개변','여행자1','여행자2','+5점','+3점'])assert(out.includes(text),text)
   }
   for(const x of G.ps)if(x.id!==i){assert(!('changed' in x));eq(x.goal,null);assert(x.hand.every(c=>c===null))}
   $('awardStage').innerHTML='';trackMilestones();eq($('awardStage').innerHTML,'')

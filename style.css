@@ -786,3 +786,52 @@ body{--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px
  .awardFlash{padding:6px 12px;font-size:13px}
  .awardFlash .badgeArt{width:27px;height:27px}
 }
+
+/* Round order and choice of future. */
+.round[role=button]{cursor:pointer;border-radius:6px}
+.round[role=button]:focus-visible,.changeTile:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#roundStage{position:fixed;top:calc(68px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(624px,94vw);pointer-events:none;z-index:74}
+.roundNotice{background:linear-gradient(145deg,#132c42fc,#071421fc);box-shadow:0 16px 44px #0009,0 0 25px #bfa4601a;border:1px solid #be995d;border-radius:14px;padding:11px 15px 15px;animation:orderReveal 5.4s both}
+.roundNotice header{display:flex;align-items:center;gap:9px;margin-bottom:9px;color:var(--gold)}
+.roundNotice header .badgeArt{width:28px;height:28px}.roundNotice header small{color:#d9e7f5}
+.roundNotice .circle{margin-left:auto;width:30px;height:30px;pointer-events:auto}
+.orderList{display:grid;grid-template-columns:repeat(var(--seats),minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0}
+.orderList li{min-width:0;border:1px solid #8095b455;border-top:3px solid var(--seat);background:#14263c;border-radius:7px;padding:8px;line-height:1.35}
+.orderList .leader{background:#2c2b2c;box-shadow:inset 0 0 0 1px #caa36b77}
+.orderList span{display:block;color:var(--seat);font-size:12px}
+.orderList b{font-size:15px;display:block;margin-top:3px;overflow-wrap:anywhere;color:#fff6e5;word-break:keep-all}
+@keyframes orderReveal{0%{opacity:.2;transform:translateY(-10px)}7%,90%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px)}}
+.dialog:has(.changeTiles){width:min(650px,100%);padding:20px;overscroll-behavior:contain}
+.changeIntro,.pickHint{margin:8px 0 12px;color:#d4e0ea;line-height:1.45}
+.pickHint{text-align:center;color:var(--gold);margin-bottom:0}
+.changeTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:5px 0 12px}
+.changeTile{position:relative;display:flex;flex-flow:column;gap:0;border:1px solid #58758f;min-width:0;overflow:hidden;text-align:left;background:#0c1e30;color:#f3f5f9;padding:0;border-radius:11px;touch-action:manipulation;cursor:pointer}
+.changeTile img{display:block;width:100%;height:clamp(85px,19svh,170px);object-fit:contain;background:#10253a;pointer-events:auto}
+.changeTile span{width:100%;display:block;word-break:keep-all;overflow-wrap:anywhere}
+.changeTitle{padding:11px 12px 8px;color:#f8ddaa;font-weight:700;font-size:18px}
+.changeRule{padding:10px 12px 14px;flex:1;font-size:15px;line-height:1.52}
+.changeState{background:#18334b;border-top:1px solid #7791aa50;text-align:center;padding:9px 4px;font-size:13px;color:#d9eaff;font-weight:700}
+.changeTile[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px #f3ce89a6,0 0 21px #e5b76322;background:#1b3145}
+.changeTile[aria-pressed=true] .changeState{background:var(--gold);color:#121d2b}
+.changeTile:disabled{opacity:.64;filter:saturate(.48);cursor:default}
+.changeTile:disabled .changeState{color:#ffcec3}
+@media(max-width:560px){
+ #roundStage{top:calc(50px + env(safe-area-inset-top,0px))}
+ .roundNotice{padding:8px 10px 11px}.roundNotice header{font-size:14px;gap:6px;margin-bottom:7px}
+ .orderList{gap:5px}.orderList li{padding:6px 4px}.orderList b{font-size:13px}.orderList span{font-size:11px}
+ .dialog:has(.changeTiles){padding:14px 11px}.changeTiles{gap:8px}.changeTitle{font-size:15px;padding:8px}
+ .changeRule{font-size:13px;padding:8px;line-height:1.46}.changeTile img{height:clamp(78px,15svh,114px)}
+ .changeState{font-size:12px}.changeIntro,.pickHint{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:530px){
+ #roundStage{top:8px;width:min(560px,92vw)}
+ .roundNotice{padding:6px 10px 8px}.roundNotice header{margin-bottom:5px;font-size:14px}
+ .orderList li{padding:4px 7px}.orderList b{font-size:13px;margin-top:0}
+ .dialog:has(.changeTiles){width:min(97vw,800px);padding:12px 15px}
+ .dialog:has(.changeTiles)>header,.changeIntro{margin:0 0 5px}.dialog:has(.changeTiles)>header h2{font-size:19px}
+ .changeTile{display:grid;grid-template-columns:28% minmax(0,1fr);grid-template-rows:auto 1fr auto}
+ .changeTitle{grid-column:1/-1;font-size:15px;padding:6px 9px}
+ .changeTile img{height:100%;max-height:108px;align-self:center}.changeRule{font-size:13px;padding:3px 8px 7px;line-height:1.38}
+ .changeState{grid-column:1/-1;padding:5px}.changeTiles{gap:9px;margin:4px 0 8px}
+}
+@media(prefers-reduced-motion:reduce){.roundNotice{animation:fxQuiet 5.4s both!important}}
