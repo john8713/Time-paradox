@@ -27,7 +27,7 @@ for(const n of [2,3,4]){
   fresh(seq(n).map(j=>'시간'+j),true);
   const all=G.deck.concat(G.ps.flatMap(p=>p.hand));
   eq(all.length,94);eq(new Set(all).size,94);eq(all.filter(c=>key(c)===68).length,20);eq(all.filter(c=>key(c)===110).length,6);
-  eq(G.changes.length,15);eq(new Set(G.changes).size,15);
+  eq(G.changes.length,14);eq(new Set(G.changes).size,14);
   assert(G.ps.every(p=>p.hand.length===5&&has(p,68)!=null&&has(p,110)!=null&&D[p.goal].type==='개인 미션'));eq(D[G.common].type,'공통 미션')
  }
  start(n);G.briefing=[0];render();eq($('roundStage').innerHTML,'');G.briefing=[];
@@ -49,17 +49,17 @@ for(const n of [2,3,4]){
 }
 console.log('60 dealt decks and starting order in all 8 rounds for 2–4 players OK');
 start();const before=JSON.stringify(G);
-ask([120,122]);decision();
-assert(layer.innerHTML.includes('onclick="chooseChange(120)"'));assert(layer.innerHTML.includes('onclick="chooseChange(122)"'));
+ask([156,122]);decision();
+assert(layer.innerHTML.includes('onclick="chooseChange(156)"'));assert(layer.innerHTML.includes('onclick="chooseChange(122)"'));
 assert(!layer.innerHTML.includes('id="pick0"'));eq((layer.innerHTML.match(/class="changeTile"/g)||[]).length,2);
-const prior=JSON.stringify(G);chooseChange(120);assert($('picker').innerHTML.includes('개변 확정'));
+const prior=JSON.stringify(G);chooseChange(156);assert($('picker').innerHTML.includes('개변 확정'));
 eq(JSON.stringify(G),prior);chooseChange(122);assert($('picker').innerHTML.includes('미래 시대'));
 assert(!$('picker').innerHTML.includes('onclick="selectAction('));eq(JSON.stringify(G),prior);
 const ix=options.findIndex(a=>a.e===4&&a.card===id(122));updatePick(1,String(ix));assert($('picker').innerHTML.includes('selectAction('+ix+')'));
 selectAction(ix);assert(E(4).protected);eq(G.first,0);eq(G.second,-1);eq(G.used.length,2);
-assert([120,122].every(k=>G.used.includes(id(k))));assert(!pending());
+assert([156,122].every(k=>G.used.includes(id(k))));assert(!pending());
 const skip=ask([124,126]);decision();eq(skip.length,1);assert(skip[0].pass);assert(layer.innerHTML.includes('첫 라운드에는 복원 불가'));selectAction(0);eq(G.second,-1);
-select(120,null,0);eq(G.second,0);eq(airating(),8);
+select(156,null,0);eq(G.second,0);eq(airating(),8);
 function airating(){const q=aiCounts()[0];return q.base-q.r-5*q.d-5*q.achieved.length-4*fieldWins(q.p,q.fieldBits).length}
 select(156,null,1);eq(G.first,0);eq(G.second,0);assert(P(1).changed);
 const won=rank().find(x=>x.p.id===0);eq(scoreBonuses(won.badges.slice(0,2)),8);eq(won.total,14);eq(rank().find(x=>x.p.id===1).total,6);
@@ -77,13 +77,8 @@ select(149);select(150);eq(JSON.stringify(E(3)),snap);assert(!P(1).lost);assert(
 replaceEra(E(3),true);eq(JSON.stringify(E(3)),snap);
 P(1).x=0;assert(bid(P(1),0));supply();
 start();G.pool.push(...E(4).tiles.map(t=>t.id));E(4).tiles=[];select(122,4);openEra(4);eq(E(4).tiles.length,6);assert(E(4).protected);supply();
-start();E(0).alt=true;Object.assign(tile(0,2),{v:9,owner:0,guard:[59]});P(0).e=0;
-select(120);const clone=E(8);eq(G.path[1],8);eq(eraArt(clone),eraArt(E(0)));eq(clone.alt,true);
-assert(clone.tiles.every((t,x)=>t.id!==tile(0,x).id&&place(t)===place(tile(0,x))&&t.owner<0&&!t.v&&!t.guard.length));
-eq(P(0).e,0);eq(distance(0,1),2);eq(peopleAt(8).length,0);assert(ename(8).includes('평행'));
-select(120,null,1,8);eq(timePos(9),timePos(8)+1);eq(eraArt(E(9)),eraArt(E(0)));supply();
-select(156,null,0,0);select(120,null,0,10);eq(eraArt(E(12)),eraArt(E(10)));supply();
-console.log('Protection, direct & area effects, hidden eras, branches and unique parallel tiles OK');
+start();select(156,null,0,0);eq(timeline().length,10);supply();
+console.log('Protection, direct & area effects, hidden eras, branches and unique tiles OK');
 start();
 for(let i=0;i<3;i++)Object.assign(tile(5,i),{owner:1,v:i+3,guard:i===0?[59]:[]});
 E(5).king=1;E(5).seen=[false];E(5).until=2;tile(5,3).block=2;
@@ -98,7 +93,7 @@ deep(G.path,order);deep(E(5).tiles.map(t=>t.id%20),oldKinds);deep(E(5).tiles.map
 deep(tile(5,0).guard,[59]);eq(tile(6,4).id,fromHistory);eq(E(5).until,3);eq(P(1).money,3);eq(P(1).dirt,4);deep(P(1).hand,[33]);eq(P(2).x,4);eq(P(2).lost,0);eq(G.legacy,6);
 deep(E(5).seen,[false,true]);assert(!pending());supply();
 const saved=JSON.stringify(old);tile(5,0).guard=[];tile(5,1).v=1;eq(JSON.stringify(old),saved);
-select(120,null,0);assert(!ask([124]).some(a=>a.e===8));select(151,5);assert(!ask([124]).some(a=>a.e===5));
+select(156,null,0);assert(!ask([124]).some(a=>a.e===8));select(151,5);assert(!ask([124]).some(a=>a.e===5));
 start();G.pool.push(...E(6).tiles.map(t=>t.id));E(6).tiles=[];rememberTurn();openEra(6);P(1).e=6;G.round=2;rememberTurn();select(124,6);eq(E(6).tiles.length,0);eq(P(1).lost,2);eq(G.second,-1);supply();
 start();P(1).e=4;P(1).x=3;
 for(const [x,owner] of [[0,1],[2,2],[3,0],[5,3]])Object.assign(tile(4,x),{owner,v:4+x,guard:[57]});
@@ -121,7 +116,7 @@ for(const n of [2,3,4]){
  start(n);const room=new TimeRoom('미래',''),ids=seq(n).map(i=>String(i+1).repeat(40));ids.forEach((x,i)=>room.enter(P(i).name,x,''));
  const [from,to]=timeline().map(e=>e.id);
  Object.assign(tile(to,0),{owner:0,v:7});rememberTurn();tile(to,0).v=2;G.round=2;rememberTurn();
- ask([124,120],1,from);G.solo=false;room.game=G;
+ ask([124,156],1,from);G.solo=false;room.game=G;
  const seat0=room.packet(ids[0]);assert(!seat0.game.rewind&&!seat0.game.slots&&!seat0.game.queue[0].cards);
  const packet=room.packet(ids[1]);viewer=1;G=packet.game;assert(G.rewind&&!G.slots);decision();chooseChange(124);
  const chosen=options.find(a=>a.card===id(124)&&a.e===to);

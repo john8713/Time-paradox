@@ -4,7 +4,8 @@ const jobs=[],clock={now:()=>now};
 let now=50000;
 const roomAPI=vm.runInNewContext(src+'\n;({api,rooms})',{__dirname:__dirname+'/..',Buffer,process,require,Date:clock,setTimeout(fn,ms){jobs.push({fn,ms});return jobs.length},setInterval(){return {unref(){}}}})
 const id='1'.repeat(40),guest='2'.repeat(40);
-const send=(title,kind,who,extra={})=>roomAPI.api({kind,title,id:who,pin:'',...extra})
+const send=(title,kind,who,extra={})=>roomAPI.api({edition:351,kind,title,id:who,pin:'',...extra})
+assert.throws(()=>roomAPI.api({edition:35,kind:'create',title:'구버전',name:'민지',id,pin:''}),/최신 버전/);
 let games=0,actions=0;
 for(const title of ['과거','현재','미래','오늘']){
  let host=send(title,'create',id,{name:'여름'});

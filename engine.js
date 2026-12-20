@@ -61,6 +61,44 @@ function eventCard(p,c,detail=''){
  return G.events.at(-1)
 }
 const cardIds=type=>D.filter(d=>d.type===type).map(d=>d.id);
+const EDITION=351;
+const privateIds=Object.freeze(cardIds('개인 미션')),sharedIds=Object.freeze(cardIds('공통 미션'));
+const futureIds=Object.freeze(cardIds('미래 개변'));
+if(D.some((d,i)=>i!==d.id)||privateIds.length!==8||sharedIds.length!==8||futureIds.length!==14||
+   D.some(d=>d.type==='특수'&&d.dirt>1||[18,39].includes(d.key)&&d.dirt!==0))
+ throw Error('카드 목록이 맞지 않습니다. 최신 버전으로 새로고침해 주세요.');
+const pickFrom=ids=>ids[random(ids.length)];
+// Only a full, authoritative game may replace an invalid assignment. Never
+// draw on a spectator's device, or fill in another player's hidden mission.
+function ensureMissions(g){
+ if(!sharedIds.includes(g.common))g.common=pickFrom(sharedIds);
+ const used=new Set(),missing=[];
+ for(const p of g.ps){
+  if(!privateIds.includes(p.goal)||used.has(p.goal))missing.push(p);
+  else used.add(p.goal)
+ }
+ if(missing.length){
+  const pool=shuffle(privateIds.filter(c=>!used.has(c)));
+  for(const p of missing)p.goal=pool.pop()
+ }
+}
+// Stable per-type keys travel alongside deck positions. Create these only
+// after masking the other seats, and remove them before AI evaluation.
+function withMissionCodes(g){
+ return {...g,missionCodes:{shared:key(g.common),personal:g.ps.map(p=>p.goal==null?null:key(p.goal))}}
+}
+function decodeMissions(g,seat=null){
+ const codes=g.missionCodes;delete g.missionCodes;
+ const full=seat===null;
+ const read=(pool,code,ref)=>pool.find(c=>key(c)===code)??(full&&pool.includes(ref)?ref:null);
+ g.common=read(sharedIds,codes?.shared,g.common);
+ for(const p of g.ps){
+  p.goal=full||g.done||p.id===seat?read(privateIds,codes?.personal?.[p.id],p.goal):null
+ }
+ if(full)ensureMissions(g);
+ return sharedIds.includes(g.common)&&g.ps.every(p=>
+  !full&&!g.done&&p.id!==seat?p.goal===null:privateIds.includes(p.goal))
+}
 const normalDeck=D.filter(d=>d.key<=110).map(d=>d.id);
 const orderOfRound=()=>seq(G.ps.length).map(i=>P((G.lead+i)%G.ps.length));
 const changeNames=['최초 시간 개변','두 번째 시간 개변'],bonusValues=[5,3,3,3];
@@ -74,10 +112,11 @@ function noteChange(p){
 }
 function fresh(names,solo,aiSeats=null,levels=[],online=false){
  if(!solo&&!online)throw Error("온라인 대전은 방에서 시작하세요.");
- let n=names.length,goals=shuffle(cardIds('개인 미션')),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
- G={edition:35,solo,slots:[],rewind:null,parallelCount:0,path:seq(8),stock:60,branchBag:[],cycle:-1,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(normalDeck.slice()),dis:[],changes:shuffle(cardIds('미래 개변')),used:[],pool:shuffle(seq(60)),common:cardIds('공통 미션')[random(8)],legacy:0,first:-1,second:-1,queue:[],done:false,
+ let n=names.length,goals=shuffle(privateIds.slice()),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
+ G={edition:EDITION,solo,slots:[],rewind:null,path:seq(8),stock:60,branchBag:[],cycle:-1,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(normalDeck.slice()),dis:[],changes:shuffle(futureIds.slice()),used:[],pool:shuffle(seq(60)),common:pickFrom(sharedIds),legacy:0,first:-1,second:-1,queue:[],done:false,
  es:seq(8).map(id=>({id,inPlay:selected.includes(id),destroyed:false,early:selected.slice(0,3).includes(id),tiles:[],alt:false,seen:[],king:-1,until:0})),
  ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
+ ensureMissions(G);
  for(const p of G.ps)p.level=p.ai?(['easy','hard'].includes(levels[p.id])?levels[p.id]:'normal'):null;
  for(let p of G.ps) p.hand=[68,110].map(k=>remove(G.deck,G.deck.find(c=>key(c)===k)));
  G.ps.forEach(p=>draw(p,3));openEra(7);reveal();startTurn()
@@ -139,11 +178,11 @@ function check(){
  dirt(p,3);log(p.name+' · '+ename(e.id)+' 지배! 오염 +3');
  if(e.id===7||e.seen.includes(e.alt))continue;
  e.seen.push(e.alt);
- let cards=seq(2).map(()=>{if(!G.changes.length)G.changes=shuffle(G.used.splice(0));return G.changes.pop()});
+ let cards=seq(2).map(()=>{if(!G.changes.length)G.changes=shuffle(G.used.splice(0));return G.changes.pop()}).filter(c=>c!=null);
  G.queue.push({kind:'change',who:p.id,from:e.id,cards})
  }
 }
-const commonCards=()=>[G.common],usesMission=k=>commonCards().some(c=>key(c)===k);
+const commonCards=()=>sharedIds.includes(G.common)?[G.common]:[],usesMission=k=>commonCards().some(c=>key(c)===k);
 // Missions are revealed at settlement. The AI models possible end positions separately.
 function didMission(c,s){
  switch(key(c)){
@@ -160,7 +199,7 @@ function didMission(c,s){
 }
 function stats(p){
  let counts=G.es.map(e=>list(p,e.id).length),tiles=owned(p),r=tiles.length,d=domains(p).length,col=seq(5).map(i=>tiles.filter(t=>t.id%5===i).length),best=Math.max(...col),colors=col.filter(Boolean).length;
- let goal=!!G.done&&p.goal!=null&&[d>=2,domains(p).some(e=>e.early),colors===5,counts.filter(Boolean).length>=4,tiles.filter(t=>t.v>=6).length>=2,d>=1&&p.dirt<=2,counts[7]>=2&&r-counts[7]>=3,best>=3][key(p.goal)-132],
+ let goal=!!G.done&&privateIds.includes(p.goal)&&[d>=2,domains(p).some(e=>e.early),colors===5,counts.filter(Boolean).length>=4,tiles.filter(t=>t.v>=6).length>=2,d>=1&&p.dirt<=2,counts[7]>=2&&r-counts[7]>=3,best>=3][key(p.goal)-132],
  data={p,r,best,colors,pairs:counts.filter(n=>n>=2).length,away:domains(p).filter(e=>e.id!==7).length,forts:tiles.filter(t=>t.v>=5).length},
  achieved=G.done?commonCards().filter(c=>didMission(c,data)):[];
  return {...data,expert:fieldWins(p,fieldMask(p,tiles)),d,goal,mission:achieved.length>0,achieved,col}
@@ -225,9 +264,9 @@ function plays(c){
  }else if(k===10){for(let j of seq(6))if(e.tiles[j].block==null&&!e.tiles[j].guard.includes(56))add(loc(p.e,j),{x:j})}
  else if(k<20){
  for(let q of opp){
- if(k===11&&!exileOptions(q).length||k===13&&q.robbed===G.round||k===16&&!q.money||k===17&&!q.hand.length||q.next.includes(k))continue;
+ if(k===18&&p.dirt<1||k===11&&!exileOptions(q).length||k===13&&q.robbed===G.round||k===16&&!q.money||k===17&&!q.hand.length||q.next.includes(k))continue;
  if(k===12){for(let j of seq(7))if(adj(q.x,j)&&!blocked(q,p.e,j))add(q.name+' · '+loc(q.e,j),{q:q.id,x:j});continue}
- let max=k===16?Math.min(3,q.money):k===18?Math.min(p.dirt+1,2):1;
+ let max=k===16?Math.min(3,q.money):k===18?Math.min(p.dirt,2):1;
  add(q.name,{q:q.id,min:1,max,n:max})
  }
  }else if(k===24||k===56||k===59){
@@ -351,10 +390,6 @@ function changeOptions(t){
  const a=[],futures=mutableFuture(t.from);
  for(const c of t.cards){
   const k=key(c);
-  if(k===120){
-   if(E(t.from)?.tiles.length&&t.from!==7)a.push({card:c,label:ename(t.from)+' 바로 뒤에 같은 배치의 중립 시대 추가'});
-   continue
-  }
   if(k===156){a.push({card:c,label:"무작위 시대 2개 추가 · 총 "+(timeline().length+2)+"개"});continue}
   if(k===149||k===150){
    const targets=futures.filter(e=>k===149?e.tiles.length:e.id!==7);
@@ -396,15 +431,6 @@ function matchingTile(id){
  if(!G.pool.some(x=>x%20===kind))expandSupply();
  return remove(G.pool,G.pool.find(x=>x%20===kind))
 }
-function parallelEra(from){
- const source=E(from),id=G.es.length;
- const copy={id,template:source.template??source.id,branch:source.branch,cycle:source.cycle,
-  parallel:++G.parallelCount,inPlay:true,destroyed:false,early:false,alt:source.alt,seen:[],king:-1,until:0,
-  tiles:source.tiles.map(t=>({id:matchingTile(t.id),owner:-1,v:0,guard:[]}))};
- G.es.push(copy);G.path.splice(timePos(from)+1,0,id);
- log(ename(from)+' 바로 뒤에 '+ename(id)+' 생성 · 여섯 지역 모두 중립');
- return copy
-}
 function displace(e){
  for(let i=0;i<G.ps.length;i++){
   const o=P((G.turn+i)%G.ps.length);
@@ -437,10 +463,9 @@ function applyChange(t,a,p){
  G.used.push(...t.cards);
  if(a.pass){log('개변할 대상 없음');return}
  noteChange(p);
- const c=a.card,b=key(c),e=E(a.e),target=b===120?ename(t.from)+' 바로 다음':b===156?'새로운 시대 2개':e?ename(a.e):'미래 시대 전체';
+ const c=a.card,b=key(c),e=E(a.e),target=b===156?'새로운 시대 2개':e?ename(a.e):'미래 시대 전체';
  log(p.name+' · '+D[c].name+' / '+target);const event=eventCard(p,c,target);
  switch(b){
- case 120:{const copy=parallelEra(t.from);event.outcome=ename(copy.id)+' 생성 · 중립 지역 6곳';break}
  case 122:e.protected=true;event.outcome=ename(e.id)+' · 개변으로부터 영구 보호';break;
  case 124:restoreEra(e);event.outcome=(G.round-1)+'라운드 '+(G.step+1)+'번째 차례 시작 상태로 복원';break;
  case 126:openEra(e.id);G.queue.unshift({kind:'seed',who:p.id,e:e.id});break;
@@ -878,7 +903,6 @@ function aiChoice(p,t,hard){
    if(k===156)return (late? .35:2.1)+(has(p,110)!=null? .85:0)+(s.spread<4&&key(p.goal)===135?1.8:0);
    if(k===150)return mutableFuture(t.from).filter(o=>o.id!==7).reduce((n,o)=>n+reset(o),0);
    if(k===149)return mutableFuture(t.from).reduce((v,o)=>v+o.tiles.reduce((n,r)=>n+(r.owner<0||r.guard.includes(59)?0:r.v<=3?removal(o,[r]):.32*weight(r.owner)),0)/6,0);
-   if(k===120)return late?0.15:1.6;
    if(k===122)return e.king===p.id?4:s.count[e.id]===2?2:e.king>=0?-3:.4;
    if(k===124){
     const old=pastState(e.id);
@@ -969,7 +993,7 @@ function easyAction(p){
  const drawTwo=available.find(a=>a.type==='draw');
  return p.hand.length<7&&drawTwo?drawTwo:cash||{type:'end'}
 }
-function beginBriefing(){G.briefing=G.ps.filter(p=>!p.ai).map(p=>p.id)}
+function beginBriefing(){ensureMissions(G);G.briefing=G.ps.filter(p=>!p.ai).map(p=>p.id)}
 function bot(){
  const p=actor(),hard=p.level==='hard',t=pending();
  if(t)return aiChoice(p,t,hard);

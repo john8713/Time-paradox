@@ -20,6 +20,7 @@ function checkedAction(input){
  return match
 }
 function personalState(game,seat){
+ ensureMissions(game);
  const g=JSON.parse(JSON.stringify(game));
  for(const p of g.ps)if(p.id!==seat){
   p.hand=p.hand.map(()=>null);
@@ -35,7 +36,7 @@ function personalState(game,seat){
  g.log=g.log.slice(0,50);
  g.deck=t?.who===seat&&t.kind==='search'?g.deck.sort((a,b)=>a-b):g.deck.map(()=>null);
  g.dis=g.dis.map(()=>null);g.branchBag=[];g.pool=[];g.changes=[];g.used=[];
- return g
+ return withMissionCodes(g)
 }
 class TimeRoom{
  constructor(title,pin){
@@ -60,7 +61,7 @@ class TimeRoom{
  packet(id){
   const seat=this.players.findIndex(p=>!p.ai&&p.id===id);
   if(seat<0||this.closed)return {closed:true};
-  return {seat,title:this.title,version:this.version,players:this.players.map(({name,online,ai,level})=>({name,online,ai,level:ai?level:null})),game:this.game?personalState(this.game,seat):null}
+  return {edition:EDITION,seat,title:this.title,version:this.version,players:this.players.map(({name,online,ai,level})=>({name,online,ai,level:ai?level:null})),game:this.game?personalState(this.game,seat):null}
  }
  command(id,msg){
   const seat=this.players.findIndex(p=>!p.ai&&p.id===id);

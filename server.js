@@ -2,7 +2,7 @@
 // Optional same-origin room server. Node.js 20+, no dependencies.
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'), os=require('node:os'), vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
-const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText})',{setTimeout});
+const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText,EDITION})',{setTimeout});
 const rooms=new Map(),port=Number(process.env.PORT||8080);
 const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8',png:'image/png',css:'text/css',pdf:'application/pdf',mp4:'video/mp4',mp3:'audio/mpeg',txt:'text/plain; charset=utf-8'};
 const files=new Set('index.html portal.png style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 title.mp3 PEERJS-LICENSE.txt'.split(' '));
@@ -11,6 +11,7 @@ function stale(rec){
 }
 setInterval(()=>{for(let [key,r] of rooms){stale(r);if(Date.now()-r.live>3*3600000||r.room.closed)rooms.delete(key)}},6000).unref();
 function api(m){
+ if(m.edition!==logic.EDITION)throw Error('참가자 모두 최신 버전으로 새로고침한 뒤 다시 접속해 주세요.');
  const title=logic.roomText(m.title,24);
  if(!title||typeof m.id!=='string'||!(/^[a-f0-9]{40}$/).test(m.id))throw Error('서버명과 연결 정보를 확인하세요.');
  let r=rooms.get(title);

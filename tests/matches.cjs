@@ -45,9 +45,9 @@ for(let z=0;z<14;z++){
 }
 console.log({pub,passCount,resumed,defense});
 setup(4);begin();acceptBriefing();clearTimeout(timer);
-G.turn=0;G.queue=[];G.ap=3;G.lead=0;G.es.forEach(e=>openEra(e.id));G.queue=[{kind:'change',cards:[124,102],who:0,from:0}];render();checkUI22();
+G.turn=0;G.queue=[];G.ap=3;G.lead=0;G.es.forEach(e=>openEra(e.id));G.queue=[{kind:'change',cards:[94,102],who:0,from:0}];render();checkUI22();
 assert(layer.innerHTML.includes('분열'));picker.vals=['156'];assert(pickerText().includes('개변 확정'));
-commit(choices().find(a=>a.card===124));
+commit(choices().find(a=>a.card===94));
 assert.equal(timeline().length,10);assert(root.innerHTML.includes('timeline extended'));
 for(let e of timeline()){look(e.id);assert(!root.innerHTML.includes('image-undefined'));assert(root.innerHTML.includes(ename(e.id)));checkUI22()}
 assert.equal(G.es.filter(e=>e.branch!=null).length,2);

@@ -38,9 +38,9 @@ async function connectRoom(){
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
-  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.5',title,pin])));
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.5.1',title,pin])));
   if(net!==n)return;
-  n.address='tp35-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
+  n.address='tp351-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
   openPeer(n)
  }catch(e){roomFail(n,e.message)}
 }
@@ -58,7 +58,7 @@ function askLeave(){
 }
 function leaveRoom(){
  let n=net;if(!n)return home();
- let msg={kind:'leave',id:n.id,title:n.title,version:n.version};
+ let msg={edition:EDITION,kind:'leave',id:n.id,title:n.title,version:n.version};
  if(nodeMode)fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg),keepalive:true}).catch(()=>{});
  else if(n.host){for(let conn of n.conns.values())sendChannel(conn,{closed:true})}
  else if(n.link)sendChannel(n.link,msg);
@@ -82,6 +82,8 @@ function roomUpdate(n,d){
  if(d.error){n.busy=false;clearTimeout(n.ack);if(!n.data)return roomFail(n,d.error);toast(d.error);return}
  if(d.same||d.version<n.version||d.version===n.version&&!n.recover)return;
  if(!Array.isArray(d.players)||!d.players[d.seat]||d.players.length>4)return;
+ if(d.edition!==EDITION||d.game&&(d.game.edition!==EDITION||!decodeMissions(d.game,d.seat)))
+  return roomFail(n,'게임 버전이나 미션 정보가 맞지 않습니다. 모두 최신 버전으로 새로고침한 뒤 다시 접속해 주세요.');
  clearTimeout(n.watch);clearTimeout(n.ack);
  const prev=n.data?.game,was=prev&&(prev.queue[0]?.who??prev.turn),first=!prev,fromLobby=first&&!!n.data;
  n.busy=false;n.recover=false;n.tries=0;if(nodeMode)n.host=d.seat===0;n.version=d.version;n.data=d;
@@ -123,7 +125,7 @@ async function postRoom(n,msg){
   const request=new AbortController(),timeout=setTimeout(()=>request.abort(),6500);
   let resp,d;
   try{
-   resp=await fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,title:n.title,id:n.id}),signal:request.signal});
+   resp=await fetch('room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...msg,title:n.title,id:n.id,edition:EDITION}),signal:request.signal});
    if(!resp.ok)throw Error();
    d=await resp.json()
   }finally{clearTimeout(timeout)}
@@ -153,6 +155,7 @@ function acceptPeer(n,c){
   try{
    if(!who){
     if(m.kind!=='join')return;
+    if(m.edition!==EDITION)throw Error('방장과 같은 버전으로 다시 접속해 주세요.');
     if(n.id===m.id)throw Error('방장과 다른 닉네임을 사용해 주세요.');
     n.room.enter(m.name,m.id,m.pin);
     clearTimeout(idle);who=m.id;let old=n.conns.get(who);n.conns.set(who,c);if(old&&old!==c)old.close();
@@ -181,7 +184,7 @@ function connectGuest(n){
  n.watch=setTimeout(()=>{if(c===n.link)retryGuest(n)},15000);
  c.on('open',()=>{
   if(net!==n||c!==n.link)return;
-  sendChannel(c,{kind:'join',name:n.name,pin:n.pin,id:n.id});
+  sendChannel(c,{edition:EDITION,kind:'join',name:n.name,pin:n.pin,id:n.id});
   n.last=Date.now();clearInterval(n.pulse);
   n.pulse=setInterval(()=>{if(net===n&&n.link===c){if(Date.now()-n.last>17000||!sendChannel(c,{kind:'ping'}))retryGuest(n)}},5000)
  });

@@ -7,6 +7,6 @@ function run(file) {
  vm.runInNewContext(src+'\n'+fs.readFileSync(__dirname+'/'+file,'utf8'),{...context},{filename:file})
 }
 run('cards.js')
-run('awards.js');run('changes.js')
+run('missions.js');run('awards.js');run('changes.js')
 require('./matches.cjs')
 require('./rooms.cjs')

@@ -27,9 +27,37 @@ link=(i,n,f)=>`<button class="link" onclick="${f}">${icon(i)}${n}</button>`,
 fig=i=>pictures[i],pc=['#ff9079','#66cafa','#f3ce62','#8cddb5'],pid=p=>`<span class="pid" style="--pc:${pc[p.id]}">P${p.id+1}</span>`,nm=p=>esc(p.name),
 tab=(s,f,b)=>`<button onclick="${f}" class="${b?'active':''}">${s}</button>`;
 let screen='home',modal=false,viewer=-1,focus=7,selected=-1,options=[],timer,tt,fast=false,volume=true,ctx,oldFocus,storageOK=true;
-const saveKey='TimeParadoxKR-35';
-function stored(){try{const g=JSON.parse(localStorage.getItem(saveKey));return g?.edition===35&&g.solo&&g.ps.filter(p=>!p.ai).length===1?g:null}catch{return null}}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(G))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
+const saveKey='TimeParadoxKR-351';
+// v3.5 used slot 94 for the retired change and 124 for the split. Preserve
+// the actual board, even when a retired change had already resolved.
+function upgrade35(g){
+ const map=c=>c===124?94:c===94?null:c;
+ const clean=ids=>ids.map(map).filter(c=>futureIds.includes(c));
+ g.changes=clean(g.changes);g.used=clean(g.used);
+ const waiting=g.queue.filter(t=>t.kind==='change');
+ for(const t of waiting)t.cards=clean(t.cards);
+ const used=new Set([...g.changes,...g.used,...waiting.flatMap(t=>t.cards)]);
+ g.changes.unshift(...futureIds.filter(c=>!used.has(c)));
+ for(const t of waiting)while(t.cards.length<2&&(g.changes.length||g.used.length)){
+  if(!g.changes.length)g.changes=shuffle(g.used.splice(0));
+  t.cards.push(g.changes.pop())
+ }
+ g.events=g.events.filter(ev=>ev.card!==94).map(ev=>({...ev,card:map(ev.card)}));
+ g.edition=EDITION;
+ return g
+}
+function stored(){
+ try{
+  const current=localStorage.getItem(saveKey);
+  let g=JSON.parse(current||localStorage.getItem('TimeParadoxKR-35'));
+  if(!g?.solo||g.ps.filter(p=>!p.ai).length!==1)return null;
+  if(!current&&g.edition===35)g=upgrade35(g);
+  if(g.edition!==EDITION||!decodeMissions(g))return null;
+  if(!current)try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(g)))}catch{}
+  return g
+ }catch{return null}
+}
+function save(){if(!G?.solo||net)return;ensureMissions(G);try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(G)))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
 function toast(s){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 function sound(notes=[420],length=.18){
  if(!volume)return;
@@ -69,13 +97,15 @@ function story(){
  ${btn('돌아가기','closeModal()','full')}</article>`,true)
 }
 function humanSeats(){return G.ps.filter(p=>!p.ai)}
-function briefingCard(c){
- const common=D[c].type==='공통 미션',d=D[c];
+function briefingCard(c,common){
+ if(!(common?sharedIds:privateIds).includes(c))return '';
+ const d=D[c];
  return `<article class="briefCard ${common?'shared':'personalGoal'}">
  <div class="briefArt"><img src="${fig(d.key)}" alt=""><span>${icon(common?'people':'target',16)} ${common?'공통 미션':'개인 미션'}</span><b>+${common?5:8}점</b></div>
  <div class="briefText"><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p></div></article>`
 }
 function renderBriefing(){
+ if(!net)ensureMissions(G);
  const seats=humanSeats(),id=net?viewer:0,p=P(id);
  const exit=net?circle('menu','온라인 메뉴','onlineInfo()'):circle('menu','게임 메뉴','menuView()');
  const waiting=!G.briefing.includes(id);
@@ -83,7 +113,7 @@ function renderBriefing(){
  root.innerHTML=`<section class="briefing"><div class="briefBox">
  <div class="split"><div class="row">${pid(p)}<b>${nm(p)}</b></div><div class="row">${link('book','게임 스토리','story()')}${exit}</div></div>
  <h2>이번 게임의 미션</h2><p class="briefNote">게임이 끝날 때 조건을 충족하면 점수를 얻습니다.</p>
- <div class="briefCards">${briefingCard(p.goal)}${briefingCard(G.common)}</div>
+ <div class="briefCards">${briefingCard(p.goal,false)}${briefingCard(G.common,true)}</div>
  ${people}<div class="briefBottom"><span>${net?(onlinePaused()?'재접속을 기다리고 있습니다.':waiting?'다른 참가자가 미션을 확인하고 있습니다.':'모두 확인하면 첫 차례가 시작됩니다.'):'게임 중에도 미션을 다시 확인할 수 있습니다.'}</span>
  ${btn(waiting?'✓ 준비 완료':net?'미션 확인 완료':'플레이 시작','acceptBriefing()','primary',waiting||!!net?.busy)}</div></div></section>`
 }
@@ -158,7 +188,7 @@ function raceRows(){
  ).join('')}</div>`
 }
 function visibleMissions(v){
- return v&&v.goal!=null&&(G.done||v.id===viewer)?[v.goal,...commonCards()]:commonCards()
+ return v&&privateIds.includes(v.goal)&&(G.done||v.id===viewer)?[v.goal,...commonCards()]:commonCards()
 }
 function boardRaces(){
  return `<div class="boardRaces">${myHoldings().map(({title,caption})=>
@@ -280,7 +310,7 @@ function begin(){
 }
 function resume(){
  G=stored();if(!G)return home();
- if(!G.solo||G.edition!==35)return home();
+ if(!G.solo||G.edition!==EDITION)return home();
  // Older saves included permanent awards in the public action log.
  if(!G.done)G.log=G.log.filter(([,line])=>!line.endsWith(' 계열 업적 달성 +4점'));
  if(['hit','bid','lost'].includes(pending()?.kind)){settle();check()}
@@ -319,15 +349,15 @@ function guide(){
  ],
  [
   "시간오염과 미래 개변",
-  "워프하면 시간오염이 1 오르고, 시대를 지배하면 3 오릅니다. 카드를 사용할 때는 카드에 표시된 수치만 적용합니다. 시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 영향력도 행사할 수 없습니다. 정화하면 시간오염이 2만큼 줄어듭니다. 두 사람이 지역을 세 곳씩 차지하면 기존 지배자가 지배권을 유지합니다. 보유 지역이 두 곳 이하가 되면 지배권을 잃습니다. 22세기를 제외한 각 시대의 첫 지배자는 개변 카드 2장 중 1장을 고릅니다. 시대를 복원해도 최초 지배 기록은 남습니다."
+  "워프하면 시간오염이 1 오르고, 시대를 지배하면 3 오릅니다. 특수 카드의 사용 비용은 시간오염 0 또는 +1입니다. 오염 전이와 시간 가속은 추가 오염이 없습니다. 카드를 사용해 시대를 지배하면 지배에 따른 오염은 별도로 오릅니다. 시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 영향력도 행사할 수 없습니다. 정화하면 시간오염이 2만큼 줄어듭니다. 두 사람이 지역을 세 곳씩 차지하면 기존 지배자가 지배권을 유지합니다. 보유 지역이 두 곳 이하가 되면 지배권을 잃습니다. 22세기를 제외한 각 시대의 첫 지배자는 개변 카드 2장 중 1장을 고릅니다. 시대를 복원해도 최초 지배 기록은 남습니다."
  ],
  [
   "개변 카드와 대상 선택",
-  "미래 개변 카드는 총 15종이며, 종류별로 한 장씩 있습니다. 개변을 일으킨 시대보다 뒤에 오는 시대가 대상입니다. 두 카드 중 사용하려는 카드의 그림을 누르고, 대상이 필요하면 목록에서 고른 뒤 확정하세요. 확정 전에는 다른 그림을 눌러 바꿀 수 있습니다. 도시 재편은 이미 점령된 곳도 포함해 최대 세 곳을 중립 타일로 바꿉니다. 역사 가속은 시대를 공개한 다음 두 지역을 골라 각각 영향력을 1씩 행사합니다. ‘분열’은 개변을 일으킨 시대와 22세기 사이에 무작위로 시대 2개를 추가합니다. 각 시대에 지역 6개를 배치하고 즉시 공개합니다. 새 시대도 거리와 선공, 지배, 점수 판정에 포함됩니다. 개변 카드는 두 장 모두 버리고 더미가 비면 다시 섞습니다."
+  "미래 개변 카드는 총 14종이며, 종류별로 한 장씩 있습니다. 개변을 일으킨 시대보다 뒤에 오는 시대가 대상입니다. 두 카드 중 사용하려는 카드의 그림을 누르고, 대상이 필요하면 목록에서 고른 뒤 확정하세요. 확정 전에는 다른 그림을 눌러 바꿀 수 있습니다. 도시 재편은 이미 점령된 곳도 포함해 최대 세 곳을 중립 타일로 바꿉니다. 역사 가속은 시대를 공개한 다음 두 지역을 골라 각각 영향력을 1씩 행사합니다. ‘분열’은 개변을 일으킨 시대와 22세기 사이에 무작위로 시대 2개를 추가합니다. 각 시대에 지역 6개를 배치하고 즉시 공개합니다. 새 시대도 거리와 선공, 지배, 점수 판정에 포함됩니다. 개변 카드는 두 장 모두 버리고 더미가 비면 다시 섞습니다."
  ],
  [
-  "강제 추방과 갈라진 내일",
-  "강제 추방은 같은 시대에 있는 상대의 말을 중앙에 있더라도 선택할 수 있습니다. 무작위로 고른 공개된 미래 시대의 중앙으로 보내며 워프 비용은 없습니다. 미래에 공개된 시대가 없으면 사용할 수 없습니다. 갈라진 내일은 개변을 일으킨 시대의 바로 뒤에 같은 이름과 배치의 평행 시대를 추가합니다. 여섯 지역은 모두 중립이며 말은 복제하지 않습니다."
+  "강제 추방과 오염 전이",
+  "강제 추방은 같은 시대에 있는 상대의 말을 중앙에 있더라도 선택할 수 있습니다. 무작위로 고른 공개된 미래 시대의 중앙으로 보내며 워프 비용은 없습니다. 미래에 공개된 시대가 없으면 사용할 수 없습니다. 오염 전이는 내 시간오염 1~2를 같은 시대에 있는 상대에게 옮깁니다. 사용 비용으로 오염이 오르지 않으며, 내 오염이 0이면 사용할 수 없습니다."
  ],
  [
   "예정된 분기와 역사의 복원",
@@ -366,7 +396,7 @@ function guide(){
   "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
  ]
 ];
- readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
+ readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=351" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
 }
 const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응'};
 function aiCanRun(){
@@ -526,6 +556,7 @@ function basic(type){
 function reason(c){
  let p=now(),k=key(c);
  if(k===47)return '상대가 내 지역을 빼앗으려 할 때 사용합니다. 동률까지 필요한 토큰이 5개를 넘거나 보유량이 부족하면 카드를 쓰지 않습니다. 시간오염이 7 이상이거나 역사의 정체가 적용 중이면 증원할 수 없습니다.';
+ if(k===18&&!p.dirt)return '옮길 시간오염이 없습니다. 내 시간오염이 1 이상이어야 합니다.';
  if(k===11&&!exileOptions(p).length)return '현재 시대보다 뒤에 공개된 시대가 없습니다.';
  if(k>=45&&k<=55)return '즉시 방어 카드입니다. 이 카드로 방어할 수 있을 때 선택 창이 열립니다.';
  if(!canAct()||p.ai||pending())return '내 차례에 사용할 수 있습니다.';
@@ -635,7 +666,7 @@ function pickerText(){
   const sorted=selected.sort((a,b)=>a-b).join(',');
   return submit(records.find(({a})=>a.xs.join(',')===sorted)?.i)
  }
- if(stage==='change'&&[120,149,150,156].includes(k))return submit(records[0].i);
+ if(stage==='change'&&[149,150,156].includes(k))return submit(records[0].i);
  const target=menu(stage==='change'?'미래 시대':records[0].a.type==='warp'?'워프 목적지':records[0].a.type==='move'?'이동할 칸':'효과 대상',records.map(({a,i})=>[i,a.label]),'대상을 선택하세요');
  return submit(target===''?null:Number(target))
 }
@@ -800,7 +831,7 @@ function toggleVoice(){
 }
 function movie(){
  stopVoice();theme.pause();
- readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
+ readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=351" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
  <div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
  <div class="readAlong" id="readAlong"></div>
  <div class="voiceInfo"><span id="voiceState">한국어 음성 해설</span><small>Full HD · 18개 장면 · 3분 44초</small></div>
