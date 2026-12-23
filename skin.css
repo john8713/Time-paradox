@@ -50,7 +50,7 @@ h1,h2,h3,.maplabel b,.brand span,.round b,.btn,.action,.player b,.coverTitle,.mo
 .hexgrid{width:min(100%,calc((100vh - 470px)*1.12),720px);min-width:min(100%,400px);aspect-ratio:476/446;margin:auto;flex:none}
 .board{position:relative;width:100%;aspect-ratio:476/446;container-type:inline-size}
 .hx{position:absolute;width:42.02%;aspect-ratio:200/250;pointer-events:none;filter:none!important}
-.hx .tile{width:100%;display:block;pointer-events:auto;clip-path:polygon(2% 64%,20% 40%,20% 0,80% 0,80% 40%,98% 64%,98% 77%,75% 100%,25% 100%,2% 77%);transition:filter .15s,transform .15s}
+.hx .tile{width:100%;display:block;pointer-events:none;clip-path:polygon(2% 64%,20% 40%,20% 0,80% 0,80% 40%,98% 64%,98% 77%,75% 100%,25% 100%,2% 77%);transition:filter .15s,transform .15s}
 button.hx:hover:not(:disabled) .tile{filter:brightness(1.18)}
 .hx:focus-visible{outline:0}.hx:focus-visible .tile{filter:brightness(1.35) drop-shadow(0 0 5px #ffe0a0)}
 .hx.can .tile{animation:tcan .8s ease-in-out infinite alternate}@keyframes tcan{from{filter:brightness(1)}to{filter:brightness(1.32) drop-shadow(0 0 2px #ffe7a8) drop-shadow(0 0 10px #ffb84a)}}
@@ -185,3 +185,79 @@ html,body{overflow-x:clip}
 #cardTip.on{opacity:1;translate:0 0}#cardTip img{width:128px;height:112px;object-fit:cover;flex:none}#cardTip small{color:var(--brass);font-size:13px}#cardTip b{display:block;font:700 21px/1.2 var(--hall)}#cardTip p{margin:4px 0 5px;font-size:15px;line-height:1.5;color:#e4e8ee}#cardTip em{font-style:normal;font-size:13px;line-height:1.4;color:#b4bcc8;display:block}#cardTip .ok{color:var(--green)}
 @media(max-width:520px){#cardTip img{width:84px;height:104px}#cardTip{gap:10px}}
 @media(max-width:760px) and (orientation:portrait){body:not(.play) #portalBackdrop{height:47svh;object-position:75% 50%}body:not(.play) #scene:after{background:linear-gradient(0deg,var(--ink) 0,var(--ink) 53%,#08111d99 57%,transparent 65%)}.home{padding-top:44svh}}
+/* 지도 터치: 판 전체가 손가락을 받고, 어느 타일인지는 ui.js가 가려낸다 */
+.hexgrid{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.hexgrid .board{pointer-events:auto}
+.hx.hot .tile{filter:brightness(1.18)}.hx.press .tile{animation:none!important;filter:brightness(1.4) drop-shadow(0 0 8px #ffd98a);transform:translateY(-3%)}
+#cardTip.pin{pointer-events:auto}.tipBtns{display:flex;gap:8px;margin-top:8px}.tipBtns .btn{flex:1;white-space:nowrap}
+@media(hover:none){.handcard.slot{transition-duration:.12s}}
+
+/* ═════ 폰 ═════ 스크롤 없이 한 화면: 위 막대 · 여행자 · 시간선 · 지도 · 행동 · 손패 */
+.phoneOnly{display:none}
+@media(pointer:coarse){
+ .mapsky{filter:brightness(.55)}.hp.me{animation:none}
+ .hx.can .tile{animation:none;filter:brightness(1.16)}
+ .hx.can::after{content:'';position:absolute;left:3%;right:3%;top:47.2%;height:37.6%;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%,25% 0,27.5% 7%,4.5% 50%,27.5% 93%,72.5% 93%,95.5% 50%,72.5% 7%,27.5% 7%);background:#ffe08a;animation:glow .9s ease-in-out infinite alternate;pointer-events:none;will-change:opacity}
+ @keyframes glow{from{opacity:.35}to{opacity:1}}
+ .timeline button:hover .tart{transform:none}.hx .own,.hp,.hx .gift{filter:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+ body.play{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
+ .play .phoneOnly{display:contents}.play .phoneDock{display:none!important}
+ .play .game{height:100dvh;box-sizing:border-box;max-width:none;margin:0;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom);display:grid;gap:5px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:'bar' 'who' 'time' 'map' 'act' 'hand'}
+ .play .game.online{grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;grid-template-areas:'net' 'bar' 'who' 'time' 'map' 'act' 'hand'}
+ .play .game>.netbar{grid-area:net;min-height:0;padding:4px 8px;font-size:12.5px}
+ .play .bar{grid-area:bar;height:44px;border:0;display:flex;justify-content:space-between;gap:4px}.play .bar .brand{display:none}.play .bar .round{gap:6px;padding:0 0 0 4px}.play .round b{font-size:17px}.play .bar .round span{padding-left:6px;font-size:12px}
+ .play .bar .tools{gap:3px}.play .bar .circle{width:40px;height:40px;border:0;background:none}.play .speed{padding:7px 7px;font-size:12px}
+ .play .table{display:contents}
+ .play .players{grid-area:who;border:0;border-image:none;background:none;padding:0;overflow:visible;min-height:0}.play .players>.split,.play .players>.goalStack,.play .players>.miniLog{display:none}
+ .play .roster{display:flex;gap:4px;margin:0}.play .roster .player{flex:1 1 0;min-width:0;min-height:0;height:46px;padding:3px 4px 3px 30px!important;display:block}
+ .play .roster .face{height:56px;left:-2px;top:2px}.play .roster .row{gap:3px}.play .roster .player b{font-size:12.5px}.play .roster .player small,.play .roster .metrics span:nth-child(3),.play .roster .metrics span:nth-child(4){display:none}
+ .play .roster .pid{width:auto;height:auto;min-width:0;padding:2px 3px;font-size:10.5px}.play .roster .metrics{font-size:12.5px;margin-top:2px;justify-content:flex-start;gap:6px}.play .roster .metrics svg{width:13px;height:13px}
+ .play .game .timeline{grid-area:time;display:flex;overflow-x:auto;gap:4px;padding:1px 1px 3px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}.play .timeline::-webkit-scrollbar{display:none}
+ .play .timeline button{flex:1 0 74px;min-width:74px;height:clamp(52px,8.6dvh,72px);scroll-snap-align:center}.play .timeline small{font-size:10.5px;padding:2px 3px 8px}.play .timeline b,.play .timeline .current b{font-size:13px;padding:12px 2px 3px}.play .timeline .pips{bottom:16px;height:46%}.play .tking{bottom:16px;height:36%}
+ .play .map{grid-area:map;min-height:0;height:auto;align-self:stretch;justify-self:stretch;margin:0;padding:0;container-type:size;border-width:7px;border-image-width:7px;display:block}
+ .play .maplabel{position:absolute;left:0;right:0;top:0;z-index:22;padding:2px 7px 0;pointer-events:none}.play .maplabel b{font-size:16px}.play .maplabel small{font-size:11px}
+ .play .hexgrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc((100cqh + 14px)*1.067));margin:0}.play .nm{font-size:clamp(11px,3.3cqw,14px);padding:.24em .4em}
+ .play .hint{position:absolute;left:6px;bottom:3px;right:auto;top:auto;padding:0;font-size:11.5px;max-width:44%;line-height:1.3;text-align:left;pointer-events:none;z-index:23}.play .hint .btn{pointer-events:auto;min-height:38px;font-size:13px;padding:0 4px}.play .hint:not(:has(.btn)){display:none}
+ .play .controls{grid-area:act;border:0;border-image:none;background:none;padding:0;display:grid;grid-template-columns:auto 1fr minmax(116px,34%);grid-template-areas:'me bal end' 'acts acts acts';gap:5px 8px;align-items:center;overflow:visible}
+ .play .controls>.split{grid-area:me;border:0;padding:0;gap:6px}.play .controls>.split .row>*{display:none}.play .controls .ap{font-size:21px;line-height:1}
+ .play .controls .balance{grid-area:bal;margin:0;justify-content:flex-start;gap:9px;font-size:14px}.play .controls .condition,.play .controls .apnote,.play .controls .latest{display:none}
+ .play .controls>.btn.full,.play .controls>.thinking{grid-area:end;margin:0;min-height:44px;font-size:15.5px;padding:0 2px;width:100%}.play .controls>.thinking{display:grid;place-items:center;font-size:12.5px;text-align:center;line-height:1.2}
+ .play .game .controls .actions{grid-area:acts;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:auto;gap:3px;margin:0;min-height:0;container-type:normal;flex:none}
+ .play .action{display:grid;grid-template:none;justify-items:center;align-content:center;height:54px;min-height:0;border-width:6px!important;border-image-width:6px!important;font-size:clamp(11px,3.1vw,13px)!important;letter-spacing:-.05em;gap:1px;padding:0;white-space:nowrap}.play .action svg{width:17px;height:17px}.play .action small{display:none}
+ .play .rack{grid-area:hand;position:relative;padding:0;margin:0}.play .rack>.split{position:absolute;left:2px;right:2px;top:-2px;z-index:20;padding:0;pointer-events:none;justify-content:space-between}.play .rack>.split h3{font-size:12.5px}.play .rack>.split>small{display:none}.play .rack>.split .link{pointer-events:auto;font-size:12.5px;padding:6px 2px}
+ .play .hold{height:clamp(138px,23dvh,196px);--ch:calc(clamp(138px,23dvh,196px)*.86);margin:0 -6px}.play .palm,.play .thumb{height:calc(var(--ch)*1.45);bottom:calc(var(--ch)*-.86)}.play .game .handcard.slot{bottom:4px}
+ .dialog{max-height:calc(100dvh - 24px)}.play .btn,.dialog .btn{touch-action:manipulation}.dialog .btn{min-height:50px}.dialog select,.dialog input{font-size:16px;min-height:48px}.dialog .circle{width:44px;height:44px}
+ #cardTip{left:8px!important;width:calc(100vw - 16px)}#cardTip .btn{min-height:46px}
+}
+/* 가로로 든 폰 */
+@media(orientation:landscape) and (max-height:550px){
+ body.play{overflow:hidden;position:fixed;inset:0}
+ .play .phoneDock{display:none!important}.play .phoneOnly{display:contents}
+ .play .game{height:100dvh;box-sizing:border-box;max-width:none;margin:0;padding:2px max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));display:grid;gap:4px 6px;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);grid-template-rows:38px auto minmax(0,1fr) minmax(104px,39%);grid-template-areas:'bar map' 'time map' 'act map' 'hand map'}
+ .play .game.online{grid-template-rows:38px auto minmax(0,1fr) minmax(104px,39%)}.play .game>.netbar{display:none}
+ .play .bar{grid-area:bar;height:38px;border:0}.play .bar .brand{display:none}.play .bar .circle{width:36px;height:36px;border:0;background:none}.play .bar .tools{gap:2px}.play .speed{padding:5px 7px;font-size:12px}
+ .play .table{display:contents}.play .players{display:none}
+ .play .game .timeline{grid-area:time;display:flex;overflow-x:auto;gap:3px;padding:0;scrollbar-width:none}.play .timeline button{flex:1 0 62px;min-width:62px;height:48px}.play .timeline small{font-size:10px;padding:1px 3px 6px}.play .timeline b,.play .timeline .current b{font-size:12px;padding:10px 1px 2px}.play .timeline .pips{bottom:14px;height:44%}
+ .play .map{grid-area:map;min-height:0;height:auto;align-self:stretch;justify-self:stretch;margin:0;padding:0;container-type:size;border-width:7px;border-image-width:7px;display:block}.play .maplabel{position:absolute;left:0;right:0;top:0;z-index:22;padding:1px 7px;pointer-events:none}.play .maplabel b{font-size:15px}.play .maplabel small{font-size:11px}
+ .play .hexgrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc((100cqh + 10px)*1.067));margin:0}.play .hint{position:absolute;left:6px;bottom:3px;z-index:23;padding:0}.play .hint:not(:has(.btn)){display:none}.play .hint .btn{min-height:36px;font-size:12.5px}
+ .play .controls{grid-area:act;border:0;border-image:none;background:none;padding:0;display:grid;grid-template-columns:auto 1fr minmax(100px,32%);grid-template-rows:38px minmax(0,1fr);grid-template-areas:'me bal end' 'acts acts acts';gap:3px 8px;align-items:center;min-height:0;overflow:visible}
+ .play .controls>.split{grid-area:me;border:0;padding:0}.play .controls>.split .row>*{display:none}.play .controls .ap{font-size:19px}.play .controls .balance{grid-area:bal;margin:0;justify-content:flex-start;gap:10px;font-size:13.5px}.play .controls .condition,.play .controls .apnote,.play .controls .latest{display:none}
+ .play .controls>.btn.full,.play .controls>.thinking{grid-area:end;margin:0;min-height:38px;width:100%;font-size:14px;padding:0}.play .controls>.thinking{font-size:12px;display:grid;place-items:center;text-align:center}
+ .play .game .controls .actions{grid-area:acts;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:0;min-height:0;height:100%;max-height:56px;container-type:normal}.play .action{height:auto;min-height:0;border-width:5px!important;border-image-width:5px!important;font-size:11.5px!important;letter-spacing:-.05em;padding:0;gap:0;display:grid;justify-items:center;align-content:center;grid-template:none;white-space:nowrap}.play .action small{display:none}.play .action svg{width:15px;height:15px}
+ .play .rack{grid-area:hand;padding:0;margin:0;position:relative;min-height:0}.play .rack>.split{position:absolute;left:0;right:0;top:-3px;z-index:41;padding:0;pointer-events:none}.play .rack>.split h3{font-size:12px}.play .rack>.split>small{display:none}.play .rack>.split .link{pointer-events:auto;font-size:12px}
+ .play .hold{height:100%;--ch:min(34dvh,150px);margin:0}.play .palm,.play .thumb{height:calc(var(--ch)*1.45);bottom:calc(var(--ch)*-.9)}.play .game .handcard.slot{bottom:2px}
+ .dialog{max-height:calc(100dvh - 12px)}
+}
+@media(max-width:760px) and (orientation:portrait),(orientation:landscape) and (max-height:550px){.play .bar .round span{display:none}.play .bar .round{white-space:nowrap}.roundNotice{top:max(50px,env(safe-area-inset-top))}}
+@media(max-width:760px) and (orientation:portrait) and (max-height:740px){.play .game{gap:3px}.play .bar{height:38px}.play .bar .circle{width:38px;height:38px}.play .roster .player{height:40px}.play .roster .face{height:50px}.play .timeline button{height:50px}.play .action{height:46px}.play .controls>.btn.full,.play .controls>.thinking{min-height:40px}.play .hold{height:clamp(116px,20dvh,150px);--ch:clamp(108px,18.5dvh,134px)}}
+@media(max-width:760px) and (orientation:portrait){
+ .play .roster .player{padding:4px 3px 3px 27px!important;border-bottom:2px solid var(--pc)}.play .roster .pid{display:none}.play .roster .player b{font-size:clamp(11px,3.05vw,13px);letter-spacing:-.06em;color:color-mix(in srgb,var(--pc) 55%,#fff)}.play .roster .face{height:46px;left:-3px}.play .roster .metrics{font-size:12px;gap:4px;letter-spacing:-.03em}.play .roster .metrics svg{width:11px;height:11px;vertical-align:-1px}
+ .play .rack>.split h3{background:#08111dcc;border-radius:3px;padding:1px 6px}
+ .play .game .handcard.slot{--s:min((100cqw - var(--cw)*1.3)/2,var(--cw)*.36*(var(--n) - 1))}
+}
+@media(max-width:760px) and (orientation:portrait),(orientation:landscape) and (max-height:550px){
+ body.play #root{height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}body.play:has(.game) #root{overflow:hidden}
+ .dialog .card.big{display:grid;grid-template-columns:112px 1fr;column-gap:10px;width:100%;max-width:none;margin:0}.dialog .card.big .name{grid-column:2;border:0;padding:2px 0}.dialog .card.big figure{grid-column:1;grid-row:1/4}.dialog .card.big figure img{width:112px;height:100%;min-height:104px;max-height:150px;aspect-ratio:auto;object-fit:cover}.dialog .card.big .desc{grid-column:2;padding:0;font-size:14.5px;line-height:1.45}.dialog .card.big .cost{grid-column:2;padding:4px 0 2px;border:0}
+ .tileart{width:min(150px,40vw)}.dialog h3{margin:12px 0 4px;padding-top:8px}
+}

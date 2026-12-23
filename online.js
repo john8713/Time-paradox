@@ -93,8 +93,7 @@ function roomUpdate(n,d){
  if(modal&&!preserve)closeModal(false);screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;
  if(!E(focus)?.tiles.length||reset&&(!mapPinned||actor().id===viewer)){mapPinned=false;focus=actor().lost?7:actor().e}
  const started=prev?.briefing?.length&&!G.briefing?.length;
- if(!G.briefing?.length&&(first||started||was!==viewer&&actor().id===viewer))sound([330,495,660],.5);
- if(G.done)sound([262,330,392,523,659],.8);
+ if(first||started)SFX.play('start');
  if(first){clearEffects(fromLobby?0:G.fx);resetMilestones()}
  render();
  if(!preserve&&(first||started||G.done||was!==viewer&&actor().id===viewer))scrollTo(0,0)

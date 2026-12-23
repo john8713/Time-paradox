@@ -58,14 +58,9 @@ function stored(){
  }catch{return null}
 }
 function save(){if(!G?.solo||net)return;ensureMissions(G);try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(G)))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
-function toast(s){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
-function sound(notes=[420],length=.18){
- if(!volume)return;
- try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
- notes.forEach((f,i)=>{let t=ctx.currentTime+i*.095,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g).connect(ctx.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.start(t);o.stop(t+length+.01)})}catch{}
-}
+function toast(s){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');SFX.play('deny');tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 function audioButton(){return circle(volume?'sound':'mute',volume?'효과음 끄기':'효과음 켜기','audioToggle(this)')}
-function audioToggle(b){volume=!volume;b.outerHTML=audioButton();sound([440,660])}
+function audioToggle(b){volume=!volume;b.outerHTML=audioButton();if(volume)SFX.play('turn');else SFX.cut()}
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}
 
 let reading=false,readCardId=null;
@@ -124,7 +119,7 @@ function acceptBriefing(){
  G.briefing.shift();save();
  viewer=0;
  focus=actor().lost?7:actor().e;
- sound(G.briefing.length?[330,440]:[330,495,660],.38);render();scrollTo(0,0)
+ SFX.play('start');render();scrollTo(0,0)
 }
 
 
@@ -260,10 +255,11 @@ function trackMilestones(){
  for(const row of rows)recentAwards.push([...row,slot,stamp+4000]);
  const visible=recentAwards.slice().sort((a,b)=>Number(b[2])-Number(a[2]));
  el.innerHTML=visible.length?`<div class="awardFlash" onanimationend="if(event.target===this)this.remove()">${badgeArt(7)}<div>${visible.map(r=>'<b>'+esc(r[1])+'</b>').join('')}${visible.some(r=>!r[2])?'<small>게임이 끝날 때까지 계열 조건을 유지하세요.</small>':''}</div></div>`:'';
- if(rows.length)sound([523,659,784],.42)
+ if(rows.length&&!FX.busy)SFX.play('award')
 }
 
 function closeModal(returnToPlay=true){
+ if(modal)SFX.play('close',{v:.8});
  const wasReading=reading;
  reading=false;readCardId=null;stopVoice();syncMusic();modal=false;root.inert=false;
  layer.innerHTML='';document.body.style.overflow='';oldFocus?.focus?.({preventScroll:true});
@@ -275,7 +271,7 @@ function closeModal(returnToPlay=true){
 function popup(title,html,wide=false,read=false){
  reading=read;readCardId=null;
  if(narration)stopVoice();
- if(!read)clearTimeout(timer);if(!modal)oldFocus=document.activeElement;modal=true;root.inert=true;document.body.style.overflow='hidden';
+ if(!read)clearTimeout(timer);if(!modal)oldFocus=document.activeElement;SFX.play('open');modal=true;root.inert=true;document.body.style.overflow='hidden';
  layer.innerHTML=`<div class="veil" onclick="if(event.target===this)closeModal()"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="dialog ${wide?'wide':''}"><header class="split"><h2>${esc(title)}</h2>${circle('close','닫기','closeModal()')}</header>${read&&screen==='play'?'<button class="readerAction" id="readerAction" hidden onclick="closeModal()"></button>':''}${html}</section></div>`;
  if(read){updateReading();if(aiCanRun())schedule()}
  layer.querySelector('button')?.focus({preventScroll:true})
@@ -320,7 +316,7 @@ function readSeats(){
  layer.querySelectorAll('input[data-seat]').forEach(input=>seats[Number(input.dataset.seat)].name=input.value)
 }
 function setup(n=2,reset=true){
- if(reset){sound([294,440]);seats=[{ai:false,name:''}]}else readSeats();
+ if(reset){seats=[{ai:false,name:''}]}else readSeats();
  seats=[seats[0],...seq(n-1).map(i=>({ai:true,name:botNames[i],level:seats[i+1]?.level||'normal'}))];
  const saved=stored();
  popup('AI 대전',`<p>상대할 AI 수와 각 AI의 난이도를 선택하세요.</p>
@@ -344,7 +340,7 @@ function resume(){
  if(['hit','bid','lost'].includes(pending()?.kind)){settle();check()}
  launch()
 }
-function launch(){clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();sound([220,330,440,660],.8);render()}
+function launch(){clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();SFX.play('start');render()}
 function card(c,big=false){
  let d=D[c],color=d.type.includes('방어')?'#81c4ff':d.type==='방해'?'#ff9284':d.type==='특수'?'#7ae4c6':'#e6cb91';
  return `<article class="card ${d.key===156?'splitCard':''} ${big?'big':''}" style="--tag:${color}"><div class="name"><span class="type">${d.type}</span><b>${d.name}</b></div><figure><img alt="${d.name}" src="${fig(d.key)}"></figure><div class="desc">${d.desc}</div><div class="cost">${d.price}</div></article>`
@@ -442,10 +438,6 @@ function commit(a){
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
  act(a);save();
- if(!actor().ai&&!G.done&&G.serial!==old&&G.solo)sound([330,494],.45);
- else if(G.done)sound([262,330,392,523,659],.9);
- else if(a.type==='warp'||pending()?.kind==='change')sound([220,330,494,658],.55);
- else if(a.type==='bid')sound([330,440],.3);else sound([284],.12);
  viewer=0;
  if(!E(focus)?.tiles.length||(!mapPinned||!actor().ai)&&(old!==G.serial||from!==now().e||pending()||actor().id!==was)){
   focus=actor().lost?7:actor().e;mapPinned=false
@@ -495,11 +487,11 @@ function render(){
  root.innerHTML=`<div class="game${net?' online':''}">
  ${net?`<button class="netbar" onclick="onlineInfo()"><span>${esc(net.title)} · P${viewer+1} ${nm(P(viewer))}</span><b>${onlinePaused()?'재접속 대기 · '+net.data.players.filter(p=>!p.online).map(p=>esc(p.name)).join(', '):actor().id===viewer?(forced?phases[forced.kind]:'내 차례'):nm(actor())+(forced?' · 선택 중':' · 차례 진행 중')}</b></button>`:''}
  <header class="bar split"><div class="brand row">${crest}<span>TIME PARADOX</span></div><div class="round row" role="button" tabindex="0" aria-label="이번 라운드 순서 보기" onclick="viewRoundOrder()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();viewRoundOrder()}">${badgeArt(0,"roundmark")}<b>${G.round} / 8라운드</b><span>${sub===1?'첫':'두 번째'} 바퀴</span></div>
- <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="speed" title="AI 행동 재생 속도" aria-label="AI 행동 재생 속도 ${fast?5:1}배" onclick="fast=!fast;render()">AI ×${fast?5:1}</button>`:''}${circle('history','진행 기록','historyView()')}${circle('book','가이드','guide()')}${circle('menu','메뉴','menuView()')}</div></header>
+ <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="speed" title="AI 행동 재생 속도" aria-label="AI 행동 재생 속도 ${fast?5:1}배" onclick="fast=!fast;render()">AI ×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}${circle('people','현황','statusView()')}</span>${circle('history','진행 기록','historyView()')}${circle('book','가이드','guide()')}${circle('menu','메뉴','menuView()')}</div></header>
  <nav id="eraStrip" data-focus="${focus}" class="timeline ${timeline().length>8?`extended`:``}" aria-label="과거부터 미래까지 시간순으로 정렬된 시대" style="--eras:${timeline().length};--short:${Math.min(4,timeline().length)}">${timeline().map(z=>`<button class="${z.id===focus?'current':''} ${frozen(z)?'frozen':''} ${z.tiles.length?'':'hid'}" onclick="look(${z.id})" ${z.tiles.length?'':'disabled'}><img class="tart" src="${art(posterKey(z))}" alt="" draggable="false">${z.king>=0?`<img class="tking" src="${art('p_flag'+z.king)}" alt="">`:''}<small>${z.protected?'보호 · ':''}${!z.tiles.length?'미공개':frozen(z)?'정체':z.king>=0?'P'+(z.king+1)+' 지배':z.seen.includes(z.alt)?'개변 완료':z.id===7?'현재':'공개'}</small><b>${ename(z.id)}</b><div class="pips">${peopleAt(z.id).map(o=>`<img src="${art('pawn'+o.id)}" alt="P${o.id+1}" draggable="false">`).join('')}</div></button>`).join('')}</nav>
  <div class="table">
  <aside class="players panel"><div class="split"><h3>플레이어</h3>${link('target','현황','statusView()')}</div>
- <div class="roster">${seq(G.ps.length).map(i=>P((i+G.lead)%G.ps.length)).map(o=>`<button onclick="playerView(${o.id})" class="player ${p===o?'active':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><div class="row">${pid(o)}<b>${nm(o)}</b><small>${o.lost?'미아':ename(o.e)}</small></div><div class="metrics"><span title="미사용 토큰">${icon('coin',16)} ${o.money}</span><span class="${o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',16)} ${o.dirt}</span><span title="손패">${icon('cards',16)} ${o.hand.length}</span><span>지역 ${owned(o).length}</span></div></button>`).join('')}</div>
+ <div class="roster">${seq(G.ps.length).map(i=>P((i+G.lead)%G.ps.length)).map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><div class="row">${pid(o)}<b>${nm(o)}</b><small>${o.lost?'미아':ename(o.e)}</small></div><div class="metrics"><span title="미사용 토큰">${icon('coin',16)} ${o.money}</span><span class="${o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',16)} ${o.dirt}</span><span title="손패">${icon('cards',16)} ${o.hand.length}</span><span>지역 ${owned(o).length}</span></div></button>`).join('')}</div>
  ${G.ps.length===2?'<button class="miniLog" onclick="historyView()">'+G.log.filter(([r,s])=>!s.includes(' 차례 · ')).slice(0,3).map(([r,s])=>'<div>'+esc(s)+'</div>').join('')+'</button>':''}${boardGoals()}</aside>
  <section class="map"><div class="split maplabel"><b>${ename(focus)}${e.protected?' · 개변 보호':''} ${e.king>=0?'· '+(P(e.king).name==='나'?'내가 지배 중':nm(P(e.king))+' 지배 중'):''}</b><small>${frozen(e)?'정체 · '+Math.min(8,e.until)+'R 종료까지':focus===7?'소멸 불가'+(G.legacy?' · 보급 '+G.legacy:''):e.seen.includes(e.alt)?'개변 완료':'최초 지배 시 개변'}</small></div>
  <img class="mapsky" src="${art(posterKey(e))}" alt="" draggable="false"><div class="hexgrid">${board(e,{ps:G.ps,me:p.id,legacy:G.legacy,click:1,can:j=>active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j)})}</div><div class="hint">${focus!==p.e&&!p.lost?btn(auto?'현재 차례의 위치 보기':'내 위치 보기','look('+p.e+')'):tip}</div>
@@ -523,7 +515,7 @@ function render(){
  <button onclick="statusView()">${icon('people')}현황</button>
  </nav></div>`;
  if(v){$('hand').scrollLeft=previous;$('hand').scrollTop=previousTop}
- if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)?cardTip.show(el):cardTip.hide()}
+ if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)&&!modal?cardTip.show(el,cardTip.pin):cardTip.hide()}
  positionEras(oldEra===String(focus)?oldOffset:null);
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
@@ -766,7 +758,6 @@ function personal(p){
 
 const lessons=[["승리 조건", "시간을 바꾸는 여행자", "시간 여행의 출발점은 바로 22세기예요.", "여덟 라운드 동안 여러 시대를 오가며 가장 높은 점수를 얻어 보세요."], ["시작 준비", "인원별 기본 시대 수와 시작 준비", "두 명은 네 시대, 세 명은 여섯 시대, 네 명은 여덟 시대를 사용해요.", "먼저 카드 다섯 장과 개인 미션 한 장을 받고, 22세기 중앙에 말을 놓으세요."], ["라운드", "한 라운드에 내 차례가 두 번 돌아옵니다", "라운드가 시작되면 화면에 순서가 나와요. 이 순서로 두 바퀴를 돕니다.", "미공개 시대가 남아 있다면 하나를 공개해요. 차례마다 행동력은 세 개씩입니다."], ["이동", "첫 번째 행동  ·  지역으로 이동", "이제 중앙에서 출발해 볼까요?", "말이 있는 칸과 이웃한 지역을 누르세요. 한 칸 움직일 때마다 행동력 하나를 씁니다."], ["투자", "두 번째 행동  ·  요새 점령", "요새에 도착했네요. 지역 투자를 누르고 토큰 두 개를 넣어 보세요.", "이제 이 요새는 내 땅이에요. 남은 행동력 하나로 뭘 해 볼까요?"], ["탈취와 방어", "상대보다 많이 투자해야 지역을 빼앗습니다", "상대가 토큰 세 개로 공격해 왔어요. 이때 긴급 증원 카드를 내고, 토큰 하나를 더 내세요.", "이제 양쪽 모두 세 개죠? 동점이면 원래 주인이 요새를 지킵니다."], ["자원 보충", "행동으로 자원을 보충하세요", "행동력 하나로 토큰 세 개를 받거나 카드 두 장을 뽑을 수 있어요.", "마지막 라운드를 빼고, 매 라운드가 끝날 때도 카드 두 장씩을 받습니다."], ["워프", "이웃 시대로 갈 때는 타임워프 한 장", "바로 옆에 공개된 시대로 갈 때는 타임워프 한 장이면 충분해요.", "멀리 가려면 자유 좌표 카드도 필요해요. 워프하면 시간오염이 한 단계 올라요."], ["이동 비용", "과거로 세 칸, 토큰 세 개", "과거로 세 칸을 가려면 토큰 세 개가 필요해요. 미래로 갈 때는 무료예요.", "아직 공개되지 않은 시대도 한 칸으로 세지만, 파괴된 시대는 건너뛰세요."], ["시대 지배", "여섯 지역 중 세 곳을 차지하세요", "한 시대에서 지역 세 곳을 차지하면 그 시대를 지배하고, 시간오염이 세 단계 올라요.", "나중에 상대가 나머지 세 곳을 차지해도, 먼저 얻은 지배권은 유지됩니다."], ["시간오염", "시간오염을 낮추고 다시 행동하세요", "시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 투자도 막혀요.", "이럴 땐 정화를 눌러 보세요. 행동력 하나로 오염을 두 단계 낮출 수 있습니다."], ["카드 활용", "카드를 고르고 대상을 확인하세요", "카드를 누르고 목록을 펼쳐, 효과를 적용할 대상을 고르세요.", "즉시 방어는 공격받을 때 쓰고, 사전 방어는 자기 차례에 미리 설치하세요."], ["미래 개변", "최초 지배자가 미래를 바꿉니다", "22세기 이외의 시대를 처음 지배하면, 개변 카드 두 장 중 하나를 고를 수 있어요.", "쓸 카드의 그림을 누르세요. 대상을 확인하고 개변을 확정하면 됩니다."], ["분열", "하나의 미래가 갈라질 때", "분열 카드를 쓰면 무작위로 뽑은 새 시대 두 개가 바로 열려요.", "네 명이 여덟 시대로 시작했다면, 시대가 모두 열 개로 늘어납니다."], ["시간미아", "사라진 시대에서 돌아오는 법", "내 말이 있던 시대가 사라졌다면, 다음 차례는 한 번 쉬어 가세요.", "그다음엔 가장 가까운 과거의 공개 시대로 복귀해요. 갈 곳이 없다면 22세기로 가세요."], ["계열 업적", "게임이 끝날 때 보유한 지역을 세세요", "게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 받아요.", "도중에 세 종류를 모아도, 마지막에 두 종류만 남으면 점수를 받을 수 없어요."], ["최종 점수", "보유 지역, 지배 시대와 미션 점수", "이제 점수를 세어 볼까요? 지역 한 곳에 1점, 지배한 시대 하나에 5점이에요.", "개인 미션을 달성하면 8점, 공통 미션을 달성하면 5점을 더 받습니다."], ["업적과 승리", "개변 순서와 최다 보너스", "첫 번째 개변은 5점, 두 번째는 3점이에요. 지역 수와 같은 색 지역 수가 가장 많은 사람은 각각 3점을 받아요.", "동점이면 지배한 시대 수를 먼저 보고, 그래도 같으면 보유한 지역 수를 비교하세요."]];
 function multiMenu(){
- sound([294,440]);
  popup('온라인 멀티플레이',`<p>각자 기기에서 같은 서버명으로 접속하세요. 방장은 빈자리에 AI를 추가할 수 있습니다.</p>
  <div class="notice">온라인 멀티플레이 · 2~4인</div>
  ${btn(icon('people')+' 서버 만들기',"onlineDialog('create')",'primary full')}
@@ -884,28 +875,69 @@ function movie(){
  v.play().catch(()=>{if(narration===v)$('voiceState').textContent='재생 버튼을 누르면 해설이 시작됩니다.'})
 }
 function seekLesson(i){const v=$('lesson');if(v){v.currentTime=cueTimes[i]+.01;v.play().catch(()=>{})}}
-// ── 손패 설명: 마우스는 올리면, 터치는 손을 대고 있으면 뜬다. 짧게 누르면 원래대로 사용 창이 열린다 ──
-const cardTip={card:null,timer:0,held:false,down:0,
- show(el){
+// ── 손패와 지도 터치 ──
+// 카드: 눌렀다 떼면(길이는 상관없다) 사용 창이 열린다. 오래 대고 있거나 옆으로 밀면 설명이 뜨고, 뗀 뒤에도 '사용하기' 단추와 함께 남는다.
+// 지도: 손가락 자리에 실제로 보이는 타일을 그림의 투명도로 가려낸다.
+const cardTip={card:null,
+ show(el,pin=false){
   const c=Number(el.dataset.card),d=D[c],v=P(viewer);if(!d||!v?.hand.includes(c)||modal||FX.busy)return this.hide();
   document.querySelectorAll('.handcard.peek').forEach(e=>e!==el&&e.classList.remove('peek'));el.classList.add('peek');
   let t=$('cardTip');if(!t){t=document.createElement('div');t.id='cardTip';t.setAttribute('role','tooltip');document.body.append(t)}
-  const mine=canAct()&&now()===v&&!pending(),n=mine?plays(c).length:0;
-  if(this.card!==c||!t.classList.contains('on'))t.innerHTML=`<img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em></div>`;
-  this.card=c;t.classList.add('on');
+  const mine=canAct()&&now()===v&&!pending(),n=mine?plays(c).length:0,fresh=this.card!==c||!t.classList.contains('on')||this.pin!==pin;
+  if(fresh){if(this.card!==c)SFX.play('peek');t.innerHTML=`<img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em>${pin?`<div class="tipBtns">${n?btn('사용하기','cardTip.use()','primary'):''}${btn('닫기','cardTip.hide()')}</div>`:''}</div>`}
+  this.card=c;this.pin=pin;t.classList.add('on');t.classList.toggle('pin',pin);
   const r=el.getBoundingClientRect(),h=$('hand').getBoundingClientRect(),w=t.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));
   t.style.left=x+'px';t.style.top=Math.max(8,Math.min(r.top,h.top+20)-t.offsetHeight-34)+'px'
  },
- hide(){this.card=null;$('cardTip')?.classList.remove('on');document.querySelectorAll('.handcard.peek').forEach(e=>e.classList.remove('peek'))},
+ hide(){this.card=null;this.pin=false;$('cardTip')?.classList.remove('on','pin');document.querySelectorAll('.handcard.peek').forEach(e=>e.classList.remove('peek'))},
+ use(){const c=this.card;this.hide();if(c!=null&&P(viewer)?.hand.includes(c))handView(c)},
  at(x,y){return document.elementFromPoint(x,y)?.closest?.('.handcard[data-card]')}
 };
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest?.('.handcard[data-card]');if(el)cardTip.show(el);else if(cardTip.card!=null)cardTip.hide()});
-document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest?.('.handcard[data-card]');cardTip.held=false;if(!el){cardTip.hide();return}cardTip.down=e.timeStamp;cardTip.touch=true;cardTip.show(el)});
-document.addEventListener('pointermove',e=>{if(!cardTip.touch||e.pointerType==='mouse')return;const el=cardTip.at(e.clientX,e.clientY);if(el&&Number(el.dataset.card)!==cardTip.card){cardTip.held=true;cardTip.show(el)}});
-const endTouch=e=>{if(!cardTip.touch||e.pointerType==='mouse')return;cardTip.touch=false;if(e.timeStamp-cardTip.down>320)cardTip.held=true;cardTip.hide()};
-document.addEventListener('pointerup',endTouch);document.addEventListener('pointercancel',endTouch);
-document.addEventListener('click',e=>{if(!e.target.closest?.('.handcard[data-card]'))return;cardTip.hide();if(cardTip.held){cardTip.held=false;e.preventDefault();e.stopPropagation()}},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard'))e.preventDefault()});
-document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible'))cardTip.show(el);else if(!cardTip.touch&&!document.querySelector('.handcard:hover'))cardTip.hide()});
-addEventListener('scroll',()=>cardTip.hide(),{passive:true});
+// 타일 그림의 투명도 표(50×62칸)
+const tileMask={},maskOf=img=>{const k=img.src;if(tileMask[k])return tileMask[k];if(!img.complete||!img.naturalWidth||k.startsWith('data:'))return null;try{const c=document.createElement('canvas');c.width=50;c.height=62;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,50,62);const d=g.getImageData(0,0,50,62).data,m=new Uint8Array(3100);for(let i=0;i<3100;i++)m[i]=d[i*4+3]>90?1:0;return tileMask[k]=m}catch{return null}};
+function tileAt(x,y,tol=1){
+ const b=document.querySelector('.hexgrid .board');if(!b)return-1;const r=b.getBoundingClientRect(),k=476/r.width,px=(x-r.left)*k,py=(y-r.top)*k;
+ const cells=[...b.querySelectorAll('.hx')].map(e=>({j:+e.dataset.k.split(':')[1],can:e.classList.contains('can'),img:e.querySelector('.tile'),z:+e.style.zIndex}));
+ // 1) 판의 윗면: 여섯 모서리 안인지, 중심에서 얼마나 떨어졌는지
+ let face=null,near=null;
+ for(const c of cells){const[a,d]=HEXAT[c.j],dx=Math.abs(px-(a+100)),dy=Math.abs(py-(d+165))/.6025;c.q=Math.max(dx/92+0*dy,(dx*.5+dy*.866)/79.7,dy/79.7*.9999);const s=Math.max(dy/79.7,(dx*.866+dy*.5)/79.7);c.s=s;if(s<=1&&(!face||s<face.s))face=c;if(!near||s<near.s)near=c}
+ // 2) 눈에 보이는 것: 앞쪽 타일부터 그림이 있는 자리인지
+ let seen=null;
+ for(const c of cells.slice().sort((a,b)=>b.z-a.z)){const[a,d]=HEXAT[c.j],u=(px-a)/200,v=(py-d)/250;if(u<0||u>=1||v<0||v>=1)continue;const m=maskOf(c.img);if(m&&m[(v*62|0)*50+(u*50|0)]){seen=c;break}}
+ if(face&&seen&&face!==seen)return(face.s<.42?face:face.can&&!seen.can?face:seen.can&&!face.can?seen:face.s<.55?face:seen).j;
+ return(seen||face||(near&&near.s<1+.45*tol?near:null))?.j??-1
+}
+const touch={kind:null};let quiet=0,qx=0,qy=0;
+const hush=e=>{quiet=performance.now()+450;qx=e.clientX;qy=e.clientY};
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||cardTip.pin)return;const el=e.target.closest?.('.handcard[data-card]');if(el)cardTip.show(el);else if(cardTip.card!=null)cardTip.hide()});
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'||!e.isPrimary)return;touch.kind=null;if(e.target.closest?.('#cardTip'))return;
+ const el=e.target.closest?.('.handcard[data-card]');clearTimeout(touch.wait);
+ if(el&&!modal){Object.assign(touch,{kind:'card',x:e.clientX,y:e.clientY,card:Number(el.dataset.card),peek:false});cardTip.hide();el.classList.add('peek');touch.wait=setTimeout(()=>{if(touch.kind==='card'){touch.peek=true;const q=document.querySelector(`.handcard[data-card="${touch.card}"]`);q&&cardTip.show(q)}},380);return}
+ cardTip.hide();
+ if(e.target.closest?.('.hexgrid')&&!modal){const j=tileAt(e.clientX,e.clientY);Object.assign(touch,{kind:'tile',x:e.clientX,y:e.clientY,j,era:focus});document.querySelector(`.hexgrid .hx[data-k$=":${j}"]`)?.classList.add('press')}
+});
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'){if(!modal&&e.target.closest?.('.hexgrid')){const j=tileAt(e.clientX,e.clientY,.2);document.querySelectorAll('.hexgrid .hx').forEach(h=>h.classList.toggle('hot',h.dataset.k.endsWith(':'+j)));document.querySelector('.hexgrid').style.cursor=j<0?'':'pointer'}else if(document.querySelector('.hexgrid .hot'))document.querySelectorAll('.hexgrid .hot').forEach(h=>h.classList.remove('hot'));return}
+ if(!e.isPrimary)return;
+ if(touch.kind==='card'){const el=cardTip.at(e.clientX,e.clientY);if(Math.abs(e.clientX-touch.x)>22&&el&&Number(el.dataset.card)!==touch.card){clearTimeout(touch.wait);touch.peek=true;touch.card=Number(el.dataset.card)}if(touch.peek&&el&&Number(el.dataset.card)===touch.card&&cardTip.card!==touch.card)cardTip.show(el)}
+ else if(touch.kind==='tile'&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>18){touch.kind=null;document.querySelectorAll('.hx.press').forEach(h=>h.classList.remove('press'))}
+});
+document.addEventListener('pointerup',e=>{
+ if(e.pointerType==='mouse'||!e.isPrimary)return;const k=touch.kind;touch.kind=null;clearTimeout(touch.wait);document.querySelectorAll('.hx.press').forEach(h=>h.classList.remove('press'));
+ if(!k||modal||FX.busy){if(k==='card')cardTip.hide();return}
+ hush(e);
+ if(k==='card'){if(touch.peek){const el=document.querySelector(`.handcard[data-card="${touch.card}"]`);el?cardTip.show(el,true):cardTip.hide()}else{cardTip.hide();if(P(viewer)?.hand.includes(touch.card))handView(touch.card)}}
+ else if(k==='tile'&&touch.era===focus&&touch.j>=0)cell(touch.j)
+});
+document.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')return;touch.kind=null;clearTimeout(touch.wait);if(!cardTip.pin)cardTip.hide();document.querySelectorAll('.hx.press').forEach(h=>h.classList.remove('press'))});
+// 터치 뒤에 브라우저가 덧붙이는 클릭은 한 번 버린다. 마우스는 여기서 타일을 가려낸다
+document.addEventListener('click',e=>{
+ if(quiet>performance.now()&&e.detail&&Math.hypot(e.clientX-qx,e.clientY-qy)<40){quiet=0;e.preventDefault();e.stopImmediatePropagation();return}
+ if(e.target.closest?.('.handcard'))cardTip.hide();
+ if(e.detail&&!modal&&e.target.closest?.('.hexgrid')){e.preventDefault();e.stopImmediatePropagation();const j=tileAt(e.clientX,e.clientY);if(j>=0)cell(j)}
+},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard,.hexgrid'))e.preventDefault()});
+document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible')&&!touch.kind)cardTip.show(el)});
+addEventListener('scroll',()=>{if(!cardTip.pin||touch.kind)cardTip.hide()},{passive:true});
 home();

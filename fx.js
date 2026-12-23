@@ -23,6 +23,7 @@ const FX = (() => {
   const yearText = y => y < 0 ? '기원전 ' + -Math.round(y) : '서기 ' + Math.round(y)
   const imgs = {}
   const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src: art(n) }))
+  const LITE_ = matchMedia('(pointer: coarse)').matches
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   let speed = 1, root, stage, cv, g, dpr, W, H, tok, loop = null, last = 0
   const SKIP = {}
@@ -56,7 +57,7 @@ const FX = (() => {
   const shake = (amt = 10, ms = 380) => { if (!calm) go(stage, Array.from({ length: 9 }, (_, i) => ({ transform: i === 8 ? 'none' : `translate(${(Math.random() - .5) * amt * 2 * (1 - i / 8)}px,${(Math.random() - .5) * amt * 2 * (1 - i / 8)}px)` })), ms, { easing: 'linear', fill: 'none' }) }
   const draw = f => { const t0 = performance.now(), t = tok; cancelAnimationFrame(loop); last = t0; const step = n => { if (t.dead) return; const dt = Math.min(50, n - last) / 1000 * speed; last = n; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (f((n - t0) / 1000 * speed, dt) !== false) loop = requestAnimationFrame(step) }; loop = requestAnimationFrame(step) }
   const still = () => { cancelAnimationFrame(loop); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height) }
-  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr }
+  const size = () => { dpr = Math.min(LITE_ ? 1.25 : 2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr }
   const u = () => Math.min(innerWidth / 1280, innerHeight / 720) // 장면 기준 배율
   // 하단 표제: 인쇄된 표처럼
   const title = (big, small = '', c = '#ff7a5c') => { const o = q('.fx-title'); if (o) o.remove(); const t = put('fx-title', `<b style="--c:${c}">${big}</b>${small ? `<i>${small}</i>` : ''}`); go(t, [{ transform: 'translate(-50%,140%) rotate(-3deg)' }, { transform: 'translate(-50%,0) rotate(-1deg)' }], 420); return t }
@@ -147,7 +148,7 @@ const FX = (() => {
     // 타임워프
     async tunnel(i, from, x, back) {
       const a0 = E(from), b0 = E(x), cx = W / 2, cy = H * .46, dir = isPast(b0, a0) ? -1 : 1, v = img('void'), ring = img('portal'), big = Math.hypot(W, H)
-      const L = alive(), fly = Array.from({ length: 9 }, (_, k) => ({ z: .3 + k * .34, a: k * 2.4, n: poster(L[k % L.length]), s: Math.random() - .5 })), st = Array.from({ length: calm ? 30 : 130 }, () => ({ a: Math.random() * 6.283, z: Math.random(), w: Math.random() }))
+      const L = alive(), fly = Array.from({ length: LITE_ ? 6 : 9 }, (_, k) => ({ z: .3 + k * .34, a: k * 2.4, n: poster(L[k % L.length]), s: Math.random() - .5 })), st = Array.from({ length: calm ? 30 : LITE_ ? 60 : 130 }, () => ({ a: Math.random() * 6.283, z: Math.random(), w: Math.random() }))
       draw(t => {
         const T = t * (.55 + t * .22); g.fillStyle = '#050b18'; g.fillRect(0, 0, W, H); if (v.naturalWidth) { g.save(); g.globalAlpha = .55; g.translate(cx, cy); g.rotate(T * .7 * dir); g.drawImage(v, -big * .72, -big * .72, big * 1.44, big * 1.44); g.restore() } const f = ((T * dir) % 1 + 1) % 1
         for (let k = 0; k < 4; k++) { const e = k + f, sc = big * .32 * Math.pow(2, e), al = Math.min(1, e * .9) * Math.min(1, Math.max(0, 4 - e)); g.save(); g.globalAlpha = al * .5; g.globalCompositeOperation = k === 1 || k === 2 ? 'lighter' : 'source-over'; g.translate(cx, cy); g.rotate(T * 1.1 * dir + k * 1.3); if (ring.naturalWidth) g.drawImage(ring, -sc / 2, -sc / 2, sc, sc); g.restore() }
@@ -157,7 +158,7 @@ const FX = (() => {
         fly.map(f => ({ f, z: (((f.z - T * .9 * dir) % 3.1) + 3.1) % 3.1 })).sort((a, b) => b.z - a.z).forEach(({ f, z }) => {
           if (z < .1 || z > 2.9) return; const p = .3 / z, a = f.a + T * .8, d = big * .36 * p + 30, im = img(f.n); if (!im.complete || !im.naturalWidth) return
           const w = Math.min(W, 1000) * .4 * p, h = w * im.naturalHeight / im.naturalWidth
-          g.save(); g.globalAlpha = Math.min(1, (2.9 - z) * 1.6) * Math.min(1, (z - .1) * 7); g.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8); g.rotate(f.s * 1.4 + T * f.s * 2); g.shadowColor = '#ffb347'; g.shadowBlur = 24 * p; g.fillStyle = '#c98f3c'; g.fillRect(-w / 2 - w * .025, -h / 2 - w * .025, w * 1.05, h + w * .05); g.shadowBlur = 0; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore()
+          g.save(); g.globalAlpha = Math.min(1, (2.9 - z) * 1.6) * Math.min(1, (z - .1) * 7); g.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8); g.rotate(f.s * 1.4 + T * f.s * 2); if (!LITE_) { g.shadowColor = '#ffb347'; g.shadowBlur = 24 * p } g.fillStyle = '#c98f3c'; g.fillRect(-w / 2 - w * .025, -h / 2 - w * .025, w * 1.05, h + w * .05); g.shadowBlur = 0; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore()
         })
         const gl = g.createRadialGradient(cx, cy, 0, cx, cy, big * .3); gl.addColorStop(0, 'rgba(255,230,180,.62)'); gl.addColorStop(.12, 'rgba(255,190,100,.26)'); gl.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H)
       })
@@ -274,7 +275,7 @@ const FX = (() => {
   let level = 0; try { level = +(localStorage.getItem('tp-fx') || 0) || 0 } catch { }
   let queue = [], playing = false, later_ = null, jam = null, seenEv = 0, stopAll = () => { }
   const BIG = new Set(['warp', 'rule', 'revise', 'feat', 'collapse', 'cataclysm', 'split', 'lost', 'return', 'goal', 'mission', 'family', 'finale', 'curse', 'seize'])
-  const snap = () => ({ es: structuredClone(G.es), ps: G.ps.map(({ hand, goal, ...p }) => structuredClone({ ...p, hand: hand.length })), path: G.path.slice(), queue: G.queue.map(t => ({ kind: t.kind, who: t.who })), log: G.log.slice(0, 60), done: !!G.done, legacy: G.legacy, round: G.round, step: G.step, lead: G.lead })
+  const snap = () => ({ es: structuredClone(G.es), ps: G.ps.map(({ hand, goal, ...p }) => structuredClone({ ...p, hand: hand.length })), path: G.path.slice(), queue: G.queue.map(t => ({ kind: t.kind, who: t.who })), log: G.log.slice(0, 60), turn: G.turn, done: !!G.done, legacy: G.legacy, round: G.round, step: G.step, lead: G.lead })
   const keyOf = {}; D.forEach(d => { keyOf[d.name] ??= d.key })
   const FROZEN = [9, 13, 14, 15, 16, 17, 18, 19], KIND = { 9: 'lock', 14: 'jail', 15: 'freeze', 13: 'rob', 16: 'plunder', 17: 'forget', 18: 'trans', 19: 'bomb' }
   function fresh_(log, old) { // 지난번 이후 새로 쌓인 기록만
@@ -353,8 +354,24 @@ const FX = (() => {
       return
     }
     let l = []; if (tip.ps.length === old.ps.length) try { l = derive() } catch (e) { console.error(e) }
-    if (!(level === 2 || modal && reading && !tip.done)) add(l.filter(e => level === 0 || BIG.has(e.t)))
+    const hid = level === 2 || modal && reading && !tip.done, seen = e => !hid && (level === 0 || BIG.has(e.t))
+    noises(fresh_(tip.log, old.log), l.filter(e => !seen(e)), old); add(l.filter(seen))
     if (playing && keep[0]) [cur, prev] = keep
+  }
+  // 장면이 없는 행동과, 연출을 꺼서 보이지 않는 사건에도 소리는 난다
+  function noises(lines, off, old) {
+    if (api.trace) return
+    const mine = i => i === viewer, q = []
+    for (const [, L] of lines) {
+      const i = tip.ps.findIndex(p => L.startsWith(p.name + ' · ')); if (i < 0) continue; const r = L.slice(tip.ps[i].name.length + 3), v = mine(i) ? 1 : .55
+      const n = / 이동$/.test(r) && !/강제/.test(r) ? 'move' : r === '토큰 +3' ? 'coins' : r === '카드 2장 뽑기' ? 'draw' : /^정화 /.test(r) ? 'clean' : /영향력 \d+ 행사$/.test(r) ? 'bid' : null
+      if (n) q.push(() => SFX.play(n, { v, delay: .05 }))
+    }
+    off.slice(0, 3).forEach((e, k) => q.push(() => SFX.scene(e, 1.6, { v: mine(e.i) ? .8 : .5, delay: k * .5 })))
+    q.slice(-4).forEach(f => f())
+    const was = old.queue[0]?.who ?? old.turn, now_ = G.queue[0]?.who ?? G.turn
+    if (tip.done || now_ !== viewer) { if (was === viewer && now_ !== viewer && !q.length && !tip.done) SFX.play('end', { v: .8 }); return }
+    if (was !== viewer || G.queue[0]?.who === viewer && old.queue[0]?.who !== viewer) { const k = G.queue[0]?.kind; api.cue = k === 'bid' || k === 'hit' || k === 'lost' ? 'alert' : k ? 'select' : 'turn' }
   }
   function add(l) {
     if (!l.length) return; if (api.trace) { l.forEach(e => api.trace(e, tip, prev)); return } const st = tip, pv = prev; queue.push(...l.map(ev => ({ ev, st, pv })))
@@ -365,14 +382,14 @@ const FX = (() => {
   async function run() {
     playing = true; root = document.getElementById('fx'); root.hidden = false; root.innerHTML = '<div class="fx-stage"></div><canvas></canvas><div class="fx-bars"></div><button class="fx-skip" type="button">모두 건너뛰기</button><p class="fx-hint">화면을 누르면 다음 장면</p>'
     stage = root.firstChild; cv = q('canvas', root); g = cv.getContext('2d'); size(); addEventListener('resize', size)
-    let all = false; const live = { on: true }, kill = () => { if (tok && !tok.dead) { tok.dead = true; tok.kill.splice(0).forEach(f => f()) } }
+    let all = false; const live = { on: true }, kill = () => { if (tok && !tok.dead) { SFX.cut(); tok.dead = true; tok.kill.splice(0).forEach(f => f()) } }
     root.onclick = e => { if (e.target.closest('.fx-skip')) all = true; kill() }; stopAll = () => { all = true; live.on = false; queue = []; kill() }
     const key = e => { if (e.key === 'Escape') { all = true; kill() } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); kill() } }; addEventListener('keydown', key)
     go(root, [{ opacity: 0 }, { opacity: 1 }], 200)
     while (queue.length) {
       if (all) { queue = []; break }
       const { ev, st, pv } = queue.shift(); cur = st; prev = pv; tok = { dead: false, kill: [] }; speed = (cur.ps[ev.i ?? 0]?.ai ? 1.25 : 1) * (fast ? 1.7 : 1)
-      root.dataset.scene = ev.t === 'exile' ? 'warp' : ev.t; preload(names_(ev)); if (volume) chime(ev.t)
+      root.dataset.scene = ev.t === 'exile' ? 'warp' : ev.t; preload(names_(ev)); SFX.scene(ev, speed)
       try { await SC[ev.t](ev) } catch (e) { if (e !== SKIP) console.error(e) }
       const t = tok; tok = { dead: false, kill: [] }; t.dead = true; still(); stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''
     }
@@ -380,10 +397,9 @@ const FX = (() => {
     const f = later_; later_ = null; if (live.on) f?.()
   }
   const need = new Set(), preload = l => l.forEach(n => { if (!need.has(n)) { need.add(n); img(n) } })
-  const chime = t => { const f = { warp: [196, 294, 392, 587], exile: [330, 247, 185], rule: [262, 392, 523], revise: [220, 277, 370, 554], hit: [147, 110], curse: [185, 139], guard: [440, 660], feat: [392, 523, 659, 784], goal: [392, 523, 659, 784], mission: [392, 494, 587, 784], family: [392, 494, 587], collapse: [110, 98, 82], cataclysm: [131, 165, 104], split: [330, 415, 554], lost: [220, 165, 110], return: [165, 247, 330], round: [262, 330] }[t]; if (f) sound(f, .5) }
   const api = {
     watch,
-    after(f) { if (playing) later_ = f; else f() },
+    after(f) { const g_ = () => { const c = api.cue; api.cue = null; if (c) SFX.play(c, { delay: .1 }); f() }; if (playing) later_ = g_; else g_() },
     reset() { stopAll(); queue = []; later_ = null; tip = null; jam = null },
     test(ev) { tip = snap(); prev = tip; add([ev]) }, stop() { stopAll() },
     get busy() { return playing }, get on() { return level < 2 }, get level() { return level }, LEVELS,
