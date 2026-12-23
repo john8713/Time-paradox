@@ -178,3 +178,10 @@ html,body{overflow-x:clip}
 .game .controls .actions{container-type:size}@container (max-height:215px){.action small{display:none}.action svg{width:16px;height:16px}}
 @media(max-width:900px){.game .controls .actions{container-type:normal}}
 @media(max-width:900px){.game .handcard.slot{--s:min((100cqw - var(--cw)*1.62)/2,var(--cw)*.31*(var(--n) - 1))}}
+/* 손패 설명 */
+.handcard{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.game .handcard.slot.peek{z-index:39!important;transform:translateX(calc(var(--o)*var(--s))) translateY(-14%) rotate(calc(var(--o)*3deg)) scale(1.12)}
+#cardTip{position:fixed;z-index:19;width:min(430px,calc(100vw - 16px));display:flex;gap:14px;align-items:center;pointer-events:none;opacity:0;translate:0 8px;transition:opacity .12s,translate .12s;border:14px solid transparent;border-image:var(--u_panel) 38/14px/3px;background:linear-gradient(160deg,#16294af7,#0a1524fa);padding:2px 4px;color:var(--bone);box-shadow:0 16px 40px #000c}
+#cardTip.on{opacity:1;translate:0 0}#cardTip img{width:128px;height:112px;object-fit:cover;flex:none}#cardTip small{color:var(--brass);font-size:13px}#cardTip b{display:block;font:700 21px/1.2 var(--hall)}#cardTip p{margin:4px 0 5px;font-size:15px;line-height:1.5;color:#e4e8ee}#cardTip em{font-style:normal;font-size:13px;line-height:1.4;color:#b4bcc8;display:block}#cardTip .ok{color:var(--green)}
+@media(max-width:520px){#cardTip img{width:84px;height:104px}#cardTip{gap:10px}}
+@media(max-width:760px) and (orientation:portrait){body:not(.play) #portalBackdrop{height:47svh;object-position:75% 50%}body:not(.play) #scene:after{background:linear-gradient(0deg,var(--ink) 0,var(--ink) 53%,#08111d99 57%,transparent 65%)}.home{padding-top:44svh}}

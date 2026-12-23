@@ -514,7 +514,7 @@ function render(){
  <button class="latest" onclick="historyView()">${icon('history',16)} <span>${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</span></button>
  </aside></div>
  <section class="rack panel"><div class="split"><h3>내 손패 <small>${v.hand.length} / 8</small></h3><small>덱 ${G.deck.length}장 · 버린 카드 ${G.dis.length}장</small>${link('cards','도감','library()')}</div>
- <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&plays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')||'<p class="muted">‘카드 뽑기’를 눌러 손패를 채우세요.</p>'}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section>
+ <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&plays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')||'<p class="muted">‘카드 뽑기’를 눌러 손패를 채우세요.</p>'}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section>
  <nav class="phoneDock" aria-label="게임 바로가기">
  <button onclick="scrollTo(0,0)">${icon('warp')}지도</button>
  <button class="jumpActions" onclick="$('actionPanel').scrollIntoView({block:'center'})">행동</button>
@@ -523,6 +523,7 @@ function render(){
  <button onclick="statusView()">${icon('people')}현황</button>
  </nav></div>`;
  if(v){$('hand').scrollLeft=previous;$('hand').scrollTop=previousTop}
+ if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)?cardTip.show(el):cardTip.hide()}
  positionEras(oldEra===String(focus)?oldOffset:null);
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
@@ -855,7 +856,7 @@ function toggleVoice(){
 }
 function movie(){
  stopVoice();theme.pause();
- readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=351" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
+ readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=352" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
  <div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
  <div class="readAlong" id="readAlong"></div>
  <div class="voiceInfo"><span id="voiceState">한국어 음성 해설</span><small>Full HD · 18개 장면 · 3분 44초</small></div>
@@ -883,4 +884,28 @@ function movie(){
  v.play().catch(()=>{if(narration===v)$('voiceState').textContent='재생 버튼을 누르면 해설이 시작됩니다.'})
 }
 function seekLesson(i){const v=$('lesson');if(v){v.currentTime=cueTimes[i]+.01;v.play().catch(()=>{})}}
+// ── 손패 설명: 마우스는 올리면, 터치는 손을 대고 있으면 뜬다. 짧게 누르면 원래대로 사용 창이 열린다 ──
+const cardTip={card:null,timer:0,held:false,down:0,
+ show(el){
+  const c=Number(el.dataset.card),d=D[c],v=P(viewer);if(!d||!v?.hand.includes(c)||modal||FX.busy)return this.hide();
+  document.querySelectorAll('.handcard.peek').forEach(e=>e!==el&&e.classList.remove('peek'));el.classList.add('peek');
+  let t=$('cardTip');if(!t){t=document.createElement('div');t.id='cardTip';t.setAttribute('role','tooltip');document.body.append(t)}
+  const mine=canAct()&&now()===v&&!pending(),n=mine?plays(c).length:0;
+  if(this.card!==c||!t.classList.contains('on'))t.innerHTML=`<img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em></div>`;
+  this.card=c;t.classList.add('on');
+  const r=el.getBoundingClientRect(),h=$('hand').getBoundingClientRect(),w=t.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));
+  t.style.left=x+'px';t.style.top=Math.max(8,Math.min(r.top,h.top+20)-t.offsetHeight-34)+'px'
+ },
+ hide(){this.card=null;$('cardTip')?.classList.remove('on');document.querySelectorAll('.handcard.peek').forEach(e=>e.classList.remove('peek'))},
+ at(x,y){return document.elementFromPoint(x,y)?.closest?.('.handcard[data-card]')}
+};
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest?.('.handcard[data-card]');if(el)cardTip.show(el);else if(cardTip.card!=null)cardTip.hide()});
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=e.target.closest?.('.handcard[data-card]');cardTip.held=false;if(!el){cardTip.hide();return}cardTip.down=e.timeStamp;cardTip.touch=true;cardTip.show(el)});
+document.addEventListener('pointermove',e=>{if(!cardTip.touch||e.pointerType==='mouse')return;const el=cardTip.at(e.clientX,e.clientY);if(el&&Number(el.dataset.card)!==cardTip.card){cardTip.held=true;cardTip.show(el)}});
+const endTouch=e=>{if(!cardTip.touch||e.pointerType==='mouse')return;cardTip.touch=false;if(e.timeStamp-cardTip.down>320)cardTip.held=true;cardTip.hide()};
+document.addEventListener('pointerup',endTouch);document.addEventListener('pointercancel',endTouch);
+document.addEventListener('click',e=>{if(!e.target.closest?.('.handcard[data-card]'))return;cardTip.hide();if(cardTip.held){cardTip.held=false;e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard'))e.preventDefault()});
+document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible'))cardTip.show(el);else if(!cardTip.touch&&!document.querySelector('.handcard:hover'))cardTip.hide()});
+addEventListener('scroll',()=>cardTip.hide(),{passive:true});
 home();
