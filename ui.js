@@ -284,7 +284,7 @@ function home(){
  if(net){if(G?.done)return leaveRoom();return askLeave()}
  clearEffects();resetMilestones();screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
  const row=(n,f,title,sub,cl='')=>`<button class="mode ${cl}" onclick="${f}"><em>${n}</em><span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">→</i></button>`;
- root.innerHTML=`<div class="tools home-tools"><button class="shopDoor" onclick="Shop.open()">${goldTag(Wallet.gold)}<b>내 상점</b></button>${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
+ root.innerHTML=`<div class="tools home-tools">${Account.door()}<button class="shopDoor" onclick="Shop.open()">${goldTag(Wallet.gold)}<b>내 상점</b></button>${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
  <section class="home"><div class="lobby cover">
  <div class="coverHead"><span>ARCHIVE <i>/</i> 22C</span><span>PRINT &amp; PLAY <i>/</i> v3.6</span></div>
  <h1 class="coverTitle" aria-label="TIME PARADOX">TIME<br>PARADOX</h1>
@@ -421,7 +421,7 @@ function guide(){
  ],
  [
   "골드와 내 상점",
-  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다."
+  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
  ]
 ];
  readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
@@ -947,3 +947,4 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard,.he
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible')&&!touch.kind)cardTip.show(el)});
 addEventListener('scroll',()=>{if(!cardTip.pin||touch.kind)cardTip.hide()},{passive:true});
 home();
+Account.start();

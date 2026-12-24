@@ -117,5 +117,5 @@ const Honors=(()=>{
  // 결산 화면에 이번 판에서 조건을 채운 훈장을 적는다.
  const recap=()=>open()&&G.run.got.length?`<div class="honorRecap"><h3>이번 판의 훈장</h3>${G.run.got.map(id=>`<span><img src="${art('honor'+id)}" alt="">${honorList[id-1].name}</span>`).join('')}</div>`:'';
  pay();
- return{start,before,pay,show,cabinet,recap,get count(){return Object.keys(won).filter(k=>honorList[k-1]).length},get won(){return won}}
+ return{KEY,load(o,quiet){won={...o};if(!quiet){try{localStorage.setItem(KEY,JSON.stringify(won))}catch{}}},start,before,pay,show,cabinet,recap,get count(){return Object.keys(won).filter(k=>honorList[k-1]).length},get won(){return won}}
 })();

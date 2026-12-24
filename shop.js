@@ -12,23 +12,26 @@ const GOODS={
 // 상품 그림에서 물건이 있는 자리 [x,y,폭,높이] (560×800 기준)
 const WARE={"hat0":[179,131,203,107],"top0":[113,315,304,241],"pants0":[202,449,156,200],"shoes0":[208,634,140,54],"acc0":[79,235,94,204],"hat1":[128,118,304,116],"top1":[113,315,304,248],"pants1":[204,450,152,199],"shoes1":[202,573,156,115],"acc1":[23,245,111,154],"hat2":[127,68,294,162],"top2":[111,307,315,277],"pants2":[193,450,175,199],"shoes2":[208,634,141,55],"acc2":[73,132,102,560],"hat3":[147,61,266,173],"top3":[111,312,315,287],"pants3":[202,450,156,200],"shoes3":[152,560,253,128],"acc3":[70,309,422,359],"hat4":[177,69,206,152],"top4":[111,309,315,263],"pants4":[194,450,172,199],"shoes4":[203,580,154,108],"acc4":[67,148,440,325]};
 // 순위 골드: [인원][난이도] = 1등부터. AI 난이도가 섞이면 가장 쉬운 AI를 따른다.
-const PRIZE={2:{easy:[2],normal:[3],hard:[5]},3:{easy:[3,1],normal:[5,2],hard:[8,3]},4:{easy:[4,2,1],normal:[7,4,2],hard:[12,6,3]}};
+const PRIZE={2:{easy:[10],normal:[25],hard:[35]},3:{easy:[12,5],normal:[32,12],hard:[45,18]},4:{easy:[15,7,3],normal:[45,20,10],hard:[60,30,15]}};
 // 훈장 골드. 순서는 훈장 번호와 같다.
 const MEDALGOLD=[25,30,30,20,20,20,10,10,30,20,15,15,15,10,30,15,20,25,30,30];
 const Wallet=(()=>{
  const KEY='TimeParadoxKR-wallet',int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
- const w={gold:0,owned:[],char:0,wear:{},medals:[]};
- try{
-  const o=JSON.parse(localStorage.getItem(KEY));
-  if(o&&typeof o==='object'){
-   if(int(o.gold,0,1e7))w.gold=o.gold;if(int(o.char,0,CHARS.length-1))w.char=o.char;
-   if(Array.isArray(o.owned))w.owned=[...new Set(o.owned.filter(k=>/^(hat|top|pants|shoes|acc)[0-4]$/.test(k)))];
-   if(Array.isArray(o.medals))w.medals=[...new Set(o.medals.filter(i=>int(i,1,20)))];
-   for(const c in CHARS)if(Array.isArray(o.wear?.[c]))w.wear[c]=SLOTS.map(([s],i)=>int(o.wear[c][i],0,4)&&w.owned.includes(s+o.wear[c][i])?o.wear[c][i]:-1)
-  }
- }catch{}
+ const w={};
+ // 저장된 값에서 올바른 것만 골라낸다. 서버에서 받은 기록도 이 과정을 거친다.
+ function clean(o){
+  const w={gold:0,owned:[],char:0,wear:{},medals:[],won:{}};if(!o||typeof o!=='object')return w;
+  if(int(o.gold,0,1e7))w.gold=o.gold;if(int(o.char,0,CHARS.length-1))w.char=o.char;
+  if(Array.isArray(o.owned))w.owned=[...new Set(o.owned.filter(k=>/^(hat|top|pants|shoes|acc)[0-4]$/.test(k)))];
+  if(Array.isArray(o.medals))w.medals=[...new Set(o.medals.filter(i=>int(i,1,20)))];
+  for(const c in CHARS)if(Array.isArray(o.wear?.[c]))w.wear[c]=SLOTS.map(([s],i)=>int(o.wear[c][i],0,4)&&w.owned.includes(s+o.wear[c][i])?o.wear[c][i]:-1);
+  for(const i in o.won||{})if(int(+i,1,20)&&o.won[i]&&int(o.won[i].at,0,9e15))w.won[i]={at:o.won[i].at,n:int(o.won[i].n,2,4)?o.won[i].n:2};
+  return w
+ }
+ const fill=o=>{const {won,...v}=clean(o);Object.assign(w,v)};
+ try{fill(JSON.parse(localStorage.getItem(KEY)))}catch{fill(null)}
  let ok=true;
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(w))}catch{if(ok&&typeof toast==='function')toast('이 브라우저에는 골드를 저장할 수 없습니다.');ok=false}};
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(w))}catch{if(ok&&typeof toast==='function')toast('이 브라우저에는 골드를 저장할 수 없습니다.');ok=false}if(typeof Account!=='undefined')Account.touch()};
  const wearOf=c=>(w.wear[c]||[-1,-1,-1,-1,-1]).slice();
  // 훈장마다 한 번만 지급한다. 골드가 생기기 전에 얻은 훈장도 처음 열 때 받는다.
  function medals(won){let n=0;for(const id of Object.keys(won).map(Number))if(int(id,1,20)&&!w.medals.includes(id)){w.medals.push(id);n+=MEDALGOLD[id-1]}if(n){w.gold+=n;save()}return n}
@@ -39,7 +42,9 @@ const Wallet=(()=>{
   const ai=G.ps.filter(p=>p.ai).map(p=>p.level),lv=ai.includes('easy')?'easy':ai.includes('normal')?'normal':'hard',at=place(),gold=PRIZE[G.ps.length]?.[lv]?.[at-1]||0;
   G.paid={at,gold,medal:0};w.gold+=gold;save()
  }
- return{
+ return{KEY,clean,
+  dump:()=>JSON.parse(JSON.stringify(w)),
+  load(o,quiet){fill(o);if(!quiet)save()},
   get gold(){return w.gold},get char(){return w.char},owns:k=>w.owned.includes(k),wearOf,medals,settle,
   look:(c=w.char)=>[c,...wearOf(c)],
   pick(c){if(int(c,0,CHARS.length-1)){w.char=c;save()}},
@@ -105,6 +110,7 @@ const Shop=(()=>{
  // 가진 옷은 바로 저장하고, 사지 않은 옷은 이 화면에서만 입어 본다.
  const keep=()=>{const was=Wallet.wearOf(c);Wallet.put(c,trying.map((v,s)=>v<0||Wallet.owns(key(s,v))?v:was[s]));const b=document.querySelector(`#shopChars [data-char="${c}"] img`);if(b)Doll.draw(Wallet.look(c),0,300).then(u=>b.src=u)};
  return{open,
+  refresh(){$('shopGold').innerHTML=goldTag(Wallet.gold);paint()},
   leave(){home()},
   slot(i){slot=i;paint()},
   wear(v){const on=trying[slot]!==v;trying[slot]=on?v:-1;SFX.play(on?'select':'close');keep();paint()},

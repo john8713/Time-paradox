@@ -5,7 +5,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const logic=vm.runInNewContext(['data.js','engine.js','room.js'].map(read).join('\n')+'\n;({TimeRoom,roomText,EDITION})',{setTimeout});
 const rooms=new Map(),port=Number(process.env.PORT||8080);
 const types={js:'text/javascript; charset=utf-8',html:'text/html; charset=utf-8',png:'image/png',jpg:'image/jpeg',css:'text/css',pdf:'application/pdf',mp4:'video/mp4',mp3:'audio/mpeg',woff2:'font/woff2',txt:'text/plain; charset=utf-8'};
-const files=new Set('index.html portal.jpg style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 title.mp3 skin.css fx.js sfx.js scenes.js honors.js shop.js wear.js font.woff2 PEERJS-LICENSE.txt'.split(' '));
+const files=new Set('index.html portal.jpg style.css data.js engine.js ui.js art.js book.pdf room.js online.js peerjs.min.js rules.mp4 title.mp3 skin.css fx.js sfx.js scenes.js honors.js shop.js wear.js config.js account.js font.woff2 PEERJS-LICENSE.txt'.split(' '));
 function stale(rec){
  for(let p of rec.room.players)if(!p.ai&&Date.now()-(rec.last.get(p.id)||0)>18000)rec.room.presence(p.id,false)
 }

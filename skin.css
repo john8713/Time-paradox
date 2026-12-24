@@ -333,3 +333,10 @@ body.inShop #scene{filter:none}body.inShop #portalBackdrop{display:none}body.inS
 .charPick>*{align-self:start}.charPick span,.charPick b{white-space:nowrap}.charPick>:last-child{letter-spacing:-.06em}
 .dialog .charPick img{height:auto;aspect-ratio:7/10;object-fit:contain}
 @media(max-width:760px) and (orientation:portrait){.shop{grid-template-rows:auto minmax(0,.8fr) minmax(0,1.2fr)}#shopCart{min-height:44px}#shopCart small{font-size:12.5px;line-height:1.35}}
+/* 계정 */
+.idDoor b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.idDoor{padding:0 14px}
+.acct{display:grid;gap:6px;margin:14px 0}.acct label{color:#e6cf9f;font-size:15px;margin-top:6px}.acct input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:46px;padding:0 12px;background:#050c18;border:1px solid #6d5a37;color:#fff0cf;font:16px/1.3 inherit;font-family:inherit}.acct input:focus-visible{outline:2px solid #f0c060;outline-offset:1px}
+.acct p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.acct .acctSay{color:#ffb4a0}.acct .btn{margin-top:12px}.acct .btn:disabled{opacity:.55}
+.acct .acctKeep{display:flex;gap:10px;align-items:flex-start;color:var(--bone);line-height:1.45;margin-top:12px}.acctKeep input{width:20px;height:20px;min-height:0!important;flex:none;margin:1px 0 0;accent-color:#d9a441}
+.acctId{font:700 26px/1.3 var(--hall);color:#fff0cf}.acctSkip{display:flex;margin:6px auto 2px;min-height:40px}
+@media(max-width:760px) and (orientation:portrait){.home-tools{flex-wrap:wrap;max-width:calc(100vw - 26px)}.home-tools .idDoor{order:9;margin-left:auto}.home-tools:after{content:"";order:8;flex-basis:100%;height:0}}
