@@ -141,7 +141,7 @@ const FX = (() => {
       if (k) { const t = tileBig(k); t.classList.add('rt') } else { const t = put('fx-mid rt', pawn(i)); rise(t, 300) } await wait(380)
       const s = put('fx-shield rt', pic('p_shield')); drop(s); await wait(290); shake(14); const b = s.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, p = burst(44, x, y, BRASS)
       draw((t, dt) => { p(dt); if (t < .5) { g.strokeStyle = '#8fe0cf'; g.lineWidth = 16 * (1 - t * 2); g.beginPath(); g.arc(x, y, 60 + t * W * .7, 0, 7); g.stroke() } })
-      const m = { fort: set ? '영향력 +3, 첫 방해 카드를 막습니다' : '요새가 방해 카드를 막았습니다', keeper: set ? '다음 영향력 감소를 한 번 막습니다' : '보존 장치가 영향력을 지켰습니다', veil: set ? '다음 차례까지 오염 공격을 막습니다' : '보호막이 오염을 막았습니다', reinforce: `토큰 ${n}개를 더 투자`, resist: '기존 영향력 +5', retract: `토큰 ${n}개를 돌려받음` }[c] || d.text
+      const m = { fort: set ? '이 지역은 방해 카드에 당하지 않습니다' : '요새가 방해 카드를 막았습니다', keeper: set ? '다음 영향력 감소를 한 번 막습니다' : '보존 장치가 영향력을 지켰습니다', veil: set ? '다음 차례까지 시간오염이 오르지 않습니다' : '보호막이 오염을 막았습니다', reinforce: `토큰 ${n}개를 더 투자`, resist: '기존 영향력 +5', retract: `토큰 ${n}개를 돌려받음` }[c] || d.text
       title(d.name, `${who(i)} · ${m}`, '#7fb4ff'); await wait(1150)
     },
 
@@ -188,10 +188,10 @@ const FX = (() => {
     async exile(ev) { await SC.warp({ ...ev, forced: true }) },
 
     // 시대 지배
-    async rule({ i, e, first, cont }) {
+    async rule({ i, e, first, plus, cont }) {
       const x = E(e), f = put('fx-full', scene(x)); go(f, [{ opacity: 0 }, { opacity: 1 }], 240); const l = put('fx-land', pawn(i), '', f); go(l, [{ transform: 'translate(-50%,60vh)' }, { transform: 'translate(-50%,0)' }], 460); const fl = put('fx-flag2', pic('p_flag' + i), '', f); go(fl, [{ transform: 'translateY(-120vh)' }, { transform: 'none' }], 420, { delay: 260, easing: 'cubic-bezier(.6,0,1,1)' }); await wait(640); shake(10, 240)
       const k = put('fx-crown', pic('p_crown'), '', f); go(k, [{ transform: 'translate(-50%,-90vh) rotate(-40deg)' }, { transform: 'translate(-50%,0)', offset: .7 }, { transform: 'translate(-50%,-14%)', offset: .84 }, { transform: 'translate(-50%,0)' }], 620, { easing: 'ease-in' }); await wait(430); const b = k.getBoundingClientRect(); spark(70, b.left + b.width / 2, b.top + b.height / 2, [COL[i], LITE[i], ...BRASS], { v: 560, up: 160, life: 2.2 })
-      title('시대 지배', `${who(i)} · ${eraName(x)}${first ? ` · 최초 지배! · 시간오염 +3 (${cont})` : ''}`, COL[i]); await wait(1500)
+      title('시대 지배', `${who(i)} · ${eraName(x)}${first ? ` · 최초 지배! · 시간오염 +${plus} (${cont})` : ''}`, COL[i]); await wait(1500)
     },
 
     // 시간 개변: 색의 물결이 지배한 시대에서 미래로 번진다
@@ -208,7 +208,7 @@ const FX = (() => {
     async protect({ e }) { const f = put('fx-poster', pic(poster(E(e)))); rise(f); await wait(380); const s = put('fx-shield', pic('p_shield')); drop(s); await wait(290); shake(10); spark(40, W / 2, H * .46, BRASS); title('예정된 분기', `${eraName(E(e))} · 게임 끝까지 보호`, '#6fe0cc'); await wait(1300) },
     async stasis({ e }) { const f = put('fx-poster', pic(poster(E(e)))); rise(f); await wait(380); go(f, [{ filter: 'none' }, { filter: 'saturate(.3) brightness(1.1) hue-rotate(160deg)' }], 700); const s = put('fx-ic xl', pic('p_ice')); go(s, [{ transform: 'translate(-50%,-50%) scale(.1)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: .95 }], 620); spark(50, W / 2, H * .44, ['#d8f4ff', '#8fc8e8', '#fff'], { g: 160 }); title('역사의 정체', `${eraName(E(e))} · 다음 라운드 끝까지 멈춤`, '#7fb4ff'); await wait(1600) },
     async restore({ e }) { const x = E(e), f = put('fx-poster', pic(poster(x))); rise(f); go(q('img', f), [{ filter: 'sepia(1) brightness(.7)', transform: 'scale(1.3)' }, { filter: 'none', transform: 'none' }], 1500); const y = put('fx-ic', pic('p_clock')); go(y, [{ transform: 'translate(-50%,-50%) rotate(0)' }, { transform: 'translate(-50%,-50%) rotate(-1080deg)', offset: .8 }, { transform: 'translate(-50%,-50%) rotate(-1080deg) scale(0)' }], 1500, { easing: 'ease-in-out' }); title('역사의 복원', `${eraName(x)} · 한 라운드 전으로`, '#e39af0'); await wait(1900) },
-    async retile({ e, ks }) { const h = boardBig(E(e)); await wait(260); ks.forEach((k, n) => { const t = q(`[data-k="${k}"]`, h); if (t) go(t, [{ transform: 'rotateX(0) translateY(0)' }, { transform: 'rotateX(90deg) translateY(-30%)', offset: .5 }, { transform: 'none' }], 620, { delay: n * 90 }) }); await wait(ks.length * 90 + 300); shake(8, 240); title(eraName(E(e)), `지역 ${ks.length}곳이 바뀌었습니다`, '#e39af0'); await wait(1200) },
+    async retile({ e, ks, own }) { const h = boardBig(E(e)); await wait(260); ks.forEach((k, n) => { const t = q(`[data-k="${k}"]`, h); if (t) go(t, [{ transform: 'rotateX(0) translateY(0)' }, { transform: 'rotateX(90deg) translateY(-30%)', offset: .5 }, { transform: 'none' }], 620, { delay: n * 90 }) }); await wait(ks.length * 90 + 300); shake(8, 240); title(eraName(E(e)), own != null ? `지역 ${ks.length}곳이 ${who(own)}의 지역이 되었습니다` : `지역 ${ks.length}곳이 바뀌었습니다`, '#e39af0'); await wait(1200) },
     async neutral({ e, ks }) { const h = boardBig(E(e)); await wait(300); for (const k of ks) { const t = q(`[data-k="${k}"]`, h); if (!t) continue; const b = t.getBoundingClientRect(); go(t, [{ filter: 'none' }, { filter: 'brightness(2) grayscale(1)', offset: .3 }, { filter: 'grayscale(.8)' }], 700); spark(26, b.left + b.width / 2, b.top + b.height * .6, ['#5a2f6a', '#c8a8ea', CREAM], { up: 160 }); shake(6, 160); await wait(300) } title(eraName(E(e)), ks.length ? `지역 ${ks.length}곳이 중립이 되었습니다` : '청색 지역이 없습니다', '#e39af0'); await wait(1200) },
     async butterfly({ ks }) { const f = put('fx-ic', pic('p_butterfly')); go(f, [{ transform: 'translate(-90vw,-20%) rotate(-20deg) scale(.6)' }, { transform: 'translate(-50%,-50%) rotate(6deg)', offset: .5 }, { transform: 'translate(70vw,-90%) rotate(20deg) scale(.5)' }], 1700, { easing: 'ease-in-out' }); for (const k of ks) { await wait(1500 / ks.length); const c = k; void c; spark(26, W * Math.random(), H * (.2 + Math.random() * .4), ['#e8842f', '#7b57ab', '#ffe08a'], { g: 80 }) } title('나비효과', ks.map(placeOf).slice(0, 4).join(', ') + ' 흔들림', '#e39af0'); await wait(1300) },
     async gift() { const f = put('fx-full', scene(now22())); go(f, [{ opacity: 0 }, { opacity: 1 }], 240); const s = put('fx-ic', pic('p_gift')); go(s, [{ transform: 'translate(-50%,-120vh) rotate(-20deg)' }, { transform: 'translate(-50%,-50%)', offset: .6 }, { transform: 'translate(-50%,-50%) scale(1.15,.84)', offset: .75 }, { transform: 'translate(-50%,-50%)' }], 760, { easing: 'ease-in' }); await wait(480); shake(8, 220); spark(50, W / 2, H * .5, BRASS, { up: 200 }); title('내일의 유산', '22세기에 가장 먼저 워프하면 토큰 3개', '#ffc46a'); await wait(1300) },
@@ -246,7 +246,7 @@ const FX = (() => {
       const m = put('fx-medal', pic('p_medal')); stage.insertBefore(put('fx-rays', '', '--c:#c8923a'), m); go(m, [{ transform: 'translate(-50%,-130vh) rotate(-16deg)' }, { transform: 'translate(-50%,-50%) rotate(9deg)', offset: .45 }, { transform: 'translate(-50%,-50%) rotate(-6deg)', offset: .68 }, { transform: 'translate(-50%,-50%) rotate(3deg)', offset: .86 }, { transform: 'translate(-50%,-50%)' }], 1200, { easing: 'ease-in-out' }); go(q('.fx-rays'), [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(40deg)' }], 2800, { delay: 450 })
       await wait(560); shake(6, 200); spark(90, W / 2, H * .42, [...BRASS, ...who_.map(i => COL[i])], { v: 700, up: 200, life: 2.6, g: 520 }); const w = put('fx-who', who_.map(i => pawn(i)).join('')); go(w, [{ transform: 'translate(-50%,70vh)' }, { transform: 'translate(-50%,0)' }], 480); await wait(240); title(big, small, '#ffc46a'); await wait(1900)
     },
-    async feat({ i, n }) { await SC.medal([i], n === 1 ? '최초의 시간 개변' : '두 번째 시간 개변', `${who(i)} · 업적 달성 +${n === 1 ? 5 : 3}점`) },
+    async feat({ i, n }) { await SC.medal([i], n === 1 ? '최초의 시간 개변' : '두 번째 시간 개변', `${who(i)} · 업적 달성 +${bonusValues[n - 1]}점`) },
     async mission({ who: who_, name, desc }) { await SC.medal(who_, '공통 미션 달성 · ' + name, `${who_.map(who).join(', ')} · ${desc}`) },
     async family({ who: who_, list }) { await SC.medal([who_], '계열 업적', `${who(who_)} · ${list.join(', ')} · +${list.length * 4}점`) },
     async goal({ i, name, desc, final }) {
@@ -304,7 +304,7 @@ const FX = (() => {
       const i = names.findIndex(n => L.startsWith(n + ' · ')); if (i < 0) continue
       const r = L.slice(names[i].length + 3)
       if (/시간 개변 달성/.test(r)) { late.push({ t: 'feat', i, n: r.startsWith('최초') ? 1 : 2 }); continue }
-      if (m = /^(.+) 지배!( 오염)?/.exec(r)) { const e = eraBy(m[1]); if (e != null) out.push({ t: 'rule', i, e, first: !!m[2], cont: P1[i].dirt }); continue }
+      if (m = /^(.+) 지배!(?: 오염 \+(\d))?/.exec(r)) { const e = eraBy(m[1]); if (e != null) out.push({ t: 'rule', i, e, first: m[2] != null, plus: +(m[2] || 0), cont: P1[i].dirt + (cur.queue.some(t => t.kind === 'taint' && t.who === i) ? 3 : 0) }); continue }
       if (m = /^(.+) 워프 · 토큰/.exec(r)) { endJam(); const to = eraBy(m[1]); if (to != null) { out.push({ t: 'warp', i, from: at[i], to, cont: P1[i].dirt }); at[i] = to } continue }
       if (m = /^(.+) 중앙으로 추방$/.exec(r)) { const to = eraBy(m[1]); jam = null; if (to != null) { out.push({ t: 'exile', i, from: at[i], to }); at[i] = to } continue }
       if (m = /^(.+) 중앙으로 복귀$/.exec(r)) { const e = eraBy(m[1]); if (e != null) { out.push({ t: 'return', i, e }); at[i] = e } continue }
@@ -320,7 +320,7 @@ const FX = (() => {
         const target = r.slice(m[0].length), e = eraBy(target), open = cur.path.map(E).filter(z => z.tiles.length && !z.destroyed), from = [...cur.path].reverse().find(id => cur.es[id].king === i && id !== 7) ?? cur.path[0]; takeEv(i, c); out.push({ t: 'revise', i, c, e: from })
         const diff = f => prev.es[e]?.tiles.map((t, x) => f(t, cur.es[e].tiles[x]) ? e + ':' + x : null).filter(Boolean) || []
         if (c === 122) out.push({ t: 'protect', e }); if (c === 124) out.push({ t: 'restore', e }); if (c === 130) out.push({ t: 'gift' }); if (c === 148) out.push({ t: 'stasis', e }); if (c === 151) out.push({ t: 'collapse', e })
-        if (c === 128 || c === 144) out.push({ t: 'retile', e, ks: diff((a, b) => a.id !== b?.id) }); if (c === 146 || c === 147) out.push({ t: 'neutral', e, ks: diff((a, b) => a.owner >= 0 && b?.owner < 0) })
+        if (c === 128) out.push({ t: 'retile', e, ks: diff((a, b) => a.id !== b?.id) }); if (c === 144) out.push({ t: 'retile', e, ks: diff((a, b) => a.owner !== b?.owner), own: i }); if (c === 146 || c === 147) out.push({ t: 'neutral', e, ks: diff((a, b) => a.owner >= 0 && b?.owner < 0) })
         if (c === 145) { const mv = P0.filter(p => p.e === e && !p.lost).map(p => p.id), to = P1[mv[0]]?.e; if (mv.length && to != null) out.push({ t: 'flow', who: mv, from: e, to }) }
         if (c === 149) out.push({ t: 'butterfly', ks: open.flatMap(z => z.tiles.map((t, x) => prev.es[z.id]?.tiles[x] && prev.es[z.id].tiles[x].v > t.v ? z.id + ':' + x : null).filter(Boolean)) })
         if (c === 150) { const was = prev.es.filter(z => cur.es[z.id] && z.inPlay && z.alt !== cur.es[z.id].alt); if (was.length) out.push({ t: 'cataclysm', was }) }
@@ -371,7 +371,7 @@ const FX = (() => {
     q.slice(-4).forEach(f => f())
     const was = old.queue[0]?.who ?? old.turn, now_ = G.queue[0]?.who ?? G.turn
     if (tip.done || now_ !== viewer) { if (was === viewer && now_ !== viewer && !q.length && !tip.done) SFX.play('end', { v: .8 }); return }
-    if (was !== viewer || G.queue[0]?.who === viewer && old.queue[0]?.who !== viewer) { const k = G.queue[0]?.kind; api.cue = k === 'bid' || k === 'hit' || k === 'lost' ? 'alert' : k ? 'select' : 'turn' }
+    if (was !== viewer || G.queue[0]?.who === viewer && old.queue[0]?.who !== viewer) { const k = G.queue[0]?.kind; api.cue = k === 'bid' || k === 'hit' || k === 'lost' || k === 'taint' ? 'alert' : k ? 'select' : 'turn' }
   }
   function add(l) {
     if (!l.length) return; if (api.trace) { l.forEach(e => api.trace(e, tip, prev)); return } const st = tip, pv = prev; queue.push(...l.map(ev => ({ ev, st, pv })))

@@ -27,7 +27,7 @@ link=(i,n,f)=>`<button class="link" onclick="${f}">${icon(i)}${n}</button>`,
 fig=i=>art(i),pc=SEAT,pawn=p=>`<img class="pawn" src="${fig('pawn'+p.id)}" alt="P${p.id+1} ${nm(p)}" title="P${p.id+1} ${nm(p)}" draggable="false">`,pid=p=>`<span class="pid" style="--pc:${pc[p.id]}">P${p.id+1}</span>`,nm=p=>esc(p.name),
 tab=(s,f,b)=>`<button onclick="${f}" class="${b?'active':''}">${s}</button>`;
 let screen='home',modal=false,viewer=-1,focus=7,selected=-1,options=[],timer,tt,fast=false,volume=true,ctx,oldFocus,storageOK=true;
-const saveKey='TimeParadoxKR-351';
+const saveKey='TimeParadoxKR-360';
 // v3.5 used slot 94 for the retired change and 124 for the split. Preserve
 // the actual board, even when a retired change had already resolved.
 function upgrade35(g){
@@ -49,9 +49,10 @@ function upgrade35(g){
 function stored(){
  try{
   const current=localStorage.getItem(saveKey);
-  let g=JSON.parse(current||localStorage.getItem('TimeParadoxKR-35'));
+  let g=JSON.parse(current||localStorage.getItem('TimeParadoxKR-351')||localStorage.getItem('TimeParadoxKR-35'));
   if(!g?.solo||g.ps.filter(p=>!p.ai).length!==1)return null;
   if(!current&&g.edition===35)g=upgrade35(g);
+  if(!current&&g.edition===351){if(g.done)return null;g.edition=EDITION}
   if(g.edition!==EDITION||!decodeMissions(g))return null;
   if(!current)try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(g)))}catch{}
   return g
@@ -285,7 +286,7 @@ function home(){
  const row=(n,f,title,sub,cl='')=>`<button class="mode ${cl}" onclick="${f}"><em>${n}</em><span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">→</i></button>`;
  root.innerHTML=`<div class="tools home-tools">${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
  <section class="home"><div class="lobby cover">
- <div class="coverHead"><span>ARCHIVE <i>/</i> 22C</span><span>PRINT &amp; PLAY <i>/</i> v3.5.1</span></div>
+ <div class="coverHead"><span>ARCHIVE <i>/</i> 22C</span><span>PRINT &amp; PLAY <i>/</i> v3.6</span></div>
  <h1 class="coverTitle" aria-label="TIME PARADOX">TIME<br>PARADOX</h1>
  <p class="coverSub">타임 패러독스 <i>/</i> 시간 개변 기록</p>
  <p class="coverLine">과거는 기록이 아니다. 아직 끝나지 않은 전쟁이다.</p>
@@ -337,7 +338,7 @@ function resume(){
  if(!G.solo||G.edition!==EDITION)return home();
  // Older saves included permanent awards in the public action log.
  if(!G.done)G.log=G.log.filter(([,line])=>!line.endsWith(' 계열 업적 달성 +4점'));
- if(['hit','bid','lost'].includes(pending()?.kind)){settle();check()}
+ if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}
  launch()
 }
 function launch(){clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();SFX.play('start');render()}
@@ -357,7 +358,7 @@ function guide(){
  ],
  [
   "승리 조건과 차례",
-  "8라운드가 끝났을 때 점수가 가장 높은 사람이 승리합니다. 모두 22세기 중앙에서 시간오염이 0인 상태로 카드 5장을 들고 시작합니다. 첫 라운드의 선공은 무작위로 정합니다. 매 라운드 시작 시 참가자 전원의 순서가 표시됩니다. 화면 상단의 라운드를 누르면 다시 볼 수 있습니다. 선공은 토큰 15개를 받습니다. 나머지 사람은 시계 방향으로 앞사람보다 1개씩 더 받습니다. 매 라운드에 선공부터 시계 방향으로 두 바퀴를 돌며, 한 차례에 3 AP를 쓸 수 있습니다. 2라운드부터는 22세기에 가장 가까운 사람이 선공입니다. 거리가 같으면 미사용 토큰이 적은 사람이, 토큰 수도 같으면 직전 라운드에 먼저 행동한 사람이 선공이 됩니다."
+  "8라운드가 끝났을 때 점수가 가장 높은 사람이 승리합니다. 모두 22세기 중앙에서 시간오염이 0인 상태로 카드 5장을 들고 시작합니다. 첫 라운드의 선공은 무작위로 정합니다. 매 라운드 시작 시 참가자 전원의 순서가 표시됩니다. 화면 상단의 라운드를 누르면 다시 볼 수 있습니다. 3명이나 4명이면 선공은 토큰 15개를 받고, 나머지 사람은 시계 방향으로 앞사람보다 1개씩 더 받습니다. 2명이면 선공은 18개, 후공은 15개를 받습니다. 매 라운드에 선공부터 시계 방향으로 두 바퀴를 돌며, 한 차례에 3 AP를 쓸 수 있습니다. 1라운드 첫 바퀴에는 아무도 워프할 수 없습니다. 2라운드부터는 22세기에 가장 가까운 사람이 선공입니다. 거리가 같으면 미사용 토큰이 적은 사람이, 토큰 수도 같으면 직전 라운드에 먼저 행동한 사람이 선공이 됩니다."
  ],
  [
   "첫 차례에 할 일",
@@ -365,7 +366,7 @@ function guide(){
  ],
  [
   "지도와 워프",
-  "참가자가 2명이면 시대 4개, 3명이면 6개, 4명이면 8개로 시작합니다. 개변으로 시대가 추가되면 이 수를 넘어설 수 있습니다. AI도 인원에 포함됩니다. 22세기는 반드시 포함합니다. 나머지 시대는 무작위로 골라 시간순으로 배치합니다. 매 라운드에 미공개 시대가 남아 있으면 하나를 공개합니다. 타임워프 한 장으로 바로 옆의 공개 시대로 이동합니다. 자유 좌표를 함께 내면 공개된 다른 시대 어디로든 갈 수 있습니다. 타임워프는 총 20장, 자유 좌표는 총 6장입니다. 자유 좌표만으로는 워프할 수 없습니다. 도착지는 중앙입니다. 과거로는 한 칸에 토큰 1개를 내고, 미래로는 무료로 이동합니다. 미공개 시대는 거리에 포함하고 파괴된 시대는 제외합니다." 
+  "참가자가 2명이면 시대 4개, 3명이면 6개, 4명이면 8개로 시작합니다. 개변으로 시대가 추가되면 이 수를 넘어설 수 있습니다. AI도 인원에 포함됩니다. 22세기는 반드시 포함합니다. 나머지 시대는 무작위로 골라 시간순으로 배치합니다. 매 라운드에 미공개 시대가 남아 있으면 하나를 공개합니다. 1라운드 첫 바퀴에는 워프할 수 없습니다. 타임워프 한 장으로 바로 옆의 공개 시대로 이동합니다. 자유 좌표를 함께 내면 공개된 다른 시대 어디로든 갈 수 있습니다. 타임워프는 총 20장, 자유 좌표는 총 6장입니다. 자유 좌표만으로는 워프할 수 없습니다. 도착지는 중앙입니다. 과거로는 한 칸에 토큰 1개를 내고, 미래로는 무료로 이동합니다. 미공개 시대는 거리에 포함하고 파괴된 시대는 제외합니다." 
  ],
  [
   "투자와 방어",
@@ -373,7 +374,7 @@ function guide(){
  ],
  [
   "시간오염과 미래 개변",
-  "워프하면 시간오염이 1 오르고, 시대를 최초로 지배하면 3 오릅니다. 다른 사람이 먼저 지배했던 시대를 차지하거나 잃었던 지배권을 되찾을 때는 오르지 않습니다. 특수 카드의 사용 비용은 시간오염 0 또는 +1입니다. 오염 전이와 시간 가속은 추가 오염이 없습니다. 카드를 사용해 시대를 최초로 지배하면 그에 따른 오염은 별도로 오릅니다. 시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 영향력도 행사할 수 없습니다. 정화하면 시간오염이 2만큼 줄어듭니다. 두 사람이 지역을 세 곳씩 차지하면 기존 지배자가 지배권을 유지합니다. 보유 지역이 두 곳 이하가 되면 지배권을 잃습니다. 22세기를 제외한 각 시대의 첫 지배자는 개변 카드 2장 중 1장을 고릅니다. 시대를 복원해도 최초 지배 기록은 남습니다."
+  "워프하면 시간오염이 1 오르고, 시대를 최초로 지배하면 3 오릅니다. 다른 사람이 먼저 지배했던 시대를 차지하거나 잃었던 지배권을 되찾을 때는 오르지 않습니다. 특수 카드의 사용 비용은 시간오염 0 또는 +1입니다. 오염 전이와 시간 가속은 추가 오염이 없습니다. ‘0 AP’라고 적힌 카드는 행동력을 쓰지 않으므로 AP가 남아 있지 않아도 내 차례에 쓸 수 있습니다. 카드를 사용해 시대를 최초로 지배하면 그에 따른 오염은 별도로 오릅니다. 시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 영향력도 행사할 수 없습니다. 정화하면 시간오염이 2만큼 줄어듭니다. 두 사람이 지역을 세 곳씩 차지하면 기존 지배자가 지배권을 유지합니다. 보유 지역이 두 곳 이하가 되면 지배권을 잃습니다. 22세기를 제외한 각 시대의 첫 지배자는 개변 카드 2장 중 1장을 고릅니다. 시대를 복원해도 최초 지배 기록은 남습니다."
  ],
  [
   "개변 카드와 대상 선택",
@@ -389,7 +390,7 @@ function guide(){
  ],
  [
   "문명의 대전환",
-  "공개된 미래 시대의 지역 타일 6개를 새로 뽑습니다. 원래 영향력이 있던 칸은 기존 소유자와 관계없이 모두 카드를 쓴 사람의 지역이 되고 영향력은 각각 1이 됩니다. 원래 중립인 칸은 중립으로 남고, 말은 제자리에 둡니다. 교체 후 지배권과 후속 개변을 판정합니다."
+  "공개된 미래 시대 하나에서 상대 지역을 최대 두 곳까지 고릅니다. 고른 지역은 내 지역이 되고 영향력은 각각 1이 됩니다. 그 지역에 설치된 방어 효과는 사라집니다. 타일과 말은 그대로 둡니다. 이어서 지배권과 후속 개변을 판정합니다."
  ],
  [
   "교체와 영구 파괴",
@@ -401,11 +402,11 @@ function guide(){
  ],
  [
   "점수와 동점 처리",
-  "보유한 지역마다 1점, 지배하는 시대마다 5점을 얻습니다. 개인 미션은 8점, 공통 미션은 5점입니다. 게임이 끝날 때 서로 다른 지역을 세 종류 이상 보유한 계열마다 4점을 얻습니다. 게임 전체에서 첫 번째로 시간 개변을 일으키면 5점, 두 번째로 일으키면 3점을 얻습니다. 시간미아가 되어도 점수는 없습니다. 지역을 가장 많이 보유한 사람과 같은 색의 지역을 가장 많이 보유한 사람에게도 각각 3점을 줍니다. 각 항목에서 공동 1위가 나오면 해당하는 사람 모두가 3점씩 받습니다. 총점이 같으면 지배하는 시대가 많은 사람이 이깁니다. 시대 수도 같으면 보유한 지역 수를 비교하고, 지역 수도 같으면 함께 승리합니다."
+  "보유한 지역마다 1점, 지배하는 시대마다 4점을 얻습니다. 개인 미션은 8점, 공통 미션은 5점입니다. 게임이 끝날 때 서로 다른 지역을 세 종류 이상 보유한 계열마다 4점을 얻습니다. 게임 전체에서 첫 번째와 두 번째로 시간 개변을 일으키면 각각 3점을 얻습니다. 시간미아가 되어도 점수는 없습니다. 지역을 가장 많이 보유한 사람과 같은 색의 지역을 가장 많이 보유한 사람에게도 각각 3점을 줍니다. 각 항목에서 공동 1위가 나오면 해당하는 사람 모두가 3점씩 받습니다. 총점이 같으면 지배하는 시대가 많은 사람이 이깁니다. 시대 수도 같으면 보유한 지역 수를 비교하고, 지역 수도 같으면 함께 승리합니다."
  ],
  [
   "미션 확인과 업적",
-  "게임을 시작할 때 개인 미션 1개와 공통 미션 1개를 확인하세요. 온라인에서는 모두 준비를 마치면 첫 차례가 시작됩니다. 시간 개변 업적은 실제로 개변을 실행한 순서에 따라 첫 번째에 5점, 두 번째에 3점을 줍니다. 같은 사람이 두 번 모두 달성할 수 있습니다. 두 장 모두 사용할 수 없어 넘긴 경우는 세지 않습니다. 달성자와 점수는 모든 참가자에게 표시됩니다. 다른 업적의 실시간 현황과 개인 미션은 본인만 확인할 수 있습니다. 개인 미션과 공통 미션은 최종 결산에서만 달성 여부와 점수를 표시합니다. ‘역사의 설계자’는 게임 중 미래를 개변한 적이 있는지 최종 결산에서 확인합니다. 다른 사람의 차례에도 내 손패와 가이드를 볼 수 있습니다."
+  "게임을 시작할 때 개인 미션 1개와 공통 미션 1개를 확인하세요. 온라인에서는 모두 준비를 마치면 첫 차례가 시작됩니다. 시간 개변 업적은 실제로 개변을 실행한 순서에 따라 첫 번째와 두 번째에 각각 3점을 줍니다. 같은 사람이 두 번 모두 달성할 수 있습니다. 두 장 모두 사용할 수 없어 넘긴 경우는 세지 않습니다. 달성자와 점수는 모든 참가자에게 표시됩니다. 다른 업적의 실시간 현황과 개인 미션은 본인만 확인할 수 있습니다. 개인 미션과 공통 미션은 최종 결산에서만 달성 여부와 점수를 표시합니다. ‘역사의 설계자’는 게임 중 미래를 두 번 이상 개변했는지 최종 결산에서 확인합니다. 다른 사람의 차례에도 내 손패와 가이드를 볼 수 있습니다."
  ],
  [
   "계열 업적 · 각 4점",
@@ -420,9 +421,9 @@ function guide(){
   "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
  ]
 ];
- readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=351" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
+ readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
 }
-const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응'};
+const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응',taint:'시간오염 대응'};
 function aiCanRun(){
  return !net&&!FX.busy&&(!modal||reading)&&screen==='play'&&!G.briefing?.length&&!G.done&&actor().ai
 }
@@ -500,7 +501,7 @@ function render(){
  <div class="split"><div class="row">${pawn(p)}${pid(p)}<h3>${nm(p)}</h3></div><b class="ap">${G.ap} AP</b></div>
  <div class="balance row"><span>${icon('coin',17)} 토큰 ${p.money}</span><span class="${p.dirt>=4?'warn':''}">${icon('drop',17)} 오염 ${p.dirt}</span></div>
  <small class="condition">${p.lost?'시간미아':frozen(E(p.e))?'역사의 정체 · 투자 금지':p.dirt>=7?'워프 · 영향력 금지':p.dirt>=4?'워프 금지':'정상'}${p.lock.length?' · '+p.lock.map(k=>D[k].name).join(' '):''}</small>
- <div class="actions">${action('bid','pin',p.x===6?'지역 투자':tile(p.e,p.x)?.owner===p.id?'지역 강화':'지역 투자',b?b.min+'개부터':'현재 칸')}${action('warp','warp','타임워프','중앙 도착')}${action('money','coin','토큰 획득','+3')}${action('draw','cards','카드 뽑기','+2')}${action('clean','drop','오염 정화','−2')}${action('move','pin','한 칸 이동','인접 칸')}</div>
+ <div class="actions">${action('bid','pin',p.x===6?'지역 투자':tile(p.e,p.x)?.owner===p.id?'지역 강화':'지역 투자',b?b.min+'개부터':'현재 칸')}${action('warp','warp','타임워프',firstLap()?'2바퀴부터':'중앙 도착')}${action('money','coin','토큰 획득','+3')}${action('draw','cards','카드 뽑기','+2')}${action('clean','drop','오염 정화','−2')}${action('move','pin','한 칸 이동','인접 칸')}</div>
  <small class="apnote">기본 행동당 1 AP</small>
  ${auto?'<div class="thinking">'+(onlinePaused()?'재접속 대기 중':nm(actor())+' · 행동 중…')+'</div>':forced?btn(phases[forced.kind]+' 선택','decision()','primary full'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()','primary full')}
  <button class="latest" onclick="historyView()">${icon('history',16)} <span>${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</span></button>
@@ -558,7 +559,7 @@ function cell(x){
  let info=(t?fields[t.id%5]+' · '+(t.owner<0?'중립':nm(P(t.owner))+' · 영향력 '+t.v)+(t.block!=null?' · 공간 봉쇄':'')+' '+t.guard.map(k=>D[k].name).join(' '):'시간대 중앙 · 투자 불가');
  let html=`<div class="center"><img class="tileart" src="${fig(t?'t'+(t.id%60):eraArt(e))}"><p>${info}</p></div>`;
  if(a){options=[a];html+=btn(a.type==='move'?'여기로 이동 · 1 AP':t.owner===p.id?'강화하기':'투자하기','selectAction(0)','primary full')}
- else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=moves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):'<p>이 시대로 워프할 수 없습니다. 필요한 카드와 토큰, 시간오염, 남은 AP를 확인하세요.</p>'}
+ else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=moves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):firstLap()?'<p>1라운드 첫 바퀴에는 워프할 수 없습니다. 두 번째 바퀴부터 가능합니다.</p>':'<p>이 시대로 워프할 수 없습니다. 필요한 카드와 토큰, 시간오염, 남은 AP를 확인하세요.</p>'}
  else html+='<small>'+(G.ap?(p.x===x?(p.id===viewer?'내 말이 있는 칸입니다. 보유 토큰과 시간오염, 방어 상태를 확인하세요.':(p.name==='나'?'내':nm(p)+'의')+' 말이 있는 칸입니다.'):'현재 위치와 맞닿은 타일로만 이동할 수 있습니다.'):'남은 AP가 없습니다.')+'</small>';
  ;(canAct()?popup:readPopup)(ename(focus)+' · '+loc(focus,x),html)
 }
@@ -576,13 +577,15 @@ function reason(c){
  if(k===11&&!exileOptions(p).length)return '현재 시대보다 뒤에 공개된 시대가 없습니다.';
  if(k>=45&&k<=55)return '즉시 방어 카드입니다. 이 카드로 방어할 수 있을 때 선택 창이 열립니다.';
  if(!canAct()||p.ai||pending())return '내 차례에 사용할 수 있습니다.';
- if(!G.ap)return '남은 AP가 없습니다.';
+ if((k>=68||k>=28&&k<=31)&&firstLap())return '1라운드 첫 바퀴에는 워프할 수 없습니다. 두 번째 바퀴부터 가능합니다.';
+ if(!G.ap&&!costFree(c))return '남은 AP가 없습니다.';
  if((k>=68||k>=28&&k<=30)&&p.dirt>=4)return '워프하려면 시간오염을 3 이하로 낮추세요.';
  if((k>=68||k===31)&&has(p,68)==null)return '타임워프 카드가 필요합니다.';
  if((k===25||k===44)&&!G.deck.length&&!G.dis.length)return '일반 덱과 버린 카드 더미에 카드가 없습니다.';
+ if(k===28)return '인접한 과거 시대가 아직 공개되지 않았거나 없습니다.';
  if(k>=68||k===31)return '인접한 공개 시대가 없으면 자유 좌표도 필요합니다. 이동 비용과 봉쇄 상태를 확인하세요.';
- if(frozen(E(p.e))&&[27,32,33,34,35,36,37,38,57].includes(k))return '역사의 정체가 적용되어 투자하거나 강화할 수 없습니다.';
- if(p.dirt>=7&&[27,32,33,34,35,36,37,38,57].includes(k))return '오염을 6 이하로 낮춰야 영향력을 행사할 수 있습니다.';
+ if(frozen(E(p.e))&&[27,32,33,34,35,36,37,38].includes(k))return '역사의 정체가 적용되어 투자하거나 강화할 수 없습니다.';
+ if(p.dirt>=7&&[27,32,33,34,35,36,37,38].includes(k))return '오염을 6 이하로 낮춰야 영향력을 행사할 수 있습니다.';
  return '현재 시대에 유효한 대상이 없거나 사용 조건을 충족하지 못했습니다.'
 }
 function handView(c){
@@ -661,16 +664,16 @@ function pickerText(){
   return submit(records[0].i)
  }
  const k=key(records[0].a.card);
- if(stage==='change'&&k===128){
+ if(stage==='change'&&[128,144].includes(k)){
   const ids=[...new Set(records.map(({a})=>a.e))];
   const dest=menu('미래 시대',ids.map(id=>[id,ename(id)]),'시대를 선택하세요');
   if(!dest)return submit(null);
   records=records.filter(({a})=>a.e===+dest)
  }
- if(stage==='seed'||k===128||k===3){
-  const e=stage==='seed'?pending().e:k===128?records[0].a.e:now().e,selected=[];
+ if(stage==='seed'||k===128||k===144||k===3){
+  const e=stage==='seed'?pending().e:k===128||k===144?records[0].a.e:now().e,selected=[];
   const xs=[...new Set(records.flatMap(({a})=>a.xs))].sort((a,b)=>a-b);
-  for(let j=0;j<Math.min(xs.length,stage==='seed'?2:3);j++){
+  for(let j=0;j<Math.min(xs.length,stage==='seed'||k===144?2:3);j++){
    const optional=j>0&&stage!=='seed',label=['첫 번째','두 번째','세 번째'][j]+' 지역'+(optional?' · 선택 사항':'');
    const v=menu(label,xs.filter(x=>!selected.includes(x)).map(x=>{
     const t=tile(e,x);
@@ -733,7 +736,7 @@ function decision(){
  }else if(t.kind==='seed'){
  body='<div class="notice">'+ename(t.e)+' 공개 · 영향력을 1씩 행사할 지역 두 곳을 선택하세요.</div><div class="seedTiles">'+E(t.e).tiles.map((z,i)=>`<div><img src="${fig('t'+(z.id%60))}" alt="${place(z)}"><small>${direction[i]}</small></div>`).join('')+'</div>'+optionList(a)
  }else{
- let text=t.kind==='discard'?'손패가 8장이 되도록 버릴 카드를 고르세요.':t.kind==='search'?'덱에서 가져올 카드 1장을 선택하세요.':t.kind==='pick'?(t.left===1?'가져갈 카드 1장을 더 선택하세요.':'가져갈 카드 '+t.left+'장을 한 장씩 선택하세요.'):t.kind==='bid'?defensePrompt(t):t.kind==='lost'?'내 말이 있던 시대가 사라졌습니다. ‘시간의 닻’을 사용해 탈출할 수 있습니다.':hitPrompt(t);
+ let text=t.kind==='discard'?'손패가 8장이 되도록 버릴 카드를 고르세요.':t.kind==='search'?'덱에서 가져올 카드 1장을 선택하세요.':t.kind==='pick'?(t.left===1?'가져갈 카드 1장을 더 선택하세요.':'가져갈 카드 '+t.left+'장을 한 장씩 선택하세요.'):t.kind==='bid'?defensePrompt(t):t.kind==='taint'?ename(t.e)+' 최초 지배로 시간오염이 3 오릅니다. ‘오염 차단’을 사용해 막을 수 있습니다.':t.kind==='lost'?'내 말이 있던 시대가 사라졌습니다. ‘시간의 닻’을 사용해 탈출할 수 있습니다.':hitPrompt(t);
  if(t.kind==='search')a.sort((u,v)=>u.label.localeCompare(v.label,'ko'));
  body='<div class="notice">'+text+'</div>'+optionList(a,true)
  }
@@ -742,7 +745,7 @@ function decision(){
 function results(){
  let a=rank(),best=a[0],wins=a.filter(s=>s.total===best.total&&s.d===best.d&&s.r===best.r);
  root.innerHTML=`<section class="endgame"><div class="dialog wide"><div class="center">${crest}<p>8라운드 종료 · 최종 결산</p><h2>${wins.map(s=>nm(s.p)).join(' · ')} ${wins.length>1?'공동 ':''}승리</h2><p class="gold">${best.total}점</p></div>
- ${a.map(s=>`<div class="score"><div class="split"><div class="row">${pid(s.p)}<b>${nm(s.p)}</b></div><h2>${s.total}점</h2></div><p>지역 ${s.r}점 · 시대 ${s.d*5}점 · ${s.p.goal!=null?'개인 미션 '+8*s.goal+'점 · ':''}공통 미션 ${5*s.achieved.length}점 · 개변·최다 ${scoreBonuses(s.badges)}점 · 계열 업적 ${s.expert.length*4}점</p><div class="finalHonors">${visibleMissions(s.p).map(c=>{
+ ${a.map(s=>`<div class="score"><div class="split"><div class="row">${pid(s.p)}<b>${nm(s.p)}</b></div><h2>${s.total}점</h2></div><p>지역 ${s.r}점 · 시대 ${s.d*DOMAIN}점 · ${s.p.goal!=null?'개인 미션 '+8*s.goal+'점 · ':''}공통 미션 ${5*s.achieved.length}점 · 개변·최다 ${scoreBonuses(s.badges)}점 · 계열 업적 ${s.expert.length*4}점</p><div class="finalHonors">${visibleMissions(s.p).map(c=>{
   const won=c===s.p.goal?s.goal:s.achieved.includes(c);
   return `<span class="${won?'earned':''}">${won?'✓ ':''}${D[c].type} · ${D[c].name} ${won?(c===s.p.goal?'+8점':'+5점'):'미달성'}</span>`
  }).join('')}${s.expert.map(k=>`<span class="goldMedal">${badgeArt(fieldMedals[specialties.indexOf(k)])} ${fields[k]} 계열 +4점</span>`).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((v,i)=>s.badges[i]?'<span class="goldMedal">'+badgeArt(i<2?1:7)+' '+v+' +'+bonusValues[i]+'점</span>':'').join('')}</div></div>`).join('')}
@@ -756,7 +759,7 @@ function personal(p){
  <div class="pgauge" role="img" aria-label="시간오염 ${p.dirt}">${seq(12).map(i=>`<i class="${i===Math.min(p.dirt,11)?'on':''} z${i>=7?2:i>=4?1:0}">${i===11&&p.dirt>11?p.dirt:i}</i>`).join('')}</div><small>시간오염 · 4부터 워프 금지, 7부터 영향력 금지</small>${p.lost?`<strong>시간미아 · ${ename(p.e)}</strong>`:''}</div></div>`
 }
 
-const lessons=[["승리 조건", "시간을 바꾸는 여행자", "시간 여행의 출발점은 바로 22세기예요.", "여덟 라운드 동안 여러 시대를 오가며 가장 높은 점수를 얻어 보세요."], ["시작 준비", "인원별 기본 시대 수와 시작 준비", "두 명은 네 시대, 세 명은 여섯 시대, 네 명은 여덟 시대를 사용해요.", "먼저 카드 다섯 장과 개인 미션 한 장을 받고, 22세기 중앙에 말을 놓으세요."], ["라운드", "한 라운드에 내 차례가 두 번 돌아옵니다", "라운드가 시작되면 화면에 순서가 나와요. 이 순서로 두 바퀴를 돕니다.", "미공개 시대가 남아 있다면 하나를 공개해요. 차례마다 행동력은 세 개씩입니다."], ["이동", "첫 번째 행동  ·  지역으로 이동", "이제 중앙에서 출발해 볼까요?", "말이 있는 칸과 이웃한 지역을 누르세요. 한 칸 움직일 때마다 행동력 하나를 씁니다."], ["투자", "두 번째 행동  ·  요새 점령", "요새에 도착했네요. 지역 투자를 누르고 토큰 두 개를 넣어 보세요.", "이제 이 요새는 내 땅이에요. 남은 행동력 하나로 뭘 해 볼까요?"], ["탈취와 방어", "상대보다 많이 투자해야 지역을 빼앗습니다", "상대가 토큰 세 개로 공격해 왔어요. 이때 긴급 증원 카드를 내고, 토큰 하나를 더 내세요.", "이제 양쪽 모두 세 개죠? 동점이면 원래 주인이 요새를 지킵니다."], ["자원 보충", "행동으로 자원을 보충하세요", "행동력 하나로 토큰 세 개를 받거나 카드 두 장을 뽑을 수 있어요.", "마지막 라운드를 빼고, 매 라운드가 끝날 때도 카드 두 장씩을 받습니다."], ["워프", "이웃 시대로 갈 때는 타임워프 한 장", "바로 옆에 공개된 시대로 갈 때는 타임워프 한 장이면 충분해요.", "멀리 가려면 자유 좌표 카드도 필요해요. 워프하면 시간오염이 한 단계 올라요."], ["이동 비용", "과거로 세 칸, 토큰 세 개", "과거로 세 칸을 가려면 토큰 세 개가 필요해요. 미래로 갈 때는 무료예요.", "아직 공개되지 않은 시대도 한 칸으로 세지만, 파괴된 시대는 건너뛰세요."], ["시대 지배", "세 곳을 차지하면 지배 · 오염 +3은 최초 지배만", "한 시대에서 지역 세 곳을 차지하면 그 시대를 지배하고, 시간오염이 세 단계 올라요.", "나중에 상대가 나머지 세 곳을 차지해도, 먼저 얻은 지배권은 유지됩니다."], ["시간오염", "시간오염을 낮추고 다시 행동하세요", "시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 투자도 막혀요.", "이럴 땐 정화를 눌러 보세요. 행동력 하나로 오염을 두 단계 낮출 수 있습니다."], ["카드 활용", "카드를 고르고 대상을 확인하세요", "카드를 누르고 목록을 펼쳐, 효과를 적용할 대상을 고르세요.", "즉시 방어는 공격받을 때 쓰고, 사전 방어는 자기 차례에 미리 설치하세요."], ["미래 개변", "최초 지배자가 미래를 바꿉니다", "22세기 이외의 시대를 처음 지배하면, 개변 카드 두 장 중 하나를 고를 수 있어요.", "쓸 카드의 그림을 누르세요. 대상을 확인하고 개변을 확정하면 됩니다."], ["분열", "하나의 미래가 갈라질 때", "분열 카드를 쓰면 무작위로 뽑은 새 시대 두 개가 바로 열려요.", "네 명이 여덟 시대로 시작했다면, 시대가 모두 열 개로 늘어납니다."], ["시간미아", "사라진 시대에서 돌아오는 법", "내 말이 있던 시대가 사라졌다면, 다음 차례는 한 번 쉬어 가세요.", "그다음엔 가장 가까운 과거의 공개 시대로 복귀해요. 갈 곳이 없다면 22세기로 가세요."], ["계열 업적", "게임이 끝날 때 보유한 지역을 세세요", "게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 받아요.", "도중에 세 종류를 모아도, 마지막에 두 종류만 남으면 점수를 받을 수 없어요."], ["최종 점수", "보유 지역, 지배 시대와 미션 점수", "이제 점수를 세어 볼까요? 지역 한 곳에 1점, 지배한 시대 하나에 5점이에요.", "개인 미션을 달성하면 8점, 공통 미션을 달성하면 5점을 더 받습니다."], ["업적과 승리", "개변 순서와 최다 보너스", "첫 번째 개변은 5점, 두 번째는 3점이에요. 지역 수와 같은 색 지역 수가 가장 많은 사람은 각각 3점을 받아요.", "동점이면 지배한 시대 수를 먼저 보고, 그래도 같으면 보유한 지역 수를 비교하세요."]];
+const lessons=[["승리 조건", "시간을 바꾸는 여행자", "시간 여행의 출발점은 바로 22세기예요.", "여덟 라운드 동안 여러 시대를 오가며 가장 높은 점수를 얻어 보세요."], ["시작 준비", "인원별 기본 시대 수와 시작 준비", "두 명은 네 시대, 세 명은 여섯 시대, 네 명은 여덟 시대를 사용해요.", "먼저 카드 다섯 장과 개인 미션 한 장을 받고, 22세기 중앙에 말을 놓으세요."], ["라운드", "한 라운드에 내 차례가 두 번 돌아옵니다", "라운드가 시작되면 화면에 순서가 나와요. 이 순서로 두 바퀴를 돕니다.", "미공개 시대가 남아 있다면 하나를 공개해요. 차례마다 행동력은 세 개씩입니다."], ["이동", "첫 번째 행동  ·  지역으로 이동", "이제 중앙에서 출발해 볼까요?", "말이 있는 칸과 이웃한 지역을 누르세요. 한 칸 움직일 때마다 행동력 하나를 씁니다."], ["투자", "두 번째 행동  ·  요새 점령", "요새에 도착했네요. 지역 투자를 누르고 토큰 두 개를 넣어 보세요.", "이제 이 요새는 내 땅이에요. 남은 행동력 하나로 뭘 해 볼까요?"], ["탈취와 방어", "상대보다 많이 투자해야 지역을 빼앗습니다", "상대가 토큰 세 개로 공격해 왔어요. 이때 긴급 증원 카드를 내고, 토큰 하나를 더 내세요.", "이제 양쪽 모두 세 개죠? 동점이면 원래 주인이 요새를 지킵니다."], ["자원 보충", "행동으로 자원을 보충하세요", "행동력 하나로 토큰 세 개를 받거나 카드 두 장을 뽑을 수 있어요.", "마지막 라운드를 빼고, 매 라운드가 끝날 때도 카드 두 장씩을 받습니다."], ["워프", "이웃 시대로 갈 때는 타임워프 한 장", "바로 옆에 공개된 시대로 갈 때는 타임워프 한 장이면 충분해요.", "멀리 가려면 자유 좌표 카드도 필요해요. 워프하면 시간오염이 한 단계 올라요."], ["이동 비용", "과거로 세 칸, 토큰 세 개", "과거로 세 칸을 가려면 토큰 세 개가 필요해요. 미래로 갈 때는 무료예요.", "아직 공개되지 않은 시대도 한 칸으로 세지만, 파괴된 시대는 건너뛰세요."], ["시대 지배", "세 곳을 차지하면 지배 · 오염 +3은 최초 지배만", "한 시대에서 지역 세 곳을 차지하면 그 시대를 지배하고, 시간오염이 세 단계 올라요.", "나중에 상대가 나머지 세 곳을 차지해도, 먼저 얻은 지배권은 유지됩니다."], ["시간오염", "시간오염을 낮추고 다시 행동하세요", "시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 투자도 막혀요.", "이럴 땐 정화를 눌러 보세요. 행동력 하나로 오염을 두 단계 낮출 수 있습니다."], ["카드 활용", "카드를 고르고 대상을 확인하세요", "카드를 누르고 목록을 펼쳐, 효과를 적용할 대상을 고르세요.", "즉시 방어는 공격받을 때 쓰고, 사전 방어는 자기 차례에 미리 설치하세요."], ["미래 개변", "최초 지배자가 미래를 바꿉니다", "22세기 이외의 시대를 처음 지배하면, 개변 카드 두 장 중 하나를 고를 수 있어요.", "쓸 카드의 그림을 누르세요. 대상을 확인하고 개변을 확정하면 됩니다."], ["분열", "하나의 미래가 갈라질 때", "분열 카드를 쓰면 무작위로 뽑은 새 시대 두 개가 바로 열려요.", "네 명이 여덟 시대로 시작했다면, 시대가 모두 열 개로 늘어납니다."], ["시간미아", "사라진 시대에서 돌아오는 법", "내 말이 있던 시대가 사라졌다면, 다음 차례는 한 번 쉬어 가세요.", "그다음엔 가장 가까운 과거의 공개 시대로 복귀해요. 갈 곳이 없다면 22세기로 가세요."], ["계열 업적", "게임이 끝날 때 보유한 지역을 세세요", "게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 받아요.", "도중에 세 종류를 모아도, 마지막에 두 종류만 남으면 점수를 받을 수 없어요."], ["최종 점수", "보유 지역, 지배 시대와 미션 점수", "이제 점수를 세어 볼까요? 지역 한 곳에 1점, 지배한 시대 하나에 4점을 받아요.", "개인 미션을 달성하면 8점, 공통 미션을 달성하면 5점을 더 받습니다."], ["업적과 승리", "개변 순서와 최다 보너스", "첫 번째 개변은 3점, 두 번째는 3점이에요. 지역 수와 같은 색 지역 수가 가장 많은 사람은 각각 3점을 받아요.", "동점이면 지배한 시대 수를 먼저 보고, 그래도 같으면 보유한 지역 수를 비교하세요."]];
 function multiMenu(){
  popup('온라인 멀티플레이',`<p>각자 기기에서 같은 서버명으로 접속하세요. 방장은 빈자리에 AI를 추가할 수 있습니다.</p>
  <div class="notice">온라인 멀티플레이 · 2~4인</div>
@@ -847,7 +850,7 @@ function toggleVoice(){
 }
 function movie(){
  stopVoice();theme.pause();
- readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=353" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
+ readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=360" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
  <div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
  <div class="readAlong" id="readAlong"></div>
  <div class="voiceInfo"><span id="voiceState">한국어 음성 해설</span><small>Full HD · 18개 장면 · 3분 44초</small></div>

@@ -38,9 +38,9 @@ async function connectRoom(){
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
-  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.5.1',title,pin])));
+  let bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['time-paradox-v3.6',title,pin])));
   if(net!==n)return;
-  n.address='tp351-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
+  n.address='tp360-'+hexBytes(new Uint8Array(bytes)).slice(0,40);
   openPeer(n)
  }catch(e){roomFail(n,e.message)}
 }
