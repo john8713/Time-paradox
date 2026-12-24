@@ -191,7 +191,7 @@ const FX = (() => {
     async rule({ i, e, first, cont }) {
       const x = E(e), f = put('fx-full', scene(x)); go(f, [{ opacity: 0 }, { opacity: 1 }], 240); const l = put('fx-land', pawn(i), '', f); go(l, [{ transform: 'translate(-50%,60vh)' }, { transform: 'translate(-50%,0)' }], 460); const fl = put('fx-flag2', pic('p_flag' + i), '', f); go(fl, [{ transform: 'translateY(-120vh)' }, { transform: 'none' }], 420, { delay: 260, easing: 'cubic-bezier(.6,0,1,1)' }); await wait(640); shake(10, 240)
       const k = put('fx-crown', pic('p_crown'), '', f); go(k, [{ transform: 'translate(-50%,-90vh) rotate(-40deg)' }, { transform: 'translate(-50%,0)', offset: .7 }, { transform: 'translate(-50%,-14%)', offset: .84 }, { transform: 'translate(-50%,0)' }], 620, { easing: 'ease-in' }); await wait(430); const b = k.getBoundingClientRect(); spark(70, b.left + b.width / 2, b.top + b.height / 2, [COL[i], LITE[i], ...BRASS], { v: 560, up: 160, life: 2.2 })
-      title('시대 지배', `${who(i)} · ${eraName(x)}${first ? ' · 최초 지배!' : ''} · 시간오염 +3 (${cont})`, COL[i]); await wait(1500)
+      title('시대 지배', `${who(i)} · ${eraName(x)}${first ? ` · 최초 지배! · 시간오염 +3 (${cont})` : ''}`, COL[i]); await wait(1500)
     },
 
     // 시간 개변: 색의 물결이 지배한 시대에서 미래로 번진다
@@ -304,7 +304,7 @@ const FX = (() => {
       const i = names.findIndex(n => L.startsWith(n + ' · ')); if (i < 0) continue
       const r = L.slice(names[i].length + 3)
       if (/시간 개변 달성/.test(r)) { late.push({ t: 'feat', i, n: r.startsWith('최초') ? 1 : 2 }); continue }
-      if (m = /^(.+) 지배! 오염/.exec(r)) { const e = eraBy(m[1]); if (e != null) out.push({ t: 'rule', i, e, first: e !== 7 && !prev.es[e]?.seen.includes(cur.es[e].alt), cont: P1[i].dirt }); continue }
+      if (m = /^(.+) 지배!( 오염)?/.exec(r)) { const e = eraBy(m[1]); if (e != null) out.push({ t: 'rule', i, e, first: !!m[2], cont: P1[i].dirt }); continue }
       if (m = /^(.+) 워프 · 토큰/.exec(r)) { endJam(); const to = eraBy(m[1]); if (to != null) { out.push({ t: 'warp', i, from: at[i], to, cont: P1[i].dirt }); at[i] = to } continue }
       if (m = /^(.+) 중앙으로 추방$/.exec(r)) { const to = eraBy(m[1]); jam = null; if (to != null) { out.push({ t: 'exile', i, from: at[i], to }); at[i] = to } continue }
       if (m = /^(.+) 중앙으로 복귀$/.exec(r)) { const e = eraBy(m[1]); if (e != null) { out.push({ t: 'return', i, e }); at[i] = e } continue }

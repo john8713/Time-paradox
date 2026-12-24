@@ -29,7 +29,7 @@ function splitTimeline(from){
  for(let j=0;j<2;j++){
   if(!G.branchBag.length){G.branchBag=shuffle(seq(branches.length));G.cycle++}
   const id=G.es.length,branch=G.branchBag.pop(),start=timePos(from)+1;
-  G.es.push({id,inPlay:true,destroyed:false,early:false,tiles:[],alt:false,seen:[],king:-1,until:0,branch,cycle:G.cycle});
+  G.es.push({id,inPlay:true,destroyed:false,early:false,tiles:[],alt:false,seen:[],ruled:[],king:-1,until:0,branch,cycle:G.cycle});
   G.path.splice(start+random(timePos(7)-start+1),0,id);
   openEra(id);arrival.push(id)
  }
@@ -114,7 +114,7 @@ function fresh(names,solo,aiSeats=null,levels=[],online=false){
  if(!solo&&!online)throw Error("온라인 대전은 방에서 시작하세요.");
  let n=names.length,goals=shuffle(privateIds.slice()),lead=random(n),selected=shuffle(seq(7)).slice(0,n*2-1).sort((a,b)=>a-b).concat(7);
  G={edition:EDITION,solo,slots:[],rewind:null,path:seq(8),stock:60,branchBag:[],cycle:-1,fx:0,events:[],round:1,serial:0,lead,turn:lead,step:0,log:[],deck:shuffle(normalDeck.slice()),dis:[],changes:shuffle(futureIds.slice()),used:[],pool:shuffle(seq(60)),common:pickFrom(sharedIds),legacy:0,first:-1,second:-1,queue:[],done:false,
- es:seq(8).map(id=>({id,inPlay:selected.includes(id),destroyed:false,early:selected.slice(0,3).includes(id),tiles:[],alt:false,seen:[],king:-1,until:0})),
+ es:seq(8).map(id=>({id,inPlay:selected.includes(id),destroyed:false,early:selected.slice(0,3).includes(id),tiles:[],alt:false,seen:[],ruled:[],king:-1,until:0})),
  ps:names.map((name,i)=>({id:i,name,ai:aiSeats?!!aiSeats[i]:solo&&i!==0,money:15+(i-lead+n)%n,dirt:0,hand:[],goal:goals.pop(),e:7,x:6,lost:0,next:[],lock:[],shield:false}))};
  ensureMissions(G);
  for(const p of G.ps)p.level=p.ai?(['easy','hard'].includes(levels[p.id])?levels[p.id]:'normal'):null;
@@ -170,12 +170,17 @@ function finish(){
 function check(){
  for(let e of G.es){
  if(!e.tiles.length)continue;
+ // 예전 저장 기록에는 ruled가 없다. 이미 지배된 적이 있는 시대로 본다.
+ e.ruled??=[...new Set([...e.seen,...(e.king>=0?[e.alt]:[])])];
  let king=e.king;if(king>=0&&list(P(king),e.id).length>=3)continue;
  let p=G.ps.find(o=>list(o,e.id).length>=3);
  e.king=p?.id??-1;
  if(king>=0)log(P(king).name+' · '+ename(e.id)+' 지배권 상실');
  if(!p)continue;
- dirt(p,3);log(p.name+' · '+ename(e.id)+' 지배! 오염 +3');
+ // 오염 +3은 그 시대(시대의 면)를 게임에서 처음 지배한 때에만 붙는다. 되찾거나 빼앗아 지배하면 오르지 않는다.
+ const debut=!e.ruled.includes(e.alt);
+ if(debut){e.ruled.push(e.alt);dirt(p,3)}
+ log(p.name+' · '+ename(e.id)+' 지배!'+(debut?' 오염 +3':''));
  if(e.id===7||e.seen.includes(e.alt))continue;
  e.seen.push(e.alt);
  let cards=seq(2).map(()=>{if(!G.changes.length)G.changes=shuffle(G.used.splice(0));return G.changes.pop()}).filter(c=>c!=null);
@@ -633,7 +638,7 @@ function aiRoot(p){
 }
 function aiBranch(g){
  const es=g.es.slice(),id=g.ps[g.turn].e,e=es[id];
- es[id]={...e,seen:e.seen.slice(),tiles:e.tiles.map(t=>({...t,guard:t.guard.slice()}))};
+ es[id]={...e,seen:e.seen.slice(),ruled:e.ruled?.slice(),tiles:e.tiles.map(t=>({...t,guard:t.guard.slice()}))};
  return {...g,es,ps:g.ps.map(q=>({...q,hand:q.hand.slice(),next:q.next.slice()})),
   log:[],events:[],queue:[],deck:g.deck.slice(),dis:g.dis.slice(),changes:g.changes.slice()}
 }
