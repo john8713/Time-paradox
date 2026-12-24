@@ -46,6 +46,8 @@ function upgrade35(g){
  g.edition=EDITION;
  return g
 }
+// 시나리오에서는 지금 배우는 행동만 고를 수 있다
+const uMoves=()=>moves().filter(Scn.ok),uPlays=c=>plays(c).filter(Scn.ok);
 function stored(){
  try{
   const current=localStorage.getItem(saveKey);
@@ -58,8 +60,8 @@ function stored(){
   return g
  }catch{return null}
 }
-function save(){if(!G?.solo||net)return;ensureMissions(G);try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(G)))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
-function toast(s){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');SFX.play('deny');tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
+function save(){if(!G?.solo||net)return;if(G.scn)return Scn.save();ensureMissions(G);try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(G)))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
+function toast(s,snd='deny'){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');SFX.play(snd);tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 function audioButton(){return circle(volume?'sound':'mute',volume?'효과음 끄기':'효과음 켜기','audioToggle(this)')}
 function audioToggle(b){volume=!volume;b.outerHTML=audioButton();if(volume)SFX.play('turn');else SFX.cut()}
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('이 브라우저는 전체 화면을 지원하지 않습니다.')}}
@@ -134,7 +136,7 @@ function hideRound(){
  const el=$('roundStage');if(el)el.innerHTML=''
 }
 function announceRound(){
- if(G.done||G.briefing?.length){hideRound();return}
+ if(G.done||G.briefing?.length||Scn.lite){hideRound();return}
  if(announcedRound===G.round)return;
  announcedRound=G.round;
  if(FX.on)return;
@@ -164,7 +166,7 @@ function eraArt(e){return e.branch==null?'e'+((e.template??e.id)+8*Number(e.alt)
 // ── 그림 이름과 입체 육각판 ──
 const placeId=t=>t.id%5*4+Math.floor(t.id/5)%4;
 const pairKey=e=>e.branch==null?((e.template??e.id)%8)+'_'+Number(e.alt||(e.template??e.id)>7):(e.branch+8)+'_'+Number(e.alt);
-const midKey=e=>'mid'+pairKey(e),posterKey=e=>'era'+pairKey(e);
+const midKey=e=>G?.scn?.n===7&&e.id===7?'tb_hq':'mid'+pairKey(e),posterKey=e=>'era'+pairKey(e);
 const HEXAT=[[138,0],[276,48],[276,144],[138,192],[0,144],[0,48],[138,96]],NAMEAT=[[172,122],[142,204],[100,219],[100,219],[100,219],[58,204]];
 const STAND=[[],[50],[31,69],[22,50,78],[17,39,61,83]];
 function board(e,o={}){
@@ -173,7 +175,7 @@ function board(e,o={}){
   const marks=!t?'':(t.guard?.includes(56)?'<em>방벽</em>':'')+(t.guard?.includes(57)?'<em>요새</em>':'')+(t.guard?.includes(59)?'<em>보존</em>':'')+(t.block!=null?'<em class="bad">봉쇄</em>':'');
   return `<button type="button" ${o.click?`onclick="cell(${j})"`:'tabindex="-1"'} class="hx ${j===6?'core':''} ${j===1||j===2?'rs':''} ${can?'can':''} ${o.me!=null&&here.some(p=>p.id===o.me)?'here':''}" data-k="${e.id}:${j}" style="left:${x/4.76}%;top:${y/4.46}%;z-index:${y/48+1};--o:${j===6?0:j+1};--owner:${t&&t.owner>=0?pc[t.owner]:'transparent'}" aria-label="${t?place(t)+' · '+(t.owner>=0?'P'+(t.owner+1)+' 영향력 '+t.v:'중립'):eraTitle(e)+' 중앙'}${can?' · 이동 가능':''}${here.length?' · '+here.map(p=>'P'+(p.id+1)).join(', ')+' 위치':''}"><img class="tile" src="${art(t?'reg'+placeId(t):midKey(e))}" alt="" draggable="false">${t&&t.owner>=0?`<img class="own" src="${art('p_flag'+t.owner)}" alt="" draggable="false"><b class="inf">${t.v}</b>`:''}${marks?`<span class="mk">${marks}</span>`:''}${j===6&&e.id===7&&o.legacy?`<img class="gift" src="${art('p_gift')}" alt="보급 토큰" draggable="false">`:''}${here.map((p,n)=>`<img class="hp ${p.id===o.me?'me':''}" src="${art('pawn'+p.id)}" alt="" style="left:${STAND[here.length][n]}%" draggable="false">`).join('')}</button>`
  };
- return `<div class="board ${frozen(e)?'stasis':''}">${[6,0,1,2,3,4,5].map(cell).join('')}${e.tiles.map((t,j)=>`<span class="nm" style="left:${(HEXAT[j][0]+NAMEAT[j][0])/4.76}%;top:${(HEXAT[j][1]+NAMEAT[j][1])/4.46}%;--f:var(--c${t.id%5})">${place(t)}</span>`).join('')}</div>`
+ return `<div class="board ${frozen(e)?'stasis':''}">${[6,0,1,2,3,4,5].filter(j=>j===6||!G?.scn?.tiles||G.scn.tiles.includes(j)).map(cell).join('')}${e.tiles.map((t,j)=>G?.scn?.tiles&&!G.scn.tiles.includes(j)?'':`<span class="nm" style="left:${(HEXAT[j][0]+NAMEAT[j][0])/4.76}%;top:${(HEXAT[j][1]+NAMEAT[j][1])/4.46}%;--f:var(--c${t.id%5})">${place(t)}</span>`).join('')}</div>`
 }
 const sideName=['권력','경제','발전','정신','환경'];
 // 손에 드는 카드 한 장
@@ -282,7 +284,7 @@ const crest=`<svg class="crest" viewBox="0 0 120 78" fill="none" stroke="current
 const mark=`<svg class="wordmark" viewBox="0 0 600 210" role="img" aria-label="TIME PARADOX"><defs><linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff5cb"/><stop offset=".48" stop-color="#f8d38c"/><stop offset="1" stop-color="#bf8434"/></linearGradient></defs><g text-anchor="middle" font-family="Times New Roman,Times,serif"><text x="311" y="93" font-size="123" letter-spacing="22" fill="#fff3d9">TIME</text><text x="303" y="199" font-size="113" textLength="594" lengthAdjust="spacingAndGlyphs" letter-spacing="4" fill="url(#shine)">PARADOX</text></g></svg>`;
 function home(){
  if(net){if(G?.done)return leaveRoom();return askLeave()}
- clearEffects();resetMilestones();screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
+ Scn.leave();clearEffects();resetMilestones();screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
  const row=(n,f,title,sub,cl='')=>`<button class="mode ${cl}" onclick="${f}"><em>${n}</em><span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">→</i></button>`;
  root.innerHTML=`<div class="tools home-tools">${Account.door()}<button class="shopDoor" onclick="Shop.open()">${goldTag(Wallet.gold)}<b>내 상점</b></button>${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
  <section class="home"><div class="lobby cover">
@@ -292,9 +294,10 @@ function home(){
  <p class="coverLine">과거는 기록이 아니다. 아직 끝나지 않은 전쟁이다.</p>
  <div class="modes">
  ${state&&!state.done?`<button class="resume" onclick="resume()"><span>이어하기</span><small>AI 대전 · ${state.round}라운드</small><i aria-hidden="true">→</i></button>`:''}
- ${row('01','setup()','AI 대전','혼자서 AI 1~3명과 대결','primary')}
- ${row('02','multiMenu()','온라인 멀티플레이','서버 만들기 · 참가하기')}
- ${row('03','movie()','룰 설명 영상','한국어 해설 · 3분 44초')}
+ ${row('01','Scn.pages()','시나리오 모드',Scn.title,'primary')}
+ ${row('02','setup()','AI 대전','혼자서 AI 1~3명과 대결')}
+ ${row('03','multiMenu()','온라인 멀티플레이','서버 만들기 · 참가하기')}
+ ${row('04','movie()','룰 설명 영상','한국어 해설 · 3분 44초')}
  </div><div class="links">${link('clock','게임 스토리','story()')}${link('book','게임 가이드','guide()')}${link('cards','카드 도감','library()')}${link('star','훈장 보관함 '+Honors.count+'/'+honorList.length,'Honors.cabinet()')}</div>
  <div class="coverFoot"><span>2~4인</span><span>8라운드</span><span>차례당 3 AP</span></div></div></section>`;scrollTo(0,0)
 }
@@ -319,11 +322,10 @@ function setup(n=2,reset=true){
  if(reset){seats=[{ai:false,name:''}]}else readSeats();
  seats=[seats[0],...seq(n-1).map(i=>({ai:true,name:botNames[i],level:seats[i+1]?.level||'normal'}))];
  const saved=stored();
- popup('AI 대전',`<p>상대할 AI 수와 각 AI의 난이도를 선택하세요.</p>
- <div class="tabs">${[2,3,4].map(i=>tab('AI '+(i-1)+'명','setup('+i+',false)',n===i)).join('')}</div>
+ popup('AI 대전',` <div class="tabs">${[2,3,4].map(i=>tab('AI '+(i-1)+'명','setup('+i+',false)',n===i)).join('')}</div>
  <div class="names">${seats.map((p,i)=>`<div class="row aiSeat">${pid({id:i})}${p.ai?`<b>${esc(p.name)}</b>${levelControl(p,i)}`:`<input data-seat="0" aria-label="내 이름" type="text" value="${esc(p.name)}" maxlength="10" placeholder="나">`}</div>`).join('')}</div>
  <div class="pickHead"><b>내 캐릭터</b><button type="button" class="link" onclick="Shop.open()">옷 갈아입기</button></div>${charPicker()}
- <div class="notice">기본 시대 ${n*2}개 · 8라운드 · 차례당 3 AP<br>첫 라운드의 선공은 무작위로 정합니다. 매 라운드 시작 시 참가자 전원의 순서가 표시됩니다. 화면 상단의 라운드를 누르면 다시 볼 수 있습니다.${saved&&!saved.done?'<br>새 게임을 시작하면 이전에 저장한 게임을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full')}`)
+ <div class="notice">기본 시대 ${n*2}개 · 8라운드 · 차례당 3 AP · 첫 선공은 무작위${saved&&!saved.done?'<br>새 게임을 시작하면 이전에 저장한 게임을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full stay')}`,true)
 }
 function begin(){
  readSeats();
@@ -420,28 +422,29 @@ function guide(){
   "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
  ],
  [
-  "골드와 내 상점",
-  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
+  "골드, 캐릭터와 내 상점",
+  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 캐릭터는 비행사로 시작하고, AI 대전에서 조건을 채우면 나머지를 쓸 수 있습니다. 조건은 캐릭터 선택창에 나옵니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
  ]
 ];
  readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
 }
 const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응',taint:'시간오염 대응'};
 function aiCanRun(){
- return !net&&!FX.busy&&(!modal||reading)&&screen==='play'&&!G.briefing?.length&&!G.done&&actor().ai
+ return !net&&!FX.busy&&(!modal||reading)&&screen==='play'&&!G.briefing?.length&&!G.done&&actor().ai&&!Scn.busy
 }
 function schedule(){
  clearTimeout(timer);
- if(aiCanRun())timer=setTimeout(()=>{if(aiCanRun())commit(bot())},fast?180:900)
+ if(aiCanRun())timer=setTimeout(()=>{if(aiCanRun())commit(Scn.bot()||bot())},fast?180:900)
 }
 function commit(a){
  if(G.done||G.briefing?.length)return;
  if(!a)return;
  if(net){if(net.busy)return;roomCommand({kind:'play',action:a});return}
  if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
+ if(!actor().ai&&!Scn.ok(a)){toast('지금은 위에 적힌 일을 먼저 해 보세요.');return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
- const medals=Honors.before(a);act(a);medals?.();Wallet.settle();Honors.pay();save();
+ const medals=Honors.before(a);Scn.act(a)||act(a);medals?.();Wallet.watch();Wallet.settle();Honors.pay();Wallet.reveal();save();
  viewer=0;
  if(!E(focus)?.tiles.length||(!mapPinned||!actor().ai)&&(old!==G.serial||from!==now().e||pending()||actor().id!==was)){
   focus=actor().lost?7:actor().e;mapPinned=false
@@ -475,29 +478,31 @@ function render(){
  clearTimeout(timer);
  if(G.briefing?.length){renderBriefing();updateReading();return}
  announceRound();showEffects();FX.watch();Honors.show();
- if(G.done){$('awardStage').innerHTML='';FX.after(()=>{if(G?.done&&screen==='play')results()});return}
+ if(G.done){$('awardStage').innerHTML='';FX.after(()=>{if(G?.done&&screen==='play')G.scn?Scn.over():results()});return}
 
  trackMilestones();updateReading();
  if(!E(focus)?.tiles.length)focus=7;
  if(['seed','bid'].includes(pending()?.kind)&&pending().who===viewer&&!modal)focus=pending().e;
  showBlockedBid();
 
- let p=now(),v=P(viewer),e=E(focus),forced=pending(),auto=actor().ai||!canAct(),actions=auto?[]:moves(),active=!auto&&!forced,sub=G.step<G.ps.length?1:2;
+ let p=now(),v=P(viewer),e=E(focus),forced=pending(),auto=actor().ai||!canAct(),actions=auto?[]:uMoves(),active=!auto&&!forced,sub=G.step<G.ps.length?1:2;
  let tip=onlinePaused()?'연결 복구 대기 중':auto?nm(actor())+' · 행동 중…':forced?phases[forced.kind]:p.lost?'시간미아 · 한 차례 휴식':!G.ap?'행동을 마쳤습니다. 차례를 종료하세요.':focus!==p.e?'다른 시대를 살펴보는 중입니다.':frozen(e)?'역사의 정체 · 이 시대에서는 투자하거나 강화할 수 없습니다.':p.dirt>=7?'오염 7 이상 · 먼저 정화하세요.':p.x===6?'테두리가 빛나는 지역을 눌러 이동하세요.':'현재 지역에 투자하거나 인접한 칸으로 이동하세요.';
+ if(Scn.lite&&focus===p.e)tip='';
  let b=actions.find(a=>a.type==='bid');
  let prevTimes=$("eraStrip"), oldEra=prevTimes?.dataset?.focus, oldOffset=prevTimes?.scrollLeft||0;
  let previous=$('hand')?.scrollLeft||0,previousTop=$('hand')?.scrollTop||0;
- let action=(typ,i,s,extra='')=>`<button class="action" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,19)}${s}<small>${extra}</small></button>`;
- root.innerHTML=`<div class="game${net?' online':''}">
+ let action=(typ,i,s,extra='')=>`<button class="action a-${typ}" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,19)}${s}<small>${extra}</small></button>`;
+ root.innerHTML=`<div class="game${net||Scn.n?' online':''}${Scn.lite?' scn s'+Scn.n:Scn.n?' duel':''}">
+ ${Scn.n?Scn.bar():''}
  ${net?`<button class="netbar" onclick="onlineInfo()"><span>${esc(net.title)} · P${viewer+1} ${nm(P(viewer))}</span><b>${onlinePaused()?'재접속 대기 · '+net.data.players.filter(p=>!p.online).map(p=>esc(p.name)).join(', '):actor().id===viewer?(forced?phases[forced.kind]:'내 차례'):nm(actor())+(forced?' · 선택 중':' · 차례 진행 중')}</b></button>`:''}
- <header class="bar split"><div class="brand row">${crest}<span>TIME PARADOX</span></div><div class="round row" role="button" tabindex="0" aria-label="이번 라운드 순서 보기" onclick="viewRoundOrder()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();viewRoundOrder()}">${badgeArt(0,"roundmark")}<b>${G.round} / 8라운드</b><span>${sub===1?'첫':'두 번째'} 바퀴</span></div>
+ <header class="bar split"><div class="brand row">${crest}<span>TIME PARADOX</span></div><div class="round row" role="button" tabindex="0" aria-label="이번 라운드 순서 보기" onclick="viewRoundOrder()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();viewRoundOrder()}">${badgeArt(0,"roundmark")}<b>${G.round} / ${lastRound()}라운드</b><span>${sub===1?'첫':'두 번째'} 바퀴</span></div>
  <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="speed" title="AI 행동 재생 속도" aria-label="AI 행동 재생 속도 ${fast?5:1}배" onclick="fast=!fast;render()">AI ×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}${circle('people','현황','statusView()')}</span>${circle('history','진행 기록','historyView()')}${circle('book','가이드','guide()')}${circle('menu','메뉴','menuView()')}</div></header>
  <nav id="eraStrip" data-focus="${focus}" class="timeline ${timeline().length>8?`extended`:``}" aria-label="과거부터 미래까지 시간순으로 정렬된 시대" style="--eras:${timeline().length};--short:${Math.min(4,timeline().length)}">${timeline().map(z=>`<button class="${z.id===focus?'current':''} ${frozen(z)?'frozen':''} ${z.tiles.length?'':'hid'}" onclick="look(${z.id})" ${z.tiles.length?'':'disabled'}><img class="tart" src="${art(posterKey(z))}" alt="" draggable="false">${z.king>=0?`<img class="tking" src="${art('p_flag'+z.king)}" alt="">`:''}<small>${z.protected?'보호 · ':''}${!z.tiles.length?'미공개':frozen(z)?'정체':z.king>=0?'P'+(z.king+1)+' 지배':z.seen.includes(z.alt)?'개변 완료':z.id===7?'현재':'공개'}</small><b>${ename(z.id)}</b><div class="pips">${peopleAt(z.id).map(o=>`<img src="${art('pawn'+o.id)}" alt="P${o.id+1}" draggable="false">`).join('')}</div></button>`).join('')}</nav>
- <div class="table">
+ <div class="table">${Scn.lite?Scn.log():''}
  <aside class="players panel"><div class="split"><h3>플레이어</h3>${link('target','현황','statusView()')}</div>
  <div class="roster">${seq(G.ps.length).map(i=>P((i+G.lead)%G.ps.length)).map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><div class="row">${pid(o)}<b>${nm(o)}</b><small>${o.lost?'미아':ename(o.e)}</small></div><div class="metrics"><span title="미사용 토큰">${icon('coin',16)} ${o.money}</span><span class="${o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',16)} ${o.dirt}</span><span title="손패">${icon('cards',16)} ${o.hand.length}</span><span>지역 ${owned(o).length}</span></div></button>`).join('')}</div>
  ${G.ps.length===2?'<button class="miniLog" onclick="historyView()">'+G.log.filter(([r,s])=>!s.includes(' 차례 · ')).slice(0,3).map(([r,s])=>'<div>'+esc(s)+'</div>').join('')+'</button>':''}${boardGoals()}</aside>
- <section class="map"><div class="split maplabel"><b>${ename(focus)}${e.protected?' · 개변 보호':''} ${e.king>=0?'· '+(P(e.king).name==='나'?'내가 지배 중':nm(P(e.king))+' 지배 중'):''}</b><small>${frozen(e)?'정체 · '+Math.min(8,e.until)+'R 종료까지':focus===7?'소멸 불가'+(G.legacy?' · 보급 '+G.legacy:''):e.seen.includes(e.alt)?'개변 완료':'최초 지배 시 개변'}</small></div>
+ <section class="map"><div class="split maplabel"><b>${ename(focus)}${e.protected?' · 개변 보호':''} ${e.king>=0?'· '+(P(e.king).name==='나'?'내가 지배 중':nm(P(e.king))+' 지배 중'):''}</b><small>${frozen(e)?'정체 · '+Math.min(lastRound(),e.until)+'R 종료까지':focus===7?'소멸 불가'+(G.legacy?' · 보급 '+G.legacy:''):e.seen.includes(e.alt)?'개변 완료':'최초 지배 시 개변'}</small></div>
  <img class="mapsky" src="${art(posterKey(e))}" alt="" draggable="false"><div class="hexgrid">${board(e,{ps:G.ps,me:p.id,legacy:G.legacy,click:1,can:j=>active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j)})}</div><div class="hint">${focus!==p.e&&!p.lost?btn(auto?'현재 차례의 위치 보기':'내 위치 보기','look('+p.e+')'):tip}</div>
  </section>
  <aside class="controls panel" id="actionPanel">
@@ -506,11 +511,11 @@ function render(){
  <small class="condition">${p.lost?'시간미아':frozen(E(p.e))?'역사의 정체 · 투자 금지':p.dirt>=7?'워프 · 영향력 금지':p.dirt>=4?'워프 금지':'정상'}${p.lock.length?' · '+p.lock.map(k=>D[k].name).join(' '):''}</small>
  <div class="actions">${action('bid','pin',p.x===6?'지역 투자':tile(p.e,p.x)?.owner===p.id?'지역 강화':'지역 투자',b?b.min+'개부터':'현재 칸')}${action('warp','warp','타임워프',firstLap()?'2바퀴부터':'중앙 도착')}${action('money','coin','토큰 획득','+3')}${action('draw','cards','카드 뽑기','+2')}${action('clean','drop','오염 정화','−2')}${action('move','pin','한 칸 이동','인접 칸')}</div>
  <small class="apnote">기본 행동당 1 AP</small>
- ${auto?'<div class="thinking">'+(onlinePaused()?'재접속 대기 중':nm(actor())+' · 행동 중…')+'</div>':forced?btn(phases[forced.kind]+' 선택','decision()','primary full'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()','primary full')}
+ ${auto?'<div class="thinking">'+(onlinePaused()?'재접속 대기 중':nm(actor())+' · 행동 중…')+'</div>':forced?btn(phases[forced.kind]+' 선택','decision()','primary full'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()','primary full endTurn',!Scn.ok({type:'end'}))}
  <button class="latest" onclick="historyView()">${icon('history',16)} <span>${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</span></button>
  </aside></div>
  <section class="rack panel"><div class="split"><h3>내 손패 <small>${v.hand.length} / 8</small></h3><small>덱 ${G.deck.length}장 · 버린 카드 ${G.dis.length}장</small>${link('cards','도감','library()')}</div>
- <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&plays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')||'<p class="muted">‘카드 뽑기’를 눌러 손패를 채우세요.</p>'}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section>
+ <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&uPlays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')||'<p class="muted">‘카드 뽑기’를 눌러 손패를 채우세요.</p>'}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section>
  <nav class="phoneDock" aria-label="게임 바로가기">
  <button onclick="scrollTo(0,0)">${icon('warp')}지도</button>
  <button class="jumpActions" onclick="$('actionPanel').scrollIntoView({block:'center'})">행동</button>
@@ -521,9 +526,10 @@ function render(){
  if(v){$('hand').scrollLeft=previous;$('hand').scrollTop=previousTop}
  if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)&&!modal?cardTip.show(el,cardTip.pin):cardTip.hide()}
  positionEras(oldEra===String(focus)?oldOffset:null);
- FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
+ Scn.mark();
+ FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;if(Scn.tick())return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
-function menuView(){if(net)return onlineInfo();popup('게임 메뉴',`<div class="split"><small>${storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn(G.briefing?.length?'미션 확인으로 돌아가기':'계속 플레이','closeModal()','primary full')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();menuView()','full')}${btn('룰 설명 영상','movie()','full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('훈장 보관함','Honors.cabinet()','full')}${btn('시작 화면으로','home()','full')}`)}
+function menuView(){if(net)return onlineInfo();popup('게임 메뉴',`<div class="split"><small>${Scn.lite?'나가면 이 장은 처음부터 다시 합니다':storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn(G.briefing?.length?'미션 확인으로 돌아가기':'계속 플레이','closeModal()','primary full')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();menuView()','full')}${btn('룰 설명 영상','movie()','full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('훈장 보관함','Honors.cabinet()','full')}${btn('시작 화면으로','home()','full')}`)}
 function historyView(){
  const recent=(G.events||[]).slice().reverse();
  const cards=recent.length?`<details class="recentFx"><summary>최근 카드 효과 · ${recent.length}장</summary>${recent.map(ev=>{
@@ -557,18 +563,19 @@ function statusContent(){
 function look(i){if(!E(i)?.tiles.length)return;mapPinned=!canAct();focus=i;render()}
 function passTurn(){if(!canAct())return;if(G.ap)popup('차례 종료',`<p>지금 차례를 마치면 남은 ${G.ap} AP가 사라집니다. 차례를 마칠까요?</p>${btn('차례 종료', "commit({type:'end'})",'primary full')}`);else commit({type:'end'})}
 function cell(x){
+ if(G.scn?.tiles&&x<6&&!G.scn.tiles.includes(x))return;
  let e=E(focus),t=e.tiles[x],p=now(),same=p.e===focus&&!p.lost&&!pending()&&!p.ai&&canAct();
- let a=same?moves().find(o=>o.x===x):null;
+ let a=same?uMoves().find(o=>o.x===x):null;
  let info=(t?fields[t.id%5]+' · '+(t.owner<0?'중립':nm(P(t.owner))+' · 영향력 '+t.v)+(t.block!=null?' · 공간 봉쇄':'')+' '+t.guard.map(k=>D[k].name).join(' '):'시간대 중앙 · 투자 불가');
  let html=`<div class="center"><img class="tileart" src="${fig(t?'t'+(t.id%60):eraArt(e))}"><p>${info}</p></div>`;
  if(a){options=[a];html+=btn(a.type==='move'?'여기로 이동 · 1 AP':t.owner===p.id?'강화하기':'투자하기','selectAction(0)','primary full')}
- else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=moves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):firstLap()?'<p>1라운드 첫 바퀴에는 워프할 수 없습니다. 두 번째 바퀴부터 가능합니다.</p>':'<p>이 시대로 워프할 수 없습니다. 필요한 카드와 토큰, 시간오염, 남은 AP를 확인하세요.</p>'}
+ else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=uMoves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):firstLap()?'<p>1라운드 첫 바퀴에는 워프할 수 없습니다. 두 번째 바퀴부터 가능합니다.</p>':'<p>이 시대로 워프할 수 없습니다. 필요한 카드와 토큰, 시간오염, 남은 AP를 확인하세요.</p>'}
  else html+='<small>'+(G.ap?(p.x===x?(p.id===viewer?'내 말이 있는 칸입니다. 보유 토큰과 시간오염, 방어 상태를 확인하세요.':(p.name==='나'?'내':nm(p)+'의')+' 말이 있는 칸입니다.'):'현재 위치와 맞닿은 타일로만 이동할 수 있습니다.'):'남은 AP가 없습니다.')+'</small>';
  ;(canAct()?popup:readPopup)(ename(focus)+' · '+loc(focus,x),html)
 }
 function basic(type){
  if(!canAct()||pending())return;
- let a=moves().filter(z=>z.type===type);
+ let a=uMoves().filter(z=>z.type===type);
  if(['money','draw','clean'].includes(type))commit(a[0]);
  else if(type==='bid'){options=a;selectAction(0)}
  else popup(type==='move'?'인접 타일 선택':'워프 목적지',`<p>${type==='move'?'이동 비용 1 AP':'1 AP · 오염 +1 · 인접한 시대로 갈 때는 타임워프 한 장이면 됩니다. 더 먼 시대로 가려면 자유 좌표도 필요합니다.'}</p>`+optionList(a))
@@ -592,7 +599,7 @@ function reason(c){
  return '현재 시대에 유효한 대상이 없거나 사용 조건을 충족하지 못했습니다.'
 }
 function handView(c){
- let a=canAct()&&now()===P(viewer)&&!pending()?plays(c):[];
+ let a=canAct()&&now()===P(viewer)&&!pending()?uPlays(c):[];
  if(!canAct()||pending()||now()!==P(viewer)){
   if(!P(viewer)?.hand.includes(c))return;
   readPopup('손패 확인',card(c,true)+'<div class="notice" id="readCardState"></div>');
@@ -733,7 +740,7 @@ function selectAction(i){
 function adjust(n){let q=$('amount');q.value=Math.min(+q.max,Math.max(+q.min,+q.value+n));if(q.dataset?.index!=null)previewAmount(+q.dataset.index)}
 function confirmN(i){let a=options[i],n=Number($('amount').value);if(!Number.isInteger(n)||n<a.min||n>a.max)return toast('범위 안의 정수를 입력해 주세요.');commit({...a,n})}
 function decision(){
- let t=pending(),a=choices(),body='';
+ let t=pending(),a=choices().filter(Scn.ok),body='';
  if(t.kind==='change'){
  body='<p class="changeIntro">'+ename(t.from)+' 최초 지배 · 카드 2장 중 1장 선택</p>'+optionList(a)
  }else if(t.kind==='seed'){
@@ -747,13 +754,13 @@ function decision(){
 }
 function results(){
  let a=rank(),best=a[0],wins=a.filter(s=>s.total===best.total&&s.d===best.d&&s.r===best.r);
- root.innerHTML=`<section class="endgame"><div class="dialog wide"><div class="center">${crest}<p>8라운드 종료 · 최종 결산</p><h2>${wins.map(s=>nm(s.p)).join(' · ')} ${wins.length>1?'공동 ':''}승리</h2><p class="gold">${best.total}점</p></div>
+ root.innerHTML=`<section class="endgame"><div class="dialog wide"><div class="center">${crest}<p>${lastRound()}라운드 종료 · 최종 결산</p><h2>${wins.map(s=>nm(s.p)).join(' · ')} ${wins.length>1?'공동 ':''}승리</h2><p class="gold">${best.total}점</p></div>
  ${a.map(s=>`<div class="score"><div class="split"><div class="row">${pid(s.p)}<b>${nm(s.p)}</b></div><h2>${s.total}점</h2></div><p>지역 ${s.r}점 · 시대 ${s.d*DOMAIN}점 · ${s.p.goal!=null?'개인 미션 '+8*s.goal+'점 · ':''}공통 미션 ${5*s.achieved.length}점 · 개변·최다 ${scoreBonuses(s.badges)}점 · 계열 업적 ${s.expert.length*4}점</p><div class="finalHonors">${visibleMissions(s.p).map(c=>{
   const won=c===s.p.goal?s.goal:s.achieved.includes(c);
   return `<span class="${won?'earned':''}">${won?'✓ ':''}${D[c].type} · ${D[c].name} ${won?(c===s.p.goal?'+8점':'+5점'):'미달성'}</span>`
  }).join('')}${s.expert.map(k=>`<span class="goldMedal">${badgeArt(fieldMedals[specialties.indexOf(k)])} ${fields[k]} 계열 +4점</span>`).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((v,i)=>s.badges[i]?'<span class="goldMedal">'+badgeArt(i<2?1:7)+' '+v+' +'+bonusValues[i]+'점</span>':'').join('')}</div></div>`).join('')}
  ${commonCards().map(c=>`<p>공통 미션 · ${D[c].name} / ${D[c].desc}</p>`).join('')}
- ${goldRecap()}${Honors.recap()}<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
+ ${goldRecap()}${Honors.recap()}${G.scn?Scn.endButtons():`<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div>`}</div></section>`
 }
 
 
@@ -826,7 +833,7 @@ function reflectMusic(){
  el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',label);el.title='The Void Between Stars · '+label
 }
 function syncMusic(){
- const play=bgmEnabled&&(screen==='home'||screen==='shop')&&!narration&&!document.hidden&&!net;
+ const play=bgmEnabled&&['home','shop','pages','scene'].includes(screen)&&!narration&&!document.hidden&&!net;
  if(!play){theme.pause();reflectMusic();return}
  if(theme.paused)theme.play().then(reflectMusic).catch(reflectMusic)
 }
@@ -889,7 +896,7 @@ const cardTip={card:null,
   const c=Number(el.dataset.card),d=D[c],v=P(viewer);if(!d||!v?.hand.includes(c)||modal||FX.busy)return this.hide();
   document.querySelectorAll('.handcard.peek').forEach(e=>e!==el&&e.classList.remove('peek'));el.classList.add('peek');
   let t=$('cardTip');if(!t){t=document.createElement('div');t.id='cardTip';t.setAttribute('role','tooltip');document.body.append(t)}
-  const mine=canAct()&&now()===v&&!pending(),n=mine?plays(c).length:0,fresh=this.card!==c||!t.classList.contains('on')||this.pin!==pin;
+  const mine=canAct()&&now()===v&&!pending(),n=mine?uPlays(c).length:0,fresh=this.card!==c||!t.classList.contains('on')||this.pin!==pin;
   if(fresh){if(this.card!==c)SFX.play('peek');t.innerHTML=`<img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em>${pin?`<div class="tipBtns">${n?btn('사용하기','cardTip.use()','primary'):''}${btn('닫기','cardTip.hide()')}</div>`:''}</div>`}
   this.card=c;this.pin=pin;t.classList.add('on');t.classList.toggle('pin',pin);
   const r=el.getBoundingClientRect(),h=$('hand').getBoundingClientRect(),w=t.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));
@@ -947,4 +954,4 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard,.he
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible')&&!touch.kind)cardTip.show(el)});
 addEventListener('scroll',()=>{if(!cardTip.pin||touch.kind)cardTip.hide()},{passive:true});
 home();
-Account.start();
+Intro.done.then(()=>Account.start());

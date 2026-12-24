@@ -100,6 +100,8 @@ const SFX=(()=>{
   family:(t,k)=>{run(t+.5*k,[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6],.09,(x,f)=>bell(x,f,.1,1.5));pad(t+.5*k,[N.C4,N.E4,N.G4],1.5*k,.03)},
   goal:(t,k)=>{paper(t+.1*k,.2);stone(t+.98*k,.32);paper(t+1.1*k,.24);run(t+1.3*k,[N.C5,N.E5,N.G5,N.C6],.11,(x,f)=>bell(x,f,.11,1.8));for(const f of[N.C4,N.G4,N.E5])brass(t+1.75*k,f,1,.075)},
   honor:(t,k)=>{whoosh(t+.2*k,.36*k,.14,420,2200);metal(t+.56*k,.24,430);thud(t+.56*k,.3,110);run(t+.66*k,[N.C4,N.G4,N.C5,N.E5,N.G5],.12,(x,f)=>brass(x,f,.18,.11));for(const f of[N.C4,N.E4,N.G4,N.C5])brass(t+1.34*k,f,1.3,.07);for(let i=0;i<18;i++)bell(t+(1.3+R()*1.4)*k,1500+R()*3400,.03,.8)},
+  // 상자 뚜껑이 미끄러져 열리고 빛이 새어 나온다
+  box:(t,k)=>{noi(t+.72,.62,.2,'bandpass',900,{to:2100,q:.7,a:.12});noi(t+.75,.5,.1,'highpass',3200,{a:.1});thud(t+1.36,.24,150);whoosh(t+1.3,1.2,.2,260,1800);run(t+1.55,[N.C5,N.E5,N.G5,N.C6,N.E6,N.G6],.24,(x,f)=>bell(x,f,.07,1.8));pad(t+1.5,[N.C4,N.E4,N.G4,N.C5],2.2,.035);whoosh(t+2.9,.9,.26,300,3600);bell(t+3.55,N.C4,.2,2.6)},
   finale:(t,k)=>{bell(t,N.C3*.75,.3,3.4,[[1,1],[1.49,.7],[2.01,.6],[2.7,.45],[3.9,.3],[5.2,.2]]);boom(t,.35);bell(t+1.1*k,N.C3*.75,.24,3,[[1,1],[1.49,.7],[2.01,.6],[2.7,.45],[3.9,.3]]);for(let i=0;i<6;i++)tick(t+(.5+i*.25)*k,.1,i%2)}
  };
  const ready=()=>{if(!volume||document.hidden)return false;try{if(!ac)init();if(ac.state==='suspended'){ac.resume()}return ac.state!=='closed'}catch{return false}};
@@ -115,6 +117,8 @@ const SFX=(()=>{
   // 장면을 건너뛰면 남은 소리도 바로 줄인다
   cut(){if(!ac)return;const b=bus;b.gain.cancelScheduledValues(ac.currentTime);b.gain.setTargetAtTime(0,ac.currentTime,.035);setTimeout(()=>b.disconnect(),400);newBus()},
   tap(){setTimeout(()=>{if(performance.now()-lastAny>60)play('tap')},25)},
+  // 브라우저가 소리를 허용할 때만 낸다. 막혀 있으면 나중에 뒤늦게 나지 않도록 넘어간다
+  box(at=0){try{if(!volume)return;if(!ac)init();ac.resume();setTimeout(()=>{if(ac.state==='running'&&Intro.on)play('box',{delay:Math.max(-.01,-at)})},50)}catch{}},
   unlock(){if(volume)try{if(!ac)init();if(ac.state==='suspended')ac.resume()}catch{}},
   names:()=>Object.keys(S),_test:(c,n,e)=>{const keep=[ac,out,rev,bus,noiseBuf];init(c);{const g=ac.createGain();g.gain.value=LOUD[n]||1;g.connect(bus);bus=g}S[n](.02,1,e);[ac,out,rev,bus,noiseBuf]=keep}
  }

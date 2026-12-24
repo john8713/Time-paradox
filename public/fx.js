@@ -267,7 +267,7 @@ const FX = (() => {
     },
     async push({ i, v }) { const t = put('fx-mid', pawn(v)); rise(t, 260); side(i, 'l'); await wait(420); go(t, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-20%,-58%) rotate(24deg)', offset: .5 }, { transform: 'translate(10%,-50%)' }], 520); shake(12, 300); spark(30, W / 2, H * .5, BRASS); title('역행 충격', `${who(v)} · 옆 칸으로 밀려남`, '#ff7a5c'); await wait(1200) },
     async ward({ i, c }) { await SC.guard({ i, c }) },
-    async finale() { const f = put('fx-full', `<div class="scene">${pic('void')}</div>`); go(q('.scene img', f), [{ transform: 'scale(1.6) rotate(0)' }, { transform: 'scale(1.2) rotate(24deg)' }], 3200, { easing: 'linear' }); const c = put('fx-ic xl', pic('p_clock')); rise(c, 500); await wait(500); title('8라운드 종료', '모든 기록을 펼쳐 최종 점수를 계산합니다', '#ffd890'); await wait(1500) }
+    async finale() { const f = put('fx-full', `<div class="scene">${pic('void')}</div>`); go(q('.scene img', f), [{ transform: 'scale(1.6) rotate(0)' }, { transform: 'scale(1.2) rotate(24deg)' }], 3200, { easing: 'linear' }); const c = put('fx-ic xl', pic('p_clock')); rise(c, 500); await wait(500); title(lastRound() + '라운드 종료', '모든 기록을 펼쳐 최종 점수를 계산합니다', '#ffd890'); await wait(1500) }
   })
 
   /* ── 게임 상태의 변화를 읽어 장면으로 바꾼다. 공개된 기록과 판 위의 상태만 쓰므로

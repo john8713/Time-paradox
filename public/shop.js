@@ -1,6 +1,16 @@
 "use strict";
 // 캐릭터, 의상, 골드. 의상은 겉모습만 바꾸며 게임 규칙에는 영향을 주지 않는다.
 const CHARS=['비행사','탐정','학자','잠수부','발명가','탐험가','안드로이드'];
+// 비행사만 처음부터 쓸 수 있다. hide는 풀기 전까지 조건을 감춘다. AI 대전의 기록만 센다.
+const UNLOCK={
+ 5:{t:'보통 이상 AI 대전 10판 끝내기',n:10,k:'played'},
+ 4:{t:'보통 이상 AI 대전에서 미래 개변 모두 30번',n:30,k:'revised'},
+ 1:{t:'어려움 AI만 있는 대전에서 5번 승리',n:5,k:'hardwin'},
+ 2:{t:'훈장 10개 모으기',n:10,k:'medals'},
+ 3:{t:'시간미아가 된 판에서 보통 이상 AI를 이기기',n:1,k:'lostwin',hide:1},
+ 6:{t:'어려움 AI 3명과 겨뤄 22세기를 지배한 채 승리',n:1,k:'droid4',hide:1}
+};
+const STATS=['played','hardwin','revised','lostwin','droid4'];
 const SLOTS=[['hat','모자'],['top','옷'],['pants','바지'],['shoes','신발'],['acc','액세서리']];
 const GOODS={
  hat:[['뉴스보이 캡',20],['밀짚모자',28],['선장의 삼각모',35],['톱니 실크해트',42],['시간왕의 왕관',50]],
@@ -20,11 +30,13 @@ const Wallet=(()=>{
  const w={};
  // 저장된 값에서 올바른 것만 골라낸다. 서버에서 받은 기록도 이 과정을 거친다.
  function clean(o){
-  const w={gold:0,owned:[],char:0,wear:{},medals:[],won:{}};if(!o||typeof o!=='object')return w;
+  const w={gold:0,owned:[],char:0,wear:{},medals:[],stats:Object.fromEntries(STATS.map(k=>[k,0])),scn:0,won:{}};if(!o||typeof o!=='object')return w;
   if(int(o.gold,0,1e7))w.gold=o.gold;if(int(o.char,0,CHARS.length-1))w.char=o.char;
   if(Array.isArray(o.owned))w.owned=[...new Set(o.owned.filter(k=>/^(hat|top|pants|shoes|acc)[0-4]$/.test(k)))];
   if(Array.isArray(o.medals))w.medals=[...new Set(o.medals.filter(i=>int(i,1,20)))];
   for(const c in CHARS)if(Array.isArray(o.wear?.[c]))w.wear[c]=SLOTS.map(([s],i)=>int(o.wear[c][i],0,4)&&w.owned.includes(s+o.wear[c][i])?o.wear[c][i]:-1);
+  if(int(o.scn,0,99))w.scn=o.scn;
+  for(const k of STATS)if(int(o.stats?.[k],0,1e6))w.stats[k]=o.stats[k];
   for(const i in o.won||{})if(int(+i,1,20)&&o.won[i]&&int(o.won[i].at,0,9e15))w.won[i]={at:o.won[i].at,n:int(o.won[i].n,2,4)?o.won[i].n:2};
   return w
  }
@@ -36,18 +48,30 @@ const Wallet=(()=>{
  // 훈장마다 한 번만 지급한다. 골드가 생기기 전에 얻은 훈장도 처음 열 때 받는다.
  function medals(won){let n=0;for(const id of Object.keys(won).map(Number))if(int(id,1,20)&&!w.medals.includes(id)){w.medals.push(id);n+=MEDALGOLD[id-1]}if(n){w.gold+=n;save()}return n}
  function place(){const s=rank(),me=s.find(z=>z.p.id===0);return 1+s.filter(z=>z.total>me.total||z.total===me.total&&(z.d>me.d||z.d===me.d&&z.r>me.r)).length}
+ // ── 캐릭터 해금 ──
+ const count=c=>UNLOCK[c].k==='medals'?w.medals.length:w.stats[UNLOCK[c].k],isOpen=c=>!UNLOCK[c]||count(c)>=UNLOCK[c].n,openNow=()=>Object.keys(CHARS).map(Number).filter(isOpen),cur=()=>isOpen(w.char)?w.char:0;
+ let known=openNow();
+ const goal=c=>{const u=UNLOCK[c];return isOpen(c)?'':u.hide?'?????':u.t+(u.n>1?` (${Math.min(count(c),u.n)}/${u.n})`:'')};
+ // 행동이 끝날 때마다 부른다. 시간미아가 된 적이 있는지 기억한다.
+ function watch(){if(G?.solo&&!net&&!G.done&&G.ps[0].lost)G.strayed=1}
+ // 새로 풀린 캐릭터를 알린다.
+ function reveal(){const l=openNow(),add=l.filter(c=>!known.includes(c));known=l;if(!add.length||!G?.solo||net||G.scn)return;G.newChars=[...G.newChars||[],...add];if(!G.done)toast(`새 캐릭터 ‘${add.map(c=>CHARS[c]).join('’, ‘')}’를 쓸 수 있습니다.`,'coins')}
  // 게임이 끝나는 순간 한 번만 부른다. 결과는 저장한 게임에 남겨 다시 주지 않는다.
  function settle(){
-  if(!G?.done||G.paid||net||!G.solo)return;
+  if(!G?.done||G.paid||net||!G.solo||G.scn)return;
   const ai=G.ps.filter(p=>p.ai).map(p=>p.level),lv=ai.includes('easy')?'easy':ai.includes('normal')?'normal':'hard',at=place(),gold=PRIZE[G.ps.length]?.[lv]?.[at-1]||0;
-  G.paid={at,gold,medal:0};w.gold+=gold;save()
+  G.paid={at,gold,medal:0};w.gold+=gold;
+const t=w.stats,me=G.ps[0],win=at===1;
+  if(lv!=='easy'){t.played++;t.revised+=me.changed|0;if(win&&(G.strayed||me.lost))t.lostwin++}
+  if(win&&lv==='hard'){t.hardwin++;if(G.ps.length===4&&E(7).king===0)t.droid4++}
+  save()
  }
  return{KEY,clean,
   dump:()=>JSON.parse(JSON.stringify(w)),
-  load(o,quiet){fill(o);if(!quiet)save()},
-  get gold(){return w.gold},get char(){return w.char},owns:k=>w.owned.includes(k),wearOf,medals,settle,
-  look:(c=w.char)=>[c,...wearOf(c)],
-  pick(c){if(int(c,0,CHARS.length-1)){w.char=c;save()}},
+  load(o,quiet){fill(o);known=openNow();if(!quiet)save()},
+  get gold(){return w.gold},get char(){return cur()},get scn(){return w.scn},passStage(n){if(n>w.scn){w.scn=n;save()}},isOpen,goal,watch,reveal,owns:k=>w.owned.includes(k),wearOf,medals,settle,
+  look:(c=cur())=>[c,...wearOf(c)],
+  pick(c){if(int(c,0,CHARS.length-1)&&isOpen(c)){w.char=c;save()}},
   put(c,wear){w.wear[c]=wear.map((v,i)=>int(v,0,4)&&w.owned.includes(SLOTS[i][0]+v)?v:-1);save()},
   buy(keys){const l=[...new Set(keys)].filter(k=>!w.owned.includes(k)),sum=l.reduce((n,k)=>n+priceOf(k),0);if(!l.length||sum>w.gold)return false;w.gold-=sum;w.owned.push(...l);save();return true}
  }
@@ -56,7 +80,7 @@ const priceOf=k=>{const m=/^([a-z]+)(\d)$/.exec(k);return GOODS[m[1]][m[2]][1]};
 // ── 겹쳐 입히기 ──
 const Doll=(()=>{
  const imgs={},made=new Map();
- const layersOf=([c,...v],seat)=>{const [hat,top,pants,shoes,acc]=v,n=[];if(acc>2)n.push('acc'+acc);n.push('base'+seat);n.push(shoes<0?'shoes_d'+c:'shoes'+shoes,pants<0?'pants_d'+c:'pants'+pants,top<0?'top_d'+c:'top'+top);n.push(acc>=0&&acc<3?'acc'+acc:'prop_d'+c,'head'+c,hat<0?'hat_d'+c:'hat'+hat);return n.map(k=>'w_'+k)};
+ const layersOf=([c,...v],seat)=>{if(c>7)return[...(seat>=0?['w_base'+seat]:[]),'npc'+c];const [hat,top,pants,shoes,acc]=v,n=[];if(acc>2)n.push('acc'+acc);seat>=0&&n.push('base'+seat);n.push(shoes<0?'shoes_d'+c:'shoes'+shoes,pants<0?'pants_d'+c:'pants'+pants,top<0?'top_d'+c:'top'+top);n.push(acc>=0&&acc<3?'acc'+acc:'prop_d'+c,'head'+c,hat<0?'hat_d'+c:'hat'+hat);return n.map(k=>'w_'+k)};
  const ready=async n=>{while(!pictures[n])await new Promise(r=>setTimeout(r,80));const i=imgs[n]??=Object.assign(new Image(),{src:pictures[n]});await i.decode();return i};
  function draw(look,seat=0,h=560){
   const id=JSON.stringify([look,seat,h]);
@@ -69,7 +93,7 @@ const Doll=(()=>{
  // 이번 판의 말 그림을 자리마다 바꿔 끼운다.
  let now_='';
  async function cast(){
-  const looks=G.ps.map((p,i)=>cleanLook(p.look)||[i%7,-1,-1,-1,-1,-1]),id=JSON.stringify(looks);if(id===now_)return;now_=id;
+  const looks=G.ps.map((p,i)=>G.scn&&p.look?.[0]>=7?p.look:cleanLook(p.look)||[i%7,-1,-1,-1,-1,-1]),id=JSON.stringify(looks);if(id===now_)return;now_=id;
   const urls=await Promise.all(looks.map((l,i)=>draw(l,i))).catch(()=>null);if(!urls||now_!==id)return;
   urls.forEach((u,i)=>{const old=pictures['pawn'+i];if(old===u)return;pictures['pawn'+i]=u;document.querySelectorAll('img').forEach(e=>{const s=e.getAttribute('src');if(s===old||s===BLANK+'#pawn'+i)e.src=u})});FX.forget?.(urls.map((_,i)=>'pawn'+i))
  }
@@ -77,11 +101,12 @@ const Doll=(()=>{
 })();
 // ── 캐릭터 고르기 ──
 function charPicker(){
- return `<div class="charPick" role="radiogroup" aria-label="내 캐릭터">${CHARS.map((n,i)=>`<button type="button" role="radio" aria-checked="${i===Wallet.char}" class="${i===Wallet.char?'on':''}" data-char="${i}" onclick="pickChar(${i})">${Doll.html(Wallet.look(i),0,300,'',n)}<b>${n}</b></button>`).join('')}</div>`
+ return `<div class="charPick" role="radiogroup" aria-label="내 캐릭터">${CHARS.map((n,i)=>{const ok=Wallet.isOpen(i),on=i===Wallet.char;return `<button type="button" role="radio" aria-checked="${on}" class="${on?'on':''} ${ok?'':'shut'}" ${ok?'':'aria-disabled="true"'} data-char="${i}" onclick="pickChar(${i})">${Doll.html(ok?Wallet.look(i):[i,-1,-1,-1,-1,-1],0,400,'',n)}<b>${n}</b>${ok?'':`<small>${Wallet.goal(i)}</small>`}</button>`}).join('')}</div>`
 }
 function pickChar(i){
+ if(!Wallet.isOpen(i)){toast(`${CHARS[i]} 해금 조건 · ${Wallet.goal(i)}`);return false}
  Wallet.pick(i);SFX.play('select');
- document.querySelectorAll('.charPick button').forEach(b=>{const on=+b.dataset.char===i;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})
+ document.querySelectorAll('.charPick button').forEach(b=>{const on=+b.dataset.char===i;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});return true
 }
 const goldTag=n=>`<span class="gold_"><img src="${art('p_coin')}" alt="골드">${n}</span>`;
 // ── 내 상점 ──
@@ -115,7 +140,7 @@ const Shop=(()=>{
   slot(i){slot=i;paint()},
   wear(v){const on=trying[slot]!==v;trying[slot]=on?v:-1;SFX.play(on?'select':'close');keep();paint()},
   reset(){trying=Wallet.wearOf(c);SFX.play('close');paint()},
-  char(i){c=i;pickChar(i);trying=Wallet.wearOf(c);paint()},
+  char(i){if(!pickChar(i))return;c=i;trying=Wallet.wearOf(c);paint()},
   buy(){const l=cart();if(!Wallet.buy(l))return;SFX.play('coins');keep();paint()}
  }
 })();
@@ -123,5 +148,5 @@ const Shop=(()=>{
 function goldRecap(){
  if(!G.paid)return '';
  const {at,gold,medal}=G.paid,l=[];l.push([`${at}등`,gold]);if(medal)l.push(['훈장',medal]);
- return `<div class="goldRecap"><h3>받은 골드</h3>${l.map(([n,v])=>`<span>${n} ${goldTag(v?'+'+v:'0')}</span>`).join('')}<span>보유 ${goldTag(Wallet.gold)}</span></div>`
+ return `<div class="goldRecap"><h3>받은 골드</h3>${l.map(([n,v])=>`<span>${n} ${goldTag(v?'+'+v:'0')}</span>`).join('')}<span>보유 ${goldTag(Wallet.gold)}</span></div>${G.newChars?.length?`<div class="goldRecap newChars"><h3>새 캐릭터</h3>${G.newChars.map(c=>`<figure>${Doll.html([c,-1,-1,-1,-1,-1],0,400,'',CHARS[c])}<figcaption>${CHARS[c]}<small>${UNLOCK[c].t}</small></figcaption></figure>`).join('')}</div>`:''}`
 }
