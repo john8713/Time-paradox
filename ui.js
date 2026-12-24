@@ -295,13 +295,12 @@ function home(){
  ${row('01','setup()','AI 대전','혼자서 AI 1~3명과 대결','primary')}
  ${row('02','multiMenu()','온라인 멀티플레이','서버 만들기 · 참가하기')}
  ${row('03','movie()','룰 설명 영상','한국어 해설 · 3분 44초')}
- </div><div class="links">${link('clock','게임 스토리','story()')}${link('book','게임 가이드','guide()')}${link('cards','카드 도감','library()')}</div>
+ </div><div class="links">${link('clock','게임 스토리','story()')}${link('book','게임 가이드','guide()')}${link('cards','카드 도감','library()')}${link('star','훈장 보관함 '+Honors.count+'/'+honorList.length,'Honors.cabinet()')}</div>
  <div class="coverFoot"><span>2~4인</span><span>8라운드</span><span>차례당 3 AP</span></div></div></section>`;scrollTo(0,0)
 }
 let seats=[];
 function levelText(p){return p.level==='easy'?'쉬움':p.level==='hard'?'어려움':'보통'}
 function levelBadge(p){return `<span class="botBadge">${icon('bot',16)}${levelText(p)}</span>`}
-function levelHint(){return '<div class="levelHint"><b>AI 난이도</b> · 쉬움은 한 번에 한 행동을 고릅니다. 보통은 최대 두 행동을, 어려움은 이번 차례에 남은 행동 전체를 내다봅니다.</div>'}
 function levelControl(p,i,online=false){
  return `<select class="levelPick" aria-label="${esc(p.name)} 난이도" onchange="setDifficulty(${i},this.value,${online})"><option value="easy" ${p.level==='easy'?'selected':''}>쉬움</option><option value="normal" ${p.level!=='hard'&&p.level!=='easy'?'selected':''}>보통</option><option value="hard" ${p.level==='hard'?'selected':''}>어려움</option></select>`
 }
@@ -323,7 +322,6 @@ function setup(n=2,reset=true){
  popup('AI 대전',`<p>상대할 AI 수와 각 AI의 난이도를 선택하세요.</p>
  <div class="tabs">${[2,3,4].map(i=>tab('AI '+(i-1)+'명','setup('+i+',false)',n===i)).join('')}</div>
  <div class="names">${seats.map((p,i)=>`<div class="row aiSeat">${pid({id:i})}${p.ai?`<b>${esc(p.name)}</b>${levelControl(p,i)}`:`<input data-seat="0" aria-label="내 이름" type="text" value="${esc(p.name)}" maxlength="10" placeholder="나">`}</div>`).join('')}</div>
- ${levelHint()}
  <div class="notice">기본 시대 ${n*2}개 · 8라운드 · 차례당 3 AP<br>첫 라운드의 선공은 무작위로 정합니다. 매 라운드 시작 시 참가자 전원의 순서가 표시됩니다. 화면 상단의 라운드를 누르면 다시 볼 수 있습니다.${saved&&!saved.done?'<br>새 게임을 시작하면 이전에 저장한 게임을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full')}`)
 }
 function begin(){
@@ -331,7 +329,7 @@ function begin(){
  if(seats.length<2||seats.length>4||seats[0].ai)return;
  const names=seats.map((p,i)=>p.name.trim()||'나');
  if(new Set(names).size!==names.length)return toast('서로 다른 이름을 입력해 주세요.');
- fresh(names,true,seats.map(p=>p.ai),seats.map(p=>p.level));beginBriefing();launch()
+ fresh(names,true,seats.map(p=>p.ai),seats.map(p=>p.level));G.run=Honors.start();beginBriefing();launch()
 }
 function resume(){
  G=stored();if(!G)return home();
@@ -414,7 +412,7 @@ function guide(){
  ],
  [
   "AI 난이도와 카드 효과",
-  "게임을 시작하기 전에 AI마다 쉬움, 보통, 어려움 중 하나를 선택하세요. 온라인에서는 방장만 난이도를 바꿀 수 있습니다. 쉬움은 한 번에 한 행동을 고릅니다. 보통은 최대 두 행동을, 어려움은 이번 차례에 남은 행동 전체를 내다봅니다. 상단의 배속 버튼은 AI의 행동을 보여 주는 속도만 바꿉니다. 방해, 방어, 미래 개변 카드를 쓰면 카드의 효과가 표시됩니다. ‘진행 기록’에서 ‘최근 카드 효과’를 열면 설명을 다시 읽을 수 있습니다."
+  "게임을 시작하기 전에 AI마다 쉬움, 보통, 어려움 중 하나를 선택하세요. 온라인에서는 방장만 난이도를 바꿀 수 있습니다. 상단의 배속 버튼은 AI의 행동을 보여 주는 속도만 바꿉니다. 방해, 방어, 미래 개변 카드를 쓰면 카드의 효과가 표시됩니다. ‘진행 기록’에서 ‘최근 카드 효과’를 열면 설명을 다시 읽을 수 있습니다."
  ],
  [
   "디지털 버전의 적용 기준",
@@ -438,7 +436,7 @@ function commit(a){
  if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
- act(a);save();
+ const medals=Honors.before(a);act(a);medals?.();save();
  viewer=0;
  if(!E(focus)?.tiles.length||(!mapPinned||!actor().ai)&&(old!==G.serial||from!==now().e||pending()||actor().id!==was)){
   focus=actor().lost?7:actor().e;mapPinned=false
@@ -471,7 +469,7 @@ else screenAxis?.addListener?.(fitAfterRotation);
 function render(){
  clearTimeout(timer);
  if(G.briefing?.length){renderBriefing();updateReading();return}
- announceRound();showEffects();FX.watch();
+ announceRound();showEffects();FX.watch();Honors.show();
  if(G.done){$('awardStage').innerHTML='';FX.after(()=>{if(G?.done&&screen==='play')results()});return}
 
  trackMilestones();updateReading();
@@ -520,7 +518,7 @@ function render(){
  positionEras(oldEra===String(focus)?oldOffset:null);
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
-function menuView(){if(net)return onlineInfo();popup('게임 메뉴',`<div class="split"><small>${storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn(G.briefing?.length?'미션 확인으로 돌아가기':'계속 플레이','closeModal()','primary full')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();menuView()','full')}${btn('룰 설명 영상','movie()','full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('시작 화면으로','home()','full')}`)}
+function menuView(){if(net)return onlineInfo();popup('게임 메뉴',`<div class="split"><small>${storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn(G.briefing?.length?'미션 확인으로 돌아가기':'계속 플레이','closeModal()','primary full')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();menuView()','full')}${btn('룰 설명 영상','movie()','full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('훈장 보관함','Honors.cabinet()','full')}${btn('시작 화면으로','home()','full')}`)}
 function historyView(){
  const recent=(G.events||[]).slice().reverse();
  const cards=recent.length?`<details class="recentFx"><summary>최근 카드 효과 · ${recent.length}장</summary>${recent.map(ev=>{
@@ -750,7 +748,7 @@ function results(){
   return `<span class="${won?'earned':''}">${won?'✓ ':''}${D[c].type} · ${D[c].name} ${won?(c===s.p.goal?'+8점':'+5점'):'미달성'}</span>`
  }).join('')}${s.expert.map(k=>`<span class="goldMedal">${badgeArt(fieldMedals[specialties.indexOf(k)])} ${fields[k]} 계열 +4점</span>`).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((v,i)=>s.badges[i]?'<span class="goldMedal">'+badgeArt(i<2?1:7)+' '+v+' +'+bonusValues[i]+'점</span>':'').join('')}</div></div>`).join('')}
  ${commonCards().map(c=>`<p>공통 미션 · ${D[c].name} / ${D[c].desc}</p>`).join('')}
- <div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
+ ${Honors.recap()}<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
 }
 
 

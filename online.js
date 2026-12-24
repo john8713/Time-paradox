@@ -72,7 +72,6 @@ function lobby(){
  <div class="notice">${n.host?'다른 기기에서 ‘서버 참가’를 누른 뒤 이 방의 '+(n.pin?'서버명과 암호를':'서버명을')+' 입력하세요.':'방장이 게임을 시작하면 게임 화면이 자동으로 열립니다.'}</div>
  <div class="split lineupCount" aria-live="polite"><b>참가자</b><small>사람 ${d.players.length-count}명 · AI ${count}명${d.players.length>1?' · 시대 '+(d.players.length*2)+'개':''}</small></div>
  ${d.players.map((p,i)=>`<div class="seat row">${pid({id:i})}<b>${esc(p.name)}${i===d.seat?' (나)':''}</b>${p.ai?(n.host?levelControl(p,i,true):levelBadge(p)):`<small>${!p.online?'연결 끊김':i===0?'방장':'접속 중'}</small>`}${n.host&&i?circle('close',p.ai?'P'+(i+1)+' AI 제거':'P'+(i+1)+' 참가자 내보내기','roomCommand({kind: &quot;remove&quot;,seat:'+i+'})'):''}</div>`).join('')}
- ${n.host&&count?levelHint():''}
  ${n.host?`<div class="roomActions">${btn(icon('bot')+' AI 추가',"roomCommand({kind:'addAI'})",'addBot',d.players.length>=4)}${btn(ready?'게임 시작':d.players.length===1?'참가 대기 중':'재접속 대기 중',"roomCommand({kind:'start'})",'primary',!ready)}</div><small class="capacity">${d.players.length>=4?'정원이 찼습니다. 참가자를 내보내려면 ×를 누르세요.':'빈자리에 AI를 추가하거나 친구를 기다리세요.'}</small>`:'<p>방장이 게임을 시작할 때까지 기다려 주세요.</p>'}
  ${btn(n.host?'서버 종료':'방 나가기','askLeave()','full')}</div></section>`
 }

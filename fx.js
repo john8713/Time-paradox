@@ -242,10 +242,11 @@ const FX = (() => {
     async return({ i, e }) { const f = put('fx-full', scene(E(e))); go(f, [{ clipPath: 'circle(0% at 50% 30%)' }, { clipPath: 'circle(120% at 50% 30%)' }], 460); await wait(240); const l = SC.enter(f, E(e), i); await wait(520); l.style.visibility = ''; go(l, [{ transform: 'translate(-50%,-110vh) rotate(-260deg)' }, { transform: 'translate(-50%,0)', offset: .7 }, { transform: 'translate(-50%,0) scale(1.14,.84)', offset: .8 }, { transform: 'translate(-50%,0)' }], 820, { easing: 'ease-in' }); await wait(590); shake(8, 220); title('귀환', `${who(i)} · ${eraName(E(e))}`, '#ffc46a'); await wait(1100) },
 
     // 업적·미션
-    async medal(who_, big, small) {
-      const m = put('fx-medal', pic('p_medal')); stage.insertBefore(put('fx-rays', '', '--c:#c8923a'), m); go(m, [{ transform: 'translate(-50%,-130vh) rotate(-16deg)' }, { transform: 'translate(-50%,-50%) rotate(9deg)', offset: .45 }, { transform: 'translate(-50%,-50%) rotate(-6deg)', offset: .68 }, { transform: 'translate(-50%,-50%) rotate(3deg)', offset: .86 }, { transform: 'translate(-50%,-50%)' }], 1200, { easing: 'ease-in-out' }); go(q('.fx-rays'), [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(40deg)' }], 2800, { delay: 450 })
+    async medal(who_, big, small, face) {
+      const m = put('fx-medal' + (face ? ' honorFace' : ''), pic(face || 'p_medal')); stage.insertBefore(put('fx-rays', '', '--c:#c8923a'), m); go(m, [{ transform: 'translate(-50%,-130vh) rotate(-16deg)' }, { transform: 'translate(-50%,-50%) rotate(9deg)', offset: .45 }, { transform: 'translate(-50%,-50%) rotate(-6deg)', offset: .68 }, { transform: 'translate(-50%,-50%) rotate(3deg)', offset: .86 }, { transform: 'translate(-50%,-50%)' }], 1200, { easing: 'ease-in-out' }); go(q('.fx-rays'), [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(40deg)' }], 2800, { delay: 450 })
       await wait(560); shake(6, 200); spark(90, W / 2, H * .42, [...BRASS, ...who_.map(i => COL[i])], { v: 700, up: 200, life: 2.6, g: 520 }); const w = put('fx-who', who_.map(i => pawn(i)).join('')); go(w, [{ transform: 'translate(-50%,70vh)' }, { transform: 'translate(-50%,0)' }], 480); await wait(240); title(big, small, '#ffc46a'); await wait(1900)
     },
+    async honor({ id, name, desc }) { await SC.medal([], '훈장 · ' + name, desc, 'honor' + id) },
     async feat({ i, n }) { await SC.medal([i], n === 1 ? '최초의 시간 개변' : '두 번째 시간 개변', `${who(i)} · 업적 달성 +${bonusValues[n - 1]}점`) },
     async mission({ who: who_, name, desc }) { await SC.medal(who_, '공통 미션 달성 · ' + name, `${who_.map(who).join(', ')} · ${desc}`) },
     async family({ who: who_, list }) { await SC.medal([who_], '계열 업적', `${who(who_)} · ${list.join(', ')} · +${list.length * 4}점`) },
@@ -274,7 +275,7 @@ const FX = (() => {
   const LEVELS = ['전부', '중요한 장면만', '끄기']
   let level = 0; try { level = +(localStorage.getItem('tp-fx') || 0) || 0 } catch { }
   let queue = [], playing = false, later_ = null, jam = null, seenEv = 0, stopAll = () => { }
-  const BIG = new Set(['warp', 'rule', 'revise', 'feat', 'collapse', 'cataclysm', 'split', 'lost', 'return', 'goal', 'mission', 'family', 'finale', 'curse', 'seize'])
+  const BIG = new Set(['warp', 'rule', 'revise', 'feat', 'collapse', 'cataclysm', 'split', 'lost', 'return', 'goal', 'mission', 'family', 'honor', 'finale', 'curse', 'seize'])
   const snap = () => ({ es: structuredClone(G.es), ps: G.ps.map(({ hand, goal, ...p }) => structuredClone({ ...p, hand: hand.length })), path: G.path.slice(), queue: G.queue.map(t => ({ kind: t.kind, who: t.who })), log: G.log.slice(0, 60), turn: G.turn, done: !!G.done, legacy: G.legacy, round: G.round, step: G.step, lead: G.lead })
   const keyOf = {}; D.forEach(d => { keyOf[d.name] ??= d.key })
   const FROZEN = [9, 13, 14, 15, 16, 17, 18, 19], KIND = { 9: 'lock', 14: 'jail', 15: 'freeze', 13: 'rob', 16: 'plunder', 17: 'forget', 18: 'trans', 19: 'bomb' }
@@ -401,6 +402,7 @@ const FX = (() => {
     watch,
     after(f) { const g_ = () => { const c = api.cue; api.cue = null; if (c) SFX.play(c, { delay: .1 }); f() }; if (playing) later_ = g_; else g_() },
     reset() { stopAll(); queue = []; later_ = null; tip = null; jam = null },
+    push(l) { if (!tip) tip = snap(); add(l) },
     test(ev) { tip = snap(); prev = tip; add([ev]) }, stop() { stopAll() },
     get busy() { return playing }, get on() { return level < 2 }, get level() { return level }, LEVELS,
     next() { level = (level + 1) % 3; try { localStorage.setItem('tp-fx', level) } catch { } return level }, preload

@@ -99,6 +99,7 @@ const SFX=(()=>{
   mission:(t,k)=>{metal(t+.56*k,.16,470);run(t+.6*k,[N.F4,N.A4,N.C5,N.F5],.12,(x,f)=>brass(x,f,.16,.11));bell(t+1.08*k,N.F5,.13,2.4);bell(t+1.08*k,N.C6,.09,2.2)},
   family:(t,k)=>{run(t+.5*k,[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6],.09,(x,f)=>bell(x,f,.1,1.5));pad(t+.5*k,[N.C4,N.E4,N.G4],1.5*k,.03)},
   goal:(t,k)=>{paper(t+.1*k,.2);stone(t+.98*k,.32);paper(t+1.1*k,.24);run(t+1.3*k,[N.C5,N.E5,N.G5,N.C6],.11,(x,f)=>bell(x,f,.11,1.8));for(const f of[N.C4,N.G4,N.E5])brass(t+1.75*k,f,1,.075)},
+  honor:(t,k)=>{whoosh(t+.2*k,.36*k,.14,420,2200);metal(t+.56*k,.24,430);thud(t+.56*k,.3,110);run(t+.66*k,[N.C4,N.G4,N.C5,N.E5,N.G5],.12,(x,f)=>brass(x,f,.18,.11));for(const f of[N.C4,N.E4,N.G4,N.C5])brass(t+1.34*k,f,1.3,.07);for(let i=0;i<18;i++)bell(t+(1.3+R()*1.4)*k,1500+R()*3400,.03,.8)},
   finale:(t,k)=>{bell(t,N.C3*.75,.3,3.4,[[1,1],[1.49,.7],[2.01,.6],[2.7,.45],[3.9,.3],[5.2,.2]]);boom(t,.35);bell(t+1.1*k,N.C3*.75,.24,3,[[1,1],[1.49,.7],[2.01,.6],[2.7,.45],[3.9,.3]]);for(let i=0;i<6;i++)tick(t+(.5+i*.25)*k,.1,i%2)}
  };
  const ready=()=>{if(!volume||document.hidden)return false;try{if(!ac)init();if(ac.state==='suspended'){ac.resume()}return ac.state!=='closed'}catch{return false}};
