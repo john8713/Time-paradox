@@ -5,6 +5,19 @@ function roomText(value,limit) {
  const s=value.normalize('NFC').trim();
  return s.length<=limit&&!/[\u0000-\u001f\u007f<>]/u.test(s)?s:'';
 }
+// 겉모습: [캐릭터, 모자, 옷, 바지, 신발, 액세서리]. -1은 캐릭터의 기본 옷.
+function cleanLook(v){
+ return Array.isArray(v)&&v.length===6&&v.every((n,i)=>Number.isInteger(n)&&(i?n>=-1&&n<5:n>=0&&n<7))?v.slice():null
+}
+// 사람이 고른 캐릭터를 자리에 앉히고, AI에게는 남은 캐릭터를 무작위로 준다.
+function seatLooks(looks){
+ const used=new Set(looks.map(cleanLook).filter(Boolean).map(l=>l[0]));
+ G.ps.forEach((p,i)=>{
+  let l=p.ai?null:cleanLook(looks[i]);
+  if(!l){const free=seq(7).filter(c=>!used.has(c)),c=free[Math.floor(Math.random()*free.length)];used.add(c);l=[c,-1,-1,-1,-1,-1]}
+  p.look=l
+ })
+}
 function ruleKey(a){
  return JSON.stringify(['type','card','pass','e','to','x','xs','q','gate','coord'].map(k=>a[k]??null))
 }
@@ -42,7 +55,7 @@ class TimeRoom{
  constructor(title,pin){
   this.title=title;this.pin=pin;this.players=[];this.game=null;this.version=0;this.closed=false;this.aiTimer=null;this.botSerial=0
  }
- enter(name,id,pin){
+ enter(name,id,pin,look){
   name=roomText(name,12);
   if(this.closed)throw Error('종료된 방입니다.');
   if(!name||typeof id!=='string'||!(/^[a-f0-9]{40}$/).test(id))throw Error('닉네임을 확인해 주세요.');
@@ -52,7 +65,7 @@ class TimeRoom{
   if(this.game)throw Error('진행 중인 방입니다. 처음 사용한 기기로 다시 접속하세요.');
   if(this.players.length>=4)throw Error('정원이 가득 찼습니다.');
   if(this.players.some(p=>p.name===name))throw Error('이미 사용 중인 닉네임입니다.');
-  this.players.push({name,id,online:true,ai:false});this.version++;return this.players.length-1
+  this.players.push({name,id,online:true,ai:false,look:cleanLook(look)});this.version++;return this.players.length-1
  }
  presence(id,on){
   let o=this.players.find(p=>!p.ai&&p.id===id);
@@ -97,7 +110,7 @@ class TimeRoom{
   const before=G;
   try{
    if(msg.kind==='start'&&seat===0&&!this.game&&this.players.length>=2){
-    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai),this.players.map(p=>p.level),true);beginBriefing()
+    fresh(this.players.map(p=>p.name),false,this.players.map(p=>p.ai),this.players.map(p=>p.level),true);seatLooks(this.players.map(p=>p.look));beginBriefing()
    }else if(msg.kind==='play'&&this.game&&!this.game.done){
     if(this.game.briefing?.length)throw Error('모든 참가자가 미션을 확인한 뒤 시작합니다.');
     G=JSON.parse(JSON.stringify(this.game));

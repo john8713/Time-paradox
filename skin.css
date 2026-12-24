@@ -283,3 +283,53 @@ html,body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){#honorNote{animation:none}}
 @media(min-width:900px){.honors{grid-template-columns:repeat(4,1fr);gap:18px 20px}.honor{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:10px}.honor img{width:132px;height:132px}}
 #honorNote{width:max-content;max-width:94vw}
+/* 골드와 상점 */
+.gold_{display:inline-flex;align-items:center;gap:5px;color:#ffd890;font-weight:700;white-space:nowrap}.gold_ img{width:20px;height:20px;object-fit:contain}
+.shopDoor{display:inline-flex;align-items:center;gap:12px;height:38px;padding:0 14px 0 10px;background:#0b1526d9;border:1px solid #c8923a;color:#fff0cf;cursor:pointer;font:700 16px/1 var(--hall)}.shopDoor:hover{background:#1a2a46}.shopDoor .gold_{font:700 17px/1 var(--hall)}
+.pickHead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}.pickHead .link{color:#ffd890}
+.charPick{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 12px}
+.charPick button{display:grid;justify-items:center;gap:2px;min-width:0;padding:6px 0 5px;background:none;border:1px solid transparent;color:#b9b09c;cursor:pointer}
+.charPick img{width:100%;max-width:92px;height:auto;aspect-ratio:7/10;object-fit:contain;filter:brightness(.62) saturate(.8)}
+.charPick b{font:600 13px/1.2 var(--sans,inherit);white-space:nowrap}
+.charPick button:hover img{filter:brightness(.9)}.charPick .on{border-color:#e0a64a;background:#e0a64a1c;color:#fff0cf}.charPick .on img{filter:none}
+.goldRecap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 24px;margin:14px 0}.dialog .goldRecap h3{flex-basis:100%;text-align:center;margin:0;color:#ffd890;font:700 19px/1.3 var(--hall)}.goldRecap>span{display:inline-flex;gap:8px;align-items:center;color:#ddd4bf}.goldRecap .gold_{font-size:19px}
+.honor small .gold_{margin-right:6px;font-size:13px}.honor small .gold_ img{width:16px;height:16px;filter:none}.honor:not(.got) .gold_{color:#a99463}
+body.inShop #scene{filter:brightness(.42) saturate(.9)}
+.shop{height:100dvh;max-width:1500px;margin:auto;padding:max(14px,env(safe-area-inset-top)) 26px 18px;display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(0,1.12fr);gap:12px 26px}
+.shopBar{grid-column:1/-1;display:flex;align-items:center;gap:20px}.shopBar h1{flex:1;margin:0;text-align:center;font:700 28px/1.2 var(--hall);color:#fff0cf}.shopBar .btn{min-height:42px;padding:4px 16px}#shopGold{min-width:110px;display:flex;justify-content:flex-end}#shopGold .gold_{font:700 25px/1 var(--hall)}#shopGold img{width:32px;height:32px}
+.shopStage{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto}
+.shopDoll{min-height:0;display:grid;place-items:end center;background:radial-gradient(ellipse 46% 44% at 50% 56%,#e8a84838,transparent 72%)}.shopDoll img{height:100%;max-height:100%;max-width:100%;object-fit:contain;transform-origin:50% 92%;min-height:0}
+.shopName{display:flex;justify-content:center;align-items:center;gap:18px;padding:4px 0 6px}.shopName b{font:700 22px/1.2 var(--hall);color:#fff0cf}.shopName .link{color:#d9b06a}
+.shopStage .charPick{margin:0}.shopStage .charPick img{max-width:64px}
+.shopGoods{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:6px 10px}
+.shopGoods .tabs{display:flex}.shopGoods .tabs button{flex:1;font-size:17px;cursor:pointer}
+.wares{min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding:12px 2px}
+.ware{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 6px 10px;background:#0a1526a6;border:1px solid #6d563066;color:#ddd4bf;cursor:pointer;min-width:0}.ware:hover{border-color:#c8923a}
+.ware.on{border-color:#ffcf78;background:#e0a64a22;box-shadow:inset 0 0 0 1px #ffcf78}
+.wareArt{position:relative;display:block;width:min(100%,150px);aspect-ratio:1;overflow:hidden}.wareArt img{position:absolute;max-width:none;height:auto}
+.ware b{font:700 17px/1.25 var(--hall);color:#fff0cf;text-align:center;word-break:keep-all}.ware small{font-size:15px;min-height:22px;display:flex;align-items:center}.ware.own small{color:#7fd6b8}
+#shopCart{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:62px;border-top:1px solid #6d563088;padding:8px 2px 2px}#shopCart>div{min-width:0}#shopCart b{display:block;font:700 17px/1.3 var(--hall);color:#fff0cf}#shopCart small{color:#c9bfa8;font-size:14px}
+#shopCart .btn{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:4px 20px}#shopCart .btn .gold_{color:inherit}
+@media(max-width:760px) and (orientation:portrait){
+ .shop{padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));grid-template:auto minmax(0,1fr) minmax(0,1.02fr)/minmax(0,1fr);gap:6px}
+ .shopBar{gap:8px}.shopBar h1{font-size:20px}.shopBar .btn{min-height:38px;padding:2px 10px;font-size:14px}#shopGold{min-width:74px}#shopGold .gold_{font-size:20px}#shopGold img{width:24px;height:24px}
+ .shopName{padding:2px 0}.shopName b{font-size:18px}.shopStage .charPick img{max-width:44px}.charPick b{font-size:11px;letter-spacing:-.04em}
+ .shopGoods{padding:0 2px}.shopGoods .tabs button{padding:7px 0;font-size:15px}.wares{gap:6px;padding:8px 0}.ware{padding:4px 2px 6px;gap:2px}.wareArt{width:min(82%,96px)}.ware b{font-size:14px}.ware small{font-size:13px;min-height:19px}
+ #shopCart{min-height:54px;padding:5px 0 0}#shopCart b{font-size:14px}#shopCart small{font-size:12.5px}#shopCart .btn{min-height:44px;padding:2px 12px;font-size:15px}
+ .shopDoor{height:38px;padding:0 10px 0 8px;gap:8px;font-size:14px}.charPick{gap:1px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .shop{padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));gap:4px 14px}.shopBar h1{font-size:18px}.shopBar .btn{min-height:34px;padding:0 10px;font-size:14px}#shopGold .gold_{font-size:19px}#shopGold img{width:22px;height:22px}
+ .shopName{padding:0}.shopName b{font-size:16px}.shopStage .charPick img{max-width:34px}.charPick b{font-size:11px}.shopStage .charPick button{padding:2px 0}
+ .shopGoods{padding:0 2px}.shopGoods .tabs button{padding:4px 0;font-size:14px}.wares{grid-template-columns:repeat(5,1fr);gap:5px;padding:5px 0}.ware{padding:3px 2px 4px;gap:1px}.ware b{font-size:12.5px}.ware small{font-size:12.5px;min-height:18px}
+ #shopCart{min-height:44px;padding:3px 0 0}#shopCart b{font-size:13.5px}#shopCart small{font-size:12px}#shopCart .btn{min-height:38px;padding:0 12px;font-size:14px}.shopDoor{height:36px}
+}
+.shop{width:100%;box-sizing:border-box}
+.gold_ img,#shopGold img{transform:scale(1.75);filter:brightness(1.5) saturate(1.1);margin:0 3px}
+.charPick,.shopStage .charPick{grid-template-columns:repeat(7,minmax(0,1fr))}.charPick img{filter:brightness(.8) saturate(.9)}
+.dialog .charPick img{max-width:62px}.dialog .pickHead{margin:8px 0 2px}.dialog .charPick{margin:0 0 8px}
+body.inShop #scene{filter:none}body.inShop #portalBackdrop{display:none}body.inShop #scene{background:linear-gradient(#050b16a0,#050b16d0),var(--room) center/cover #081320}
+@media(max-height:800px) and (min-width:761px){.dialog .names .aiSeat{margin:5px 0}.dialog .notice{line-height:1.45}}
+.charPick>*{align-self:start}.charPick span,.charPick b{white-space:nowrap}.charPick>:last-child{letter-spacing:-.06em}
+.dialog .charPick img{height:auto;aspect-ratio:7/10;object-fit:contain}
+@media(max-width:760px) and (orientation:portrait){.shop{grid-template-rows:auto minmax(0,.8fr) minmax(0,1.2fr)}#shopCart{min-height:44px}#shopCart small{font-size:12.5px;line-height:1.35}}

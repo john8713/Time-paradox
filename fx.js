@@ -402,6 +402,7 @@ const FX = (() => {
     watch,
     after(f) { const g_ = () => { const c = api.cue; api.cue = null; if (c) SFX.play(c, { delay: .1 }); f() }; if (playing) later_ = g_; else g_() },
     reset() { stopAll(); queue = []; later_ = null; tip = null; jam = null },
+    forget(l) { for (const n of l) delete imgs[n] },
     push(l) { if (!tip) tip = snap(); add(l) },
     test(ev) { tip = snap(); prev = tip; add([ev]) }, stop() { stopAll() },
     get busy() { return playing }, get on() { return level < 2 }, get level() { return level }, LEVELS,

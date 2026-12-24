@@ -18,6 +18,7 @@ function onlineDialog(tab='create',message=''){
  <form onsubmit="event.preventDefault();connectRoom()">
  <label for="roomname">서버명</label><input type="text" required maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}">
  <label for="nickname">내 닉네임</label><input type="text" required maxlength="12" id="nickname" placeholder="다른 사람과 구분되는 이름" value="${esc(roomForm.name||'')}">
+ <label>내 캐릭터</label>${charPicker()}
  <label for="roompin">입장 암호 · 선택</label><input type="password" maxlength="24" id="roompin" placeholder="게임 전용 암호" autocomplete="off" value="${esc(roomForm.pin||'')}">
  <div class="notice" id="netmsg">${esc(message||(create?'대기실에서 AI를 추가할 수 있습니다. 방장과 AI를 포함해 총 2~4명으로 시작하세요.':'방장이 정한 서버명과 암호를 똑같이 입력하세요. 다시 참가하려면 처음 참가한 기기에서 같은 닉네임을 입력하세요.'))}</div>
  <button class="btn primary full" id="goOnline">${create?'대기실 열기':'참가하기'}</button></form>
@@ -34,7 +35,7 @@ async function connectRoom(){
  roomForm={title,name,pin};
  let n=net={title,name,pin,id:seatId(title,name,host),host,version:-1,conns:new Map(),busy:false,tries:0};
  onlineWaiting(n,host?'서버를 여는 중…':'서버를 찾는 중…');
- if(nodeMode){await postRoom(n,{kind:joinTab,name,pin});return}
+ if(nodeMode){await postRoom(n,{kind:joinTab,name,pin,look:Wallet.look()});return}
  try{
   if(!window.Peer||!window.RTCPeerConnection)throw Error('기기 연결 기능이 지원되지 않습니다. 최신 Chrome이나 Safari에서 열어 주세요.');
   if(!crypto.subtle)throw Error('온라인 연결에는 HTTPS 주소가 필요합니다. GitHub Pages로 접속하세요.');
@@ -89,7 +90,7 @@ function roomUpdate(n,d){
  if(!d.game){if(modal)closeModal();lobby();return}
  const reset=first||prev.serial!==d.game.serial||prev.ps[prev.turn].e!==d.game.ps[d.game.turn].e||was!==(d.game.queue[0]?.who??d.game.turn);
  const preserve=modal&&reading&&!first&&!d.game.done;
- if(modal&&!preserve)closeModal(false);screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;
+ if(modal&&!preserve)closeModal(false);screen='play';syncMusic();document.body.className='play';viewer=d.seat;G=d.game;Doll.cast();
  if(!E(focus)?.tiles.length||reset&&(!mapPinned||actor().id===viewer)){mapPinned=false;focus=actor().lost?7:actor().e}
  const started=prev?.briefing?.length&&!G.briefing?.length;
  if(first||started)SFX.play('start');
@@ -155,7 +156,7 @@ function acceptPeer(n,c){
     if(m.kind!=='join')return;
     if(m.edition!==EDITION)throw Error('방장과 같은 버전으로 다시 접속해 주세요.');
     if(n.id===m.id)throw Error('방장과 다른 닉네임을 사용해 주세요.');
-    n.room.enter(m.name,m.id,m.pin);
+    n.room.enter(m.name,m.id,m.pin,m.look);
     clearTimeout(idle);who=m.id;let old=n.conns.get(who);n.conns.set(who,c);if(old&&old!==c)old.close();
    }else{
     if(n.conns.get(who)!==c)return;
@@ -182,7 +183,7 @@ function connectGuest(n){
  n.watch=setTimeout(()=>{if(c===n.link)retryGuest(n)},15000);
  c.on('open',()=>{
   if(net!==n||c!==n.link)return;
-  sendChannel(c,{edition:EDITION,kind:'join',name:n.name,pin:n.pin,id:n.id});
+  sendChannel(c,{edition:EDITION,kind:'join',name:n.name,pin:n.pin,id:n.id,look:Wallet.look()});
   n.last=Date.now();clearInterval(n.pulse);
   n.pulse=setInterval(()=>{if(net===n&&n.link===c){if(Date.now()-n.last>17000||!sendChannel(c,{kind:'ping'}))retryGuest(n)}},5000)
  });
@@ -195,7 +196,7 @@ function openPeer(n){
  n.watch=setTimeout(()=>roomFail(n,'연결 서버가 응답하지 않습니다. 인터넷 연결을 확인하세요.'),20000);
  p.on('open',()=>{
   if(net!==n||n.data)return;clearTimeout(n.watch);
-  if(n.host){n.room=new TimeRoom(n.title,n.pin);n.room.enter(n.name,n.id,n.pin);broadcast(n)}
+  if(n.host){n.room=new TimeRoom(n.title,n.pin);n.room.enter(n.name,n.id,n.pin,Wallet.look());broadcast(n)}
   else connectGuest(n)
  });
  p.on('connection',c=>acceptPeer(n,c));

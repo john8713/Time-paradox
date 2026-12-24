@@ -96,22 +96,26 @@ const Honors=(()=>{
   if(big&&r.lead===7)give(19);
   if(r.home)give(20)
  }
+ // 새 훈장의 골드를 지급하고, 끝난 판이면 결산에 더한다.
+ function pay(){const n=Wallet.medals(won);if(n&&G?.run&&!net)G.run.gold=(G.run.gold||0)+n;if(G?.paid)G.paid.medal=G.run?.gold||0;return n}
  // 새로 얻은 훈장을 보여 준다. 연출을 껐거나 글을 읽는 중이면 화면 위쪽 알림으로 대신한다.
  function show(){
   if(!fresh_.length)return;
   const l=fresh_.splice(0).map(id=>honorList[id-1]);
-  if(FX.on&&!(modal&&reading)){FX.push(l.map(h=>({t:'honor',i:ME,id:h.id,name:h.name,desc:h.desc})));return}
+  if(FX.on&&!(modal&&reading)){FX.push(l.map(h=>({t:'honor',i:ME,id:h.id,name:h.name,desc:h.desc+' · +'+MEDALGOLD[h.id-1]+'골드'})));return}
+  if(G?.done){SFX.play('honor');return} // 결산 화면에 목록이 있다
   let el=$('honorNote');if(!el){el=document.createElement('div');el.id='honorNote';el.setAttribute('role','status');document.body.appendChild(el)}
-  el.innerHTML=l.map(h=>`<div><img src="${art('honor'+h.id)}" alt=""><span><small>훈장 획득</small><b>${h.name}</b></span></div>`).join('');
+  el.innerHTML=l.map(h=>`<div><img src="${art('honor'+h.id)}" alt=""><span><small>훈장 획득 · +${MEDALGOLD[h.id-1]}골드</small><b>${h.name}</b></span></div>`).join('');
   SFX.play('honor');clearTimeout(timer);timer=setTimeout(()=>el.remove(),5200)
  }
  function cabinet(){
   const n=Object.keys(won).filter(k=>honorList[k-1]).length,day=t=>{const d=new Date(t);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
   let id=0;
   readPopup('훈장 보관함',`<div class="honorHead"><b>${n}<i> / ${honorList.length}</i></b><div class="honorBar"><span style="width:${n/honorList.length*100}%"></span></div><p>AI가 모두 보통 이상인 AI 대전에서 얻습니다. 온라인 대전에서는 얻을 수 없습니다.</p></div>
-  ${HONORS.map(([g,l])=>`<h3 class="honorGroup">${g}</h3><div class="honors">${l.map(([name,desc])=>{const w=won[++id];return `<article class="honor ${w?'got':''}"><img src="${art('honor'+id)}" alt="" draggable="false"><div><b>${name}</b><p>${desc}</p><small>${w?day(w.at)+' · '+w.n+'인전':'미획득'}</small></div></article>`}).join('')}</div>`).join('')}`,true)
+  ${HONORS.map(([g,l])=>`<h3 class="honorGroup">${g}</h3><div class="honors">${l.map(([name,desc])=>{const w=won[++id],g=MEDALGOLD[id-1];return `<article class="honor ${w?'got':''}"><img src="${art('honor'+id)}" alt="" draggable="false"><div><b>${name}</b><p>${desc}</p><small>${goldTag(g)} ${w?day(w.at)+' · '+w.n+'인전':'미획득'}</small></div></article>`}).join('')}</div>`).join('')}`,true)
  }
  // 결산 화면에 이번 판에서 조건을 채운 훈장을 적는다.
  const recap=()=>open()&&G.run.got.length?`<div class="honorRecap"><h3>이번 판의 훈장</h3>${G.run.got.map(id=>`<span><img src="${art('honor'+id)}" alt="">${honorList[id-1].name}</span>`).join('')}</div>`:'';
- return{start,before,show,cabinet,recap,get count(){return Object.keys(won).filter(k=>honorList[k-1]).length},get won(){return won}}
+ pay();
+ return{start,before,pay,show,cabinet,recap,get count(){return Object.keys(won).filter(k=>honorList[k-1]).length},get won(){return won}}
 })();

@@ -284,7 +284,7 @@ function home(){
  if(net){if(G?.done)return leaveRoom();return askLeave()}
  clearEffects();resetMilestones();screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
  const row=(n,f,title,sub,cl='')=>`<button class="mode ${cl}" onclick="${f}"><em>${n}</em><span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">→</i></button>`;
- root.innerHTML=`<div class="tools home-tools">${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
+ root.innerHTML=`<div class="tools home-tools"><button class="shopDoor" onclick="Shop.open()">${goldTag(Wallet.gold)}<b>내 상점</b></button>${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
  <section class="home"><div class="lobby cover">
  <div class="coverHead"><span>ARCHIVE <i>/</i> 22C</span><span>PRINT &amp; PLAY <i>/</i> v3.6</span></div>
  <h1 class="coverTitle" aria-label="TIME PARADOX">TIME<br>PARADOX</h1>
@@ -322,6 +322,7 @@ function setup(n=2,reset=true){
  popup('AI 대전',`<p>상대할 AI 수와 각 AI의 난이도를 선택하세요.</p>
  <div class="tabs">${[2,3,4].map(i=>tab('AI '+(i-1)+'명','setup('+i+',false)',n===i)).join('')}</div>
  <div class="names">${seats.map((p,i)=>`<div class="row aiSeat">${pid({id:i})}${p.ai?`<b>${esc(p.name)}</b>${levelControl(p,i)}`:`<input data-seat="0" aria-label="내 이름" type="text" value="${esc(p.name)}" maxlength="10" placeholder="나">`}</div>`).join('')}</div>
+ <div class="pickHead"><b>내 캐릭터</b><button type="button" class="link" onclick="Shop.open()">옷 갈아입기</button></div>${charPicker()}
  <div class="notice">기본 시대 ${n*2}개 · 8라운드 · 차례당 3 AP<br>첫 라운드의 선공은 무작위로 정합니다. 매 라운드 시작 시 참가자 전원의 순서가 표시됩니다. 화면 상단의 라운드를 누르면 다시 볼 수 있습니다.${saved&&!saved.done?'<br>새 게임을 시작하면 이전에 저장한 게임을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full')}`)
 }
 function begin(){
@@ -329,7 +330,7 @@ function begin(){
  if(seats.length<2||seats.length>4||seats[0].ai)return;
  const names=seats.map((p,i)=>p.name.trim()||'나');
  if(new Set(names).size!==names.length)return toast('서로 다른 이름을 입력해 주세요.');
- fresh(names,true,seats.map(p=>p.ai),seats.map(p=>p.level));G.run=Honors.start();beginBriefing();launch()
+ fresh(names,true,seats.map(p=>p.ai),seats.map(p=>p.level));G.run=Honors.start();seatLooks([Wallet.look()]);beginBriefing();launch()
 }
 function resume(){
  G=stored();if(!G)return home();
@@ -339,7 +340,7 @@ function resume(){
  if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}
  launch()
 }
-function launch(){clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();SFX.play('start');render()}
+function launch(){Doll.cast();clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();SFX.play('start');render()}
 function card(c,big=false){
  let d=D[c],color=d.type.includes('방어')?'#81c4ff':d.type==='방해'?'#ff9284':d.type==='특수'?'#7ae4c6':'#e6cb91';
  return `<article class="card ${d.key===156?'splitCard':''} ${big?'big':''}" style="--tag:${color}"><div class="name"><span class="type">${d.type}</span><b>${d.name}</b></div><figure><img alt="${d.name}" src="${fig(d.key)}"></figure><div class="desc">${d.desc}</div><div class="cost">${d.price}</div></article>`
@@ -417,6 +418,10 @@ function guide(){
  [
   "디지털 버전의 적용 기준",
   "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
+ ],
+ [
+  "골드와 내 상점",
+  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다."
  ]
 ];
  readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
@@ -436,7 +441,7 @@ function commit(a){
  if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
- const medals=Honors.before(a);act(a);medals?.();save();
+ const medals=Honors.before(a);act(a);medals?.();Wallet.settle();Honors.pay();save();
  viewer=0;
  if(!E(focus)?.tiles.length||(!mapPinned||!actor().ai)&&(old!==G.serial||from!==now().e||pending()||actor().id!==was)){
   focus=actor().lost?7:actor().e;mapPinned=false
@@ -748,7 +753,7 @@ function results(){
   return `<span class="${won?'earned':''}">${won?'✓ ':''}${D[c].type} · ${D[c].name} ${won?(c===s.p.goal?'+8점':'+5점'):'미달성'}</span>`
  }).join('')}${s.expert.map(k=>`<span class="goldMedal">${badgeArt(fieldMedals[specialties.indexOf(k)])} ${fields[k]} 계열 +4점</span>`).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((v,i)=>s.badges[i]?'<span class="goldMedal">'+badgeArt(i<2?1:7)+' '+v+' +'+bonusValues[i]+'점</span>':'').join('')}</div></div>`).join('')}
  ${commonCards().map(c=>`<p>공통 미션 · ${D[c].name} / ${D[c].desc}</p>`).join('')}
- ${Honors.recap()}<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
+ ${goldRecap()}${Honors.recap()}<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div></div></section>`
 }
 
 
@@ -821,7 +826,7 @@ function reflectMusic(){
  el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',label);el.title='The Void Between Stars · '+label
 }
 function syncMusic(){
- const play=bgmEnabled&&screen==='home'&&!narration&&!document.hidden&&!net;
+ const play=bgmEnabled&&(screen==='home'||screen==='shop')&&!narration&&!document.hidden&&!net;
  if(!play){theme.pause();reflectMusic();return}
  if(theme.paused)theme.play().then(reflectMusic).catch(reflectMusic)
 }
