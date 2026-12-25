@@ -13,9 +13,9 @@ function onlineDialog(which='create',message=''){
  if($('roomname'))roomForm={title:$('roomname').value,name:$('nickname').value,pin:$('roompin').value};
  joinTab=which;const create=which==='create';
  popup('온라인 대전',`<div class="tabs">${tab('방 만들기',"onlineDialog('create')",create)}${tab('참가하기',"onlineDialog('join')",!create)}</div>
- <form onsubmit="event.preventDefault();connectRoom()">
- <div class="pair"><div><label for="roomname">서버명</label><input type="text" required maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}"></div>
- <div><label for="nickname">내 닉네임</label><input type="text" required maxlength="12" id="nickname"  value="${esc(roomForm.name||'')}"></div></div>
+ <form novalidate onsubmit="event.preventDefault();connectRoom()">
+ <div class="pair"><div><label for="roomname">서버명</label><input type="text" maxlength="24" id="roomname" placeholder="예: 별빛여행" value="${esc(roomForm.title||'')}"></div>
+ <div><label for="nickname">내 닉네임</label><input type="text" maxlength="12" id="nickname"  value="${esc(roomForm.name||'')}"></div></div>
  <label>내 캐릭터</label>${charPicker()}
  <label for="roompin">암호 (선택)</label><input type="password" maxlength="24" id="roompin" autocomplete="off" value="${esc(roomForm.pin||'')}">
  <div class="notice" id="netmsg">${esc(message||(create?'':'다시 들어올 때는 처음 쓴 기기와 닉네임을 쓰세요.'))}</div>

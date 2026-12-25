@@ -86,7 +86,7 @@ const Account=(()=>{
   if(me?.rt){popup('내 계정',`<div class="acct"><b class="acctId">${esc(me.id)}</b><p>골드, 의상, 훈장, 캐릭터가 이 아이디에 저장됩니다. 다른 기기나 브라우저에서도 같은 아이디로 로그인하면 이어집니다.</p><p id="acctState" role="status"></p></div><div class="duo">${btn('로그아웃','Account.leave()')}${btn('지금 저장','Account.sync()','primary')}</div>`);return status()}
   const up=t==='up',mine=!me&&!blank(snap());
   popup(up?'새 계정':'로그인',`<div class="tabs">${tab('로그인',"Account.dialog('in')",!up)}${tab('새 계정',"Account.dialog('up')",up)}</div>
-  <form class="acct" onsubmit="event.preventDefault();Account.submit()">
+  <form novalidate class="acct" onsubmit="event.preventDefault();Account.submit()">
   <label for="acctName">아이디</label><input id="acctName" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" value="${esc(me?.id||'')}">
   <label for="acctPw">비밀번호</label><input id="acctPw" type="password" autocomplete="${up?'new-password':'current-password'}" maxlength="64">
   ${up?`<label for="acctPw2">비밀번호 확인</label><input id="acctPw2" type="password" autocomplete="new-password" maxlength="64"><p>아이디는 영문 소문자와 숫자 4~16자, 비밀번호는 8자 이상입니다. 비밀번호를 잊으면 찾을 수 없으니 적어 두세요.</p>`:''}

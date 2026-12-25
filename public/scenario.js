@@ -1,5 +1,5 @@
 "use strict";
-// 시나리오 모드. 1~4장은 작은 판에서 규칙을 배우고, 5·7·8·12장은 정식 규칙의 대결, 6·9장은 걸어 다니는 장, 10·11장은 카드와 워프로 푸는 임무다. 13~18장은 백악기 생존, 19~30장은 장마다 다른 퍼즐로, 규칙은 wild.js에 있다.
+// 시나리오 모드. 1~4장은 작은 판에서 규칙을 배우고, 5·7·8·12장은 정식 규칙의 대결, 6·9장은 걸어 다니는 장, 16·20·23·27·29장도 정식 규칙의 대결이 있다. 10·11장은 카드와 워프로 푸는 임무다. 13~18장은 백악기 생존, 19~30장은 장마다 다른 퍼즐로, 규칙은 wild.js에 있다.
 // 대사는 story.js에 있다. 규칙은 engine.js를 그대로 쓰고, 여기서는 판을 차리고 지금 배울 행동만 열어 준다.
 const Scn=(()=>{
  const KEY='TimeParadoxKR-scn',C=CAST,LAST=Object.keys(STORY).length;
@@ -82,7 +82,7 @@ const Scn=(()=>{
    const el=document.createElement('div');el.id='talk';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','이야기');
    el.innerHTML=`<div class="stage"><div class="talkBgs"></div><div class="talkWho l"><img alt="" src="${BLANK}"><i></i></div><div class="talkWho r"><img alt="" src="${BLANK}"><i></i></div></div>
    <div class="band"><div class="plate"><b></b><span class="org"></span><span class="job"></span></div><div class="say"><p aria-live="polite"></p><div class="talkAsk" role="group" aria-label="대답" hidden></div></div><i class="nextMark" aria-hidden="true"></i>
-   <div class="talkCtl"><button type="button" class="circle" data-c="auto" title="자동 진행" aria-label="자동 진행" aria-pressed="${auto_}">${icon('auto',19)}</button><button type="button" class="circle" data-c="log" title="대화 기록" aria-label="대화 기록">${icon('history',19)}</button><button type="button" class="circle" data-c="skip" title="건너뛰기" aria-label="이 대화 건너뛰기">${icon('skip',19)}</button></div></div><div class="fadeCut"></div>`;
+   <div class="talkCtl"><button type="button" class="circle" data-c="auto" data-tip="자동 진행" aria-label="자동 진행" aria-pressed="${auto_}">${icon('auto',19)}</button><button type="button" class="circle" data-c="log" data-tip="대화 기록" aria-label="대화 기록">${icon('history',19)}</button><button type="button" class="circle" data-c="skip" data-tip="건너뛰기" aria-label="이 대화 건너뛰기">${icon('skip',19)}</button></div></div><div class="fadeCut"></div>`;
    document.body.append(el);root.inert=true;talk_=end;if(live)syncMusic();
    const $q=s=>el.querySelector(s),plate=$q('.plate'),text=$q('.say p'),L=$q('.l'),R=$q('.r'),ask=$q('.talkAsk'),bgs=$q('.talkBgs'),stage=$q('.stage'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
    el.classList.toggle('auto',auto_);$q('[data-c=auto]').classList.toggle('on',auto_);
@@ -129,14 +129,18 @@ const Scn=(()=>{
  let typing_=0;
 
  // ── 퀘스트 ── 목록과 새 퀘스트 알림
- const stage=()=>STORY[cur_()],cur_=()=>walk?walk.n:G?.scn?.n||0,now_=()=>steps[G?.scn?.i];
+ // 본게임으로 겨루는 부분. match가 있는 장은 장 전체가, duel이 있는 장은 앞(또는 뒤)의 네 라운드가 대결이다
+ const fights={},fight=n=>STORY[n]?.match?STORY[n]:STORY[n]?.duel?fights[n]??={...STORY[n],...STORY[n].duel,match:1}:null;
+ // duel이 있는 장을 반쯤 마쳤는지 적어 둔다
+ const HALF='TimeParadoxKR-scn-half',half=v=>{try{if(v===undefined)return +localStorage.getItem(HALF)||0;v?localStorage.setItem(HALF,v):localStorage.removeItem(HALF)}catch{return 0}};
+ const stage=()=>{const n=cur_();return!walk&&G?.scn&&fight(n)||STORY[n]},cur_=()=>walk?walk.n:G?.scn?.n||0,now_=()=>steps[G?.scn?.i];
  function quests(){
   if(walk)return walk.quests();
-  const n=cur_(),s=STORY[n];if(!n||!s)return [];
+  const n=cur_(),s=stage();if(!n||!s)return [];
   if(s.match){const p=me(),r=rank(),m=r.find(z=>z.p===p),d=domains(p).length;return[...(n>7?[]:[{t:'지역 세 곳 차지하기',how:'모은 지역은 한 곳에 1점입니다.',num:[mine(),3],on:mine()<3,ok:mine()>=3},{t:'시대 하나 지배하기',how:'한 시대에서 지역 세 곳을 모으면 4점입니다.',on:mine()>=3&&!d,ok:d>0}]),...extra(n),{t:s.aim||(s.foes.length>1?'셋 모두 이기기':`${s.foes[0]} 이기기`),how:s.goal,main:1,on:true,ok:G.done&&win_()}]}
   return steps.map((q,i)=>({t:s.q[q.q].t,how:typeof q.do==='function'?q.do():q.do,num:q.num?.(),ok:i<G.scn.i,on:i===G.scn.i}))
  }
- const extra=n=>n===8&&G.scn.jar!=null?[{t:`병을 실은 트럭: ${ename(G.scn.jar)}`,how:'라운드마다 다른 시대로 옮겨 갑니다. 게임이 끝날 때 병이 있는 시대를 지배한 편이 6점을 더 받습니다.',on:true}]:n===12&&G.scn.cut!=null?[{t:`${ename(G.scn.cut)}, 이번 라운드 뒤 병에 담김`,how:'라운드가 끝날 때 내가 지배하고 있으면 막을 수 있습니다.',on:true}]:n===29?[{t:'라운드마다 이자 주고받기',how:'라운드가 끝날 때 지역이 많은 쪽이 상대에게서 토큰 2개를 받습니다.',num:`지역 ${owned(G.ps[0]).length} : ${owned(G.ps[1]).length}`,on:true}]:[];
+ const extra=n=>n===8&&G.scn.jar!=null?[{t:`병을 실은 트럭: ${ename(G.scn.jar)}`,how:'라운드마다 다른 시대로 옮겨 갑니다. 게임이 끝날 때 병이 있는 시대를 지배한 편이 6점을 더 받습니다.',on:true}]:n===12&&G.scn.cut!=null?[{t:`${ename(G.scn.cut)}, 이번 라운드 뒤 병에 담김`,how:'라운드가 끝날 때 내가 지배하고 있으면 막을 수 있습니다.',on:true}]:n===29?[{t:'라운드마다 이자 주고받기',how:'라운드가 끝날 때 지역이 많은 쪽이 상대에게서 토큰 2개를 받습니다.',num:`지역 ${owned(G.ps[0]).length} : ${owned(G.ps[1]).length}`,on:true}]:TWIST[n]?[{t:typeof TWIST[n].t==='function'?TWIST[n].t(G.scn):TWIST[n].t,how:TWIST[n].how,num:TWIST[n].num?.(),on:true}]:[];
  const numText=q=>typeof q.num==='string'?q.num:q.num?(q.num[2]?q.num[1]==null?`${q.num[2]} ${q.num[0]}칸`:['공기','남은 이동'].includes(q.num[2])?`${q.num[2]} ${q.num[0]}`:`${q.num[2]} ${q.num[0]} → ${q.num[1]}`:`${Math.min(q.num[0],q.num[1])} / ${q.num[1]}`):'';
  const active=()=>{const l=quests();return l.filter(q=>q.main).at(-1)||l.find(q=>q.on)||l.at(-1)};
  function log_(){const l=quests(),s=stage();return `<section class="questLog" aria-label="퀘스트"><h3>${s.name}</h3><ol>${l.map(q=>`<li class="${q.ok?'ok':q.on?'on':''}"><b>${q.ok?tick_():''}${q.t}</b>${q.on&&!q.ok?`<p>${q.main?q.how+scores():q.how}</p>${numText(q)?`<em>${numText(q)}</em>`:''}`:''}</li>`).join('')}</ol></section>`}
@@ -151,16 +155,21 @@ const Scn=(()=>{
  }
 
  // ── 진행 ──
- async function start(n){
+ async function start(n,again){
   if(n>Wallet.scn+1||!STORY[n])return;
   if(modal)closeModal(false);leave();clearEffects();clearTimeout(timer);screen='scene';document.body.className='telling';root.innerHTML='';scrollTo(0,0);page=n;
   const run=live={},s=STORY[n];hist=[];syncMusic();
-  if(s.match)return match(n,run);if(Puz.LV[n])return puzzle(n,run);if(n>12)return wild(n,run);if(n===6)return tour(run);if(n===9)return isle(run);
+  if(again)half(0);if(s.match||s.duel&&!!s.duel.post===(half()===n))return match(n,run);rest(n,run)
+ }
+ // 대결이 아닌 부분
+ async function rest(n,run){
+  const s=STORY[n];if(Puz.LV[n])return puzzle(n,run);if(n>12)return wild(n,run);if(n===6)return tour(run);if(n===9)return isle(run);
   await talk(s.open,s.bg);if(live!==run)return;PLAY[n].set();steps=PLAY[n].steps();launch()
  }
  // 5장과 7장: 정식 규칙의 대결
+ const artOf=l=>l.some(c=>c>20)?'puzart.js':l.some(c=>c>14)?'wildart.js':'';
  async function match(n,run){
-  const s=STORY[n],names=['나',...s.foes];if(n===29){await pack('puzart.js');if(live!==run)return}
+  const s=fight(n),names=['나',...s.foes],far=artOf(s.looks);if(far){await pack(far);if(live!==run)return}
   do fresh(names,true,names.map((_,i)=>i>0),[undefined,...s.levels]);while(G.lead!==0);
   G.scn={n,i:0,said:[]};if(s.last)G.last=s.last;steps=[];G.ps[0].look=hero();s.looks.forEach((c,i)=>G.ps[i+1].look=bare(c));await Doll.cast();
   if(n===5){
@@ -186,14 +195,23 @@ const Scn=(()=>{
    if(G.round<lastRound()&&from.length>0&&timeline().filter(e=>e.tiles.length).length>2)s.cut=from[random(from.length)].id;return true}
   // 29장: 라운드가 끝날 때마다 지역이 많은 쪽이 적은 쪽에게서 토큰 2개를 받는다
   if(s.n===29&&s.cr!==G.round){if(s.cr!=null){const a=owned(G.ps[0]).length,b=owned(G.ps[1]).length;if(a!==b){const w=G.ps[a>b?0:1],l=G.ps[a>b?1:0],k=Math.min(2,l.money);l.money-=k;w.money+=k;log(k?`이자 · ${josa(w.name,'이','가')} 토큰 ${k}개를 받음`:'이자 · 낼 토큰이 없음')}else log('이자 · 지역 수가 같아 주고받지 않음')}s.cr=G.round;return true}
+  // 16·20·23·27장: 네 라운드 대결의 규칙. 라운드가 끝날 때마다 한 번씩 일어난다
+  if(TWIST[s.n]&&s.cr!==G.round){if(s.cr!=null)TWIST[s.n].turn(s);s.cr=G.round;TWIST[s.n].next?.(s);return true}
   return false
  }
+ const spots=()=>G.es.filter(e=>!e.destroyed).flatMap(e=>e.tiles.map((t,j)=>[e,t,j])).filter(([,t])=>t.owner>=0);
+ const TWIST={
+  16:{t:'라운드마다 도장이가 밟고 감',how:'라운드가 끝날 때 누군가의 지역 하나가 중립이 됩니다.',turn(){const l=spots();if(!l.length)return;const[e,t,j]=l[random(l.length)],w=G.ps[t.owner].name;t.v=0;decay(t);check();log('도장이 '+loc(e.id,j)+' 밟음 · '+w+'의 지역이 중립이 됨');say_('tri'+G.round,C.TRI,'뿌!')}},
+  20:{t:s=>s.blank==null?'':`${ename(s.blank)}, 이번 라운드 뒤 흐려짐`,how:'라운드가 끝날 때 그 시대에 있는 모든 지역의 영향력이 1씩 줄어듭니다.',turn(s){const e=s.blank==null?null:E(s.blank);if(!e||e.destroyed)return;for(const t of e.tiles)if(t.owner>=0){t.v--;decay(t)}check();log(ename(e.id)+' 글씨가 흐려짐 · 모든 지역의 영향력 −1')},next(s){const l=timeline().filter(e=>e.tiles.length&&!e.destroyed),k=l.filter(e=>e.tiles.some(t=>t.owner>=0)),x=k.length?k:l;s.blank=x[random(x.length)].id}},
+  23:{t:'라운드마다 차 한 잔',how:'라운드가 끝날 때 점수가 뒤지는 쪽이 토큰 3개를 받습니다.',turn(){const[a,b]=G.ps.map(pts);if(a===b)return log('차 한 잔 · 점수가 같아 아무도 받지 않음');const p=G.ps[a<b?0:1];p.money+=3;log(`차 한 잔 · ${josa(p.name,'이','가')} 토큰 3개를 받음`)}},
+  27:{t:'토큰은 5개까지만',how:'라운드가 끝날 때 5개를 넘는 토큰은 은행이 가져갑니다.',num:()=>[me().money,5,'내 토큰'],turn(){for(const p of G.ps){const k=p.money-5;if(k>0){p.money=5;log(`보관료 · ${p.name}의 토큰 ${k}개를 은행이 가져감`)}}}}
+ };
  function slice_(e){
   const n=ename(e.id),s=G.scn;
-  if(e.king===0){log(n+' · 지배자가 있어 병에 담기지 않음');say_('kept',C.ART,'주인이 있는 시대는 값이 오르지요. 다음에 뵙겠습니다.');return}
-  if(!s.light&&G.round>4){s.light=1;log(n+' · 라크가 등대 불로 지켜 냄');say_('light',C.LARK,`등대 불을 켰다. ${n}, 이제 잘 보인다. 못 잘라 간다.`);return}
+  if(e.king===0){log(n+' · 지배자가 있어 병에 담기지 않음');say_('kept',C.ART,'어, 여기는 주인이 있네요. 다음에 다시 오겠습니다.');return}
+  if(!s.light&&G.round>4){s.light=1;log(n+' · 라크가 등대 불로 지켜 냄');say_('light',C.LARK,`불 켰어! ${n} 보인다. 이제 못 잘라 가.`);return}
   for(const p of G.ps)if(p.e===e.id){p.e=7;p.x=6}
-  replaceEra(e,true);G.queue=G.queue.filter(t=>t.e!==e.id&&t.from!==e.id);log(n+' · 병에 담김');say_('cut'+G.round,C.ART,[`${n}, 포장이 끝났습니다.`,'진열장에 하나 더 놓아야겠군요.','남은 시간이 줄어드는 소리, 들리십니까?'][s.cuts=(s.cuts|0)%3]);s.cuts++
+  replaceEra(e,true);G.queue=G.queue.filter(t=>t.e!==e.id&&t.from!==e.id);log(n+' · 병에 담김');say_('cut'+G.round,C.ART,[`${n}, 담았습니다.`,'하나 더 담았어요. 자리 좀 만들어야겠네요.','이제 얼마 안 남았는데, 괜찮으세요?'][s.cuts=(s.cuts|0)%3]);s.cuts++
  }
  const say_=(id,c,t)=>{const s=G.scn;if(s.said.includes(id))return;s.said.push(id);setTimeout(()=>{if(G?.scn===s||G?.scn?.n===s.n)bubble(c,t)},FX.busy?1200:500)};
  const eraMark=id=>G?.scn?.jar===id?'jar':G?.scn?.cut===id?'cut':'';
@@ -227,7 +245,7 @@ const Scn=(()=>{
  async function clear(){
   const run=live,n=G.scn.n,s=STORY[n];busy=true;await talk(s.close,s.bg);if(live!==run)return;complete(n)
  }
- function complete(n){const gold=Wallet.passStage(n)||G?.scn?.n===n&&G.scn.gold||0;live=null;leave();SFX.play('award');pages(n,{clear:1,slide:n<LAST,gold})}
+ function complete(n){if(half()===n)half(0);const gold=Wallet.passStage(n)||G?.scn?.n===n&&G.scn.gold||0;live=null;leave();SFX.play('award');pages(n,{clear:1,slide:n<LAST,gold})}
  // ── 행동 제한 ──
  const ok=a=>{if(!G?.scn)return true;if(stage().match){if(!stage().team||a.type==='end'||pending()||!['bid','card','warp'].includes(a.type))return true;const id=G.serial+JSON.stringify(a);return okMemo[id]??=!harms(a,mateOf(0))}const s=now_();return !!s&&!busy&&(a.x==null||a.x===6||!G.scn.tiles||G.scn.tiles.includes(a.x))&&!!s.allow(a)};
  const okMemo={};
@@ -264,17 +282,18 @@ const Scn=(()=>{
  const win_=()=>{if(stage().team){const t=teamScore();return t.us>t.them}const s=rank(),a=s[0],m=s.find(z=>z.p.id===0);return m.total===a.total&&m.d===a.d&&m.r===a.r};
  async function over(){
   if(busy)return;document.getElementById('bark')?.remove();clearEffects(G.fx);results();if(G.scn.told)return;G.scn.told=1;try{localStorage.removeItem(KEY)}catch{}
-  const run=live=live||{},n=G.scn.n,s=STORY[n],win=win_();if(win)G.scn.gold=Wallet.passStage(n);
+  const run=live=live||{},n=G.scn.n,s=fight(n),duel=!STORY[n].match,win=win_();if(win){if(!duel||s.post)G.scn.gold=Wallet.passStage(n);else half(n)}
   await sleep(1600);if(live!==run||screen!=='play')return;await talk(win?s.win:s.lose,s.bg);if(live!==run||!win)return;
+  if(duel&&!s.post){leave();const go=live={};G=null;page=n;return rest(n,go)}if(duel){await talk(s.close,s.bg);if(live!==run)return}
   if(n===5||n===12){await film(FILMS[n]);if(live!==run)return}complete(n)
  }
- const endButtons=()=>`${stage().team?(t=>`<p class="teamLine">우리 편 <b>${t.us}</b> : <b>${t.them}</b> 운송부 <small>${t.jar?`병이 있는 ${ename(G.scn.jar)} 지배 +6 (${t.jar>0?'우리':'운송부'})`:'병이 있는 시대는 아무도 지배하지 못했습니다'}</small></p>`)(teamScore()):''}<div class="duo">${btn('장 목록',`Scn.pages(${G.scn.n})`)}${win_()?btn('다음으로',`Scn.done(${G.scn.n})`,'primary'):btn('다시 도전',`Scn.start(${G.scn.n})`,'primary')}</div>`;
+ const endButtons=()=>`${stage().team?(t=>`<p class="teamLine">우리 편 <b>${t.us}</b> : <b>${t.them}</b> 운송부 <small>${t.jar?`병이 있는 ${ename(G.scn.jar)} 지배 +6 (${t.jar>0?'우리':'운송부'})`:'병이 있는 시대는 아무도 지배하지 못했습니다'}</small></p>`)(teamScore()):''}<div class="duo">${btn('장 목록',`Scn.pages(${G.scn.n})`)}${win_()?btn('다음으로',STORY[G.scn.n].duel&&!stage().post?`Scn.start(${G.scn.n})`:`Scn.done(${G.scn.n})`,'primary'):btn('다시 도전',`Scn.start(${G.scn.n})`,'primary')}</div>`;
 
  // ── 5장 뒤의 영상 ──
  function film(FILM=FILMS[5]){
   return new Promise(ok=>{
    busy=true;let i=-1,t,over_=false;const el=document.createElement('div');el.id='film';el.setAttribute('role','dialog');el.setAttribute('aria-label','이야기 영상');
-   el.innerHTML=`<div class="filmShots"></div><div class="filmBar top"></div><div class="filmBar"></div><div class="filmText" aria-live="polite"><b></b><p></p></div><button type="button" class="circle talkSkip" title="건너뛰기" aria-label="영상 건너뛰기">${icon('skip')}</button>`;document.body.append(el);root.inert=true;talk_=end;if(live)syncMusic();
+   el.innerHTML=`<div class="filmShots"></div><div class="filmBar top"></div><div class="filmBar"></div><div class="filmText" aria-live="polite"><b></b><p></p></div><button type="button" class="circle talkSkip" data-tip="건너뛰기" aria-label="영상 건너뛰기">${icon('skip')}</button>`;document.body.append(el);root.inert=true;talk_=end;if(live)syncMusic();
    const shots=el.firstChild,cap=el.querySelector('.filmText p'),who=el.querySelector('.filmText b');['tb_out1.jpg','tb_out2.webp','tb_out3.webp','tb_jars.jpg','tb_jarcu.jpg','tb_office.jpg','tb_ceo.jpg','tb_ceo0.jpg','isle.jpg','mid.jpg',...FILM.map(x=>x.bg).filter(b=>/\./.test(b||''))].forEach(f=>{new Image().src=f+'?v=1'});
    const pic=b=>`<div class="fl" style="background-image:url('${url(b)}')"></div>`;
    function next(){
@@ -373,12 +392,12 @@ const Scn=(()=>{
   if(a==='reset'){pzNew();SFX.play('open');return pzPaint()}
   const x=v.act?v.act(a,s):+a;if(x==null)return;const ev=pzK().act(s,x)[0];
   if(L.kind==='song'){SFX.play('bell'+x);ring_(x)}else SFX.play({deny:'deny',wrong:'deny',push:'step',weigh:'bid'}[ev.split(':')[0]]||(L.kind==='pipe'||L.kind==='dial'?'turnTube':L.kind==='push'||L.kind==='route'?'move':'select'),{v:.8});
-  pzPaint(ev);
+  pzPaint(ev);if(['push','route'].includes(L.kind)&&ev!=='deny'&&hero()[5]===HALO)Spark.follow(pzB().querySelector('.pzMe'),200);
   if(ev==='wrong'){if(L.kind==='song')SFX.play('deny');pzB().animate([0,-7,6,-4,2,0].map(x=>({transform:`translateX(${x}px)`})),{duration:300})}
   if(ev!=='solved')return;
   busy=true;pzB().classList.add('solved');await sleep(L.kind==='song'?700:420);if(live!==run)return;const q=walk.quests()[walk.i];walk.i++;banner({t:q.t},'ok');await sleep(1150);if(live!==run)return;
   const st=STORY[walk.n],n=walk.n;
-  if(walk.i>=L.lv.length){await talk(st.close,st.bg);if(live!==run)return;if(FILMS[n]){await film(FILMS[n]);if(live!==run)return}walk=null;busy=false;return complete(n)}
+  if(walk.i>=L.lv.length){if(st.duel?.post){half(n);leave();const go=live={};page=n;return match(n,go)}await talk(st.close,st.bg);if(live!==run)return;if(FILMS[n]){await film(FILMS[n]);if(live!==run)return}walk=null;busy=false;return complete(n)}
   await talk(st.mid[walk.i-1],st.bg);if(live!==run)return;pzNew();busy=false;pzDraw();pzB().animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});pzOpen()
  }
  const ring_=i=>{const e=pzB()?.querySelector(`[data-a="${i}"]`);if(!e)return;e.classList.add('ring');e.firstChild.animate([0,-9,7,-4,2,0].map(d=>({transform:`rotate(${d}deg)`})),{duration:460});setTimeout(()=>e.classList.remove('ring'),380)};
@@ -400,7 +419,7 @@ const Scn=(()=>{
   Doll.draw(hero(),0,560).then(u=>root.querySelectorAll('.wp.me,.wp.echo').forEach(e=>e.src=u));if(walk.k==='sneak')Doll.draw(bare(C.PARK),1,560).then(u=>root.querySelectorAll('.wp.guard').forEach(e=>e.src=u))
  }
  const figure=(i,c,nm,im)=>{const m=walk.map,t=m.tiles[i];return `<img class="wp ${c}" alt="${nm||(c==='me'?'내 위치':'순찰하는 박 과장')}" src="${im?art(im):BLANK}" style="left:${(t[0]+100)/m.w*100}%;top:${(t[1]+170)/m.h*100}%;z-index:${Math.round(t[1]/48)+2}" draggable="false">`};
- async function slide(sel,to){const m=walk.map,t=m.tiles[to],e=root.querySelector(sel);if(!e)return;e.style.transition='left .34s ease-in-out,top .34s ease-in-out';e.style.left=(t[0]+100)/m.w*100+'%';e.style.top=(t[1]+170)/m.h*100+'%';e.style.zIndex=30;await sleep(350)}
+ async function slide(sel,to){const m=walk.map,t=m.tiles[to],e=root.querySelector(sel);if(!e)return;e.style.transition='left .34s ease-in-out,top .34s ease-in-out';e.style.left=(t[0]+100)/m.w*100+'%';e.style.top=(t[1]+170)/m.h*100+'%';e.style.zIndex=30;if(sel==='.wp.me'){const k=hero()[5];if(k===HALO)Spark.follow(e,340);if(k===BOARD){SFX.play('roll');e.animate([{rotate:'0deg'},{rotate:'-8deg',offset:.35},{rotate:'0deg'}],{duration:350})}}await sleep(350)}
  async function step(i){
   if(!walk||busy||modal)return;if(walk.k==='wild')return wildStep(i);const run=live,wait=walk.k==='sneak'&&i===walk.at;if(!wait&&!(walk.map.near[walk.at]||[]).includes(i)||walk.wet?.includes(i))return;
   busy=true;if(!wait){SFX.play('move');await slide('.wp.me',i);if(live!==run)return;walk.at=i}
@@ -431,8 +450,8 @@ const Scn=(()=>{
  function done_(){const q=walk.quests()[walk.step];banner({t:q.t},'ok');walk.step++}
  // ── 저장 ── 대결하는 장만 이어할 수 있다. 다른 장은 몇 분이면 끝나므로 처음부터 한다
  function save_(){if(!stage().match||G.done)return;try{localStorage.setItem(KEY,JSON.stringify(withMissionCodes(G)))}catch{}}
- function saved(){try{const g=JSON.parse(localStorage.getItem(KEY));return g?.scn&&STORY[g.scn.n]?.match&&!g.done&&g.edition===EDITION&&g.ps.length===STORY[g.scn.n].foes.length+1&&decodeMissions(g)?g:null}catch{return null}}
- function resume_(){const g=saved();if(!g)return;if(g.scn.n===29&&!pictures.npc24)return void pack('puzart.js').then(()=>pictures.npc24&&screen==='pages'&&resume_());leave();live={};page=g.scn.n;steps=[];G=g;if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}launch()}
+ function saved(){try{const g=JSON.parse(localStorage.getItem(KEY));return g?.scn&&fight(g.scn.n)&&!g.done&&g.edition===EDITION&&g.ps.length===fight(g.scn.n).foes.length+1&&decodeMissions(g)?g:null}catch{return null}}
+ function resume_(){const g=saved();if(!g)return;const l=fight(g.scn.n).looks,f=artOf(l);if(f&&!pictures['npc'+l[0]])return void pack(f).then(()=>pictures['npc'+l[0]]&&screen==='pages'&&resume_());leave();live={};page=g.scn.n;steps=[];G=g;if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}launch()}
  function leave(){live=null;walk=null;const f=talk_;talk_=null;typing_++;for(const id of['talk','talkOut','bark','film','questNote'])document.getElementById(id)?.remove();busy=false;if(f)root.inert=false;steps=[]}
 
  // ── 장을 옆으로 넘기는 화면 ──
@@ -444,8 +463,8 @@ const Scn=(()=>{
   <div class="chapRail" id="chapRail">${seq(shown).map(i=>{const n=i+1,s=STORY[n],shut=n>top,done=n<=Wallet.scn,here=g?.scn.n===n;
    return `<article class="chap ${shut?'shut':''} ${n===hold?'fresh':''}" data-n="${n}"><div class="chapBg" style="background-image:url('${url(s.bg)}')"></div><div class="chapCast">${shut||s.bg==='breaker.jpg'?'':s.who.map(c=>bigFace(c,c>C.KWAK&&c<C.PTE?'full':'calm').replace('<img ',`<img data-c="${c}" `)).join('')}</div>
    <div class="chapText"><small>${n}장${shut?'':' · '+s.place}</small><h2>${shut?'잠긴 이야기':s.name}</h2>${shut?`<p>${n-1}장을 마치면 열립니다.</p>`:`<p>${s.about}</p>
-   <ul class="chapQ">${(done?s.got.map(t=>[t,1]):(s.match?[[s.goal]]:Object.values(s.q).map(q=>[q.t||q]))).map(([t,k])=>`<li class="${k?'ok':''}">${k?tick_():''}${t}</li>`).join('')}</ul>
-   ${gain(n,done,o.clear&&n===page?o.gold:0)}<div class="row">${here?btn(`이어하기 · ${g.round}라운드`,'Scn.resume()','primary'):''}${btn(done?'다시 하기':here?'처음부터':'시작하기',`Scn.start(${n})`,here||done&&n<top?'':'primary')}${FILMS[n]&&done?btn('영상 보기',`Scn.film(FILMS[${n}])`):''}</div>`}</div>${done?'<div class="chapStamp">배달 완료</div>':''}</article>`}).join('')}</div>
+   <ul class="chapQ">${(done?s.got.map(t=>[t,1]):(s.match?[[s.goal]]:s.duel?(d=>s.duel.post?[...d,s.duel.foes]:[s.duel.foes,...d])(Object.values(s.q)).map(q=>[Array.isArray(q)?`본게임 4라운드: ${q[0]} 이기기`:q]):Object.values(s.q).map(q=>[q.t||q]))).map(([t,k])=>`<li class="${k?'ok':''}">${k?tick_():''}${t}</li>`).join('')}</ul>
+   ${gain(n,done,o.clear&&n===page?o.gold:0)}<div class="row">${here?btn(`이어하기 · ${g.round}라운드`,'Scn.resume()','primary'):''}${!here&&half()===n?btn('이어하기',`Scn.start(${n})`,'primary'):''}${btn(done?'다시 하기':here||half()===n?'처음부터':'시작하기',`Scn.start(${n},1)`,here||half()===n||done&&n<top?'':'primary')}${FILMS[n]&&done?btn('영상 보기',`Scn.film(FILMS[${n}])`):''}</div>`}</div>${done?'<div class="chapStamp">배달 완료</div>':''}</article>`}).join('')}</div>
   <button type="button" class="chapGo prev" onclick="Scn.turn(-1,1)" aria-label="이전 장">${icon('back',30)}</button><button type="button" class="chapGo next" onclick="Scn.turn(1,1)" aria-label="다음 장">${icon('fwd',30)}</button></section>`;
   const rail=$('chapRail');rail.scrollLeft=(page-1)*rail.clientWidth;mark_();rail.addEventListener('scroll',()=>{const n=Math.round(rail.scrollLeft/rail.clientWidth)+1;if(n!==page){page=n;mark_()}},{passive:true});syncMusic();
   if(o.clear){const c=rail.children[page-1],st=c.querySelector('.chapStamp');c.classList.add('just');st?.animate([{opacity:0,scale:2.4,rotate:'-24deg'},{opacity:1,scale:1,rotate:'-10deg'}],{duration:420,delay:350,fill:'backwards',easing:'cubic-bezier(.3,0,.2,1)'});setTimeout(()=>{if(screen==='pages')SFX.play('bid')},640);if(o.gold)setTimeout(()=>{if(screen==='pages')SFX.play('coins')},1000);
@@ -461,5 +480,5 @@ const Scn=(()=>{
  // 지금 눌러야 할 곳을 빛나게 한다
  function mark(){if(!G?.scn||stage().match||busy)return;const s=now_();if(!s?.on||s.done())return;const c=typeof s.cue==='function'?s.cue():s.cue;if(c&&!pending())document.querySelectorAll(c).forEach(e=>e.classList.add('cue'))}
  return{start,pages,turn,resume:resume_,tick,ok,act:act_,bot:bot_,over,endButtons,done:complete,clue,again,save:save_,leave,bar,log:log_,list:list_,mark,step,talk,film,quit(){pages(walk?.n||6)},eraMark,face,bigFace,_round:roundTurn,_win:()=>win_(),headline:()=>team()?win_()?'우리 편 승리':'운송부 승리':null,maps,ROUTE,RING,
-  get busy(){return busy},get track(){return live&&!['home','pages','shop'].includes(screen)?page:0},get n(){return G?.scn?.n||0},get lite(){return !!G?.scn&&!STORY[G.scn.n].match},get title(){return Wallet.scn>=LAST?`모두 완료`:`${Wallet.scn+1}장 ${STORY[Wallet.scn+1].name}`},_steps:()=>steps,_end:()=>talk_?.(),_walk:()=>walk}
+  get busy(){return busy},get track(){return live&&!['home','pages','shop'].includes(screen)?page:0},get n(){return G?.scn?.n||0},get lite(){return !!G?.scn&&!fight(G.scn.n)},get title(){return Wallet.scn>=LAST?`모두 완료`:`${Wallet.scn+1}장 ${STORY[Wallet.scn+1].name}`},_steps:()=>steps,_end:()=>talk_?.(),_walk:()=>walk}
 })();

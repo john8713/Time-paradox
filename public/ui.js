@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id),root=$('root'),layer=$('layer');
-const symbols={
+const symbols={pause:'<path d="M8 5v14M16 5v14"/>',
  music:'<path d="M9 18V5l11-2v13M9 9l11-2"/><path d="M3 18a3 2.5 0 1 0 6 0 3 2.5 0 1 0-6 0M14 16a3 2.5 0 1 0 6 0 3 2.5 0 1 0-6 0"/>',
  people:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-3l4-3h6l4 3v3M16 4.5a4 4 0 0 1 0 7M18 15l4 3v3"/>',
  bot:'<path d="M4 8h16v12H4zM12 8V3M8 13v3M16 13v3M1 12v4M23 12v4"/>',
@@ -19,9 +19,9 @@ const josa=(w,a,b)=>{const c=(w.charCodeAt(w.length-1)-0xAC00)%28;return w+(c>0&
 const tick_=n=>`<i class="tk" aria-hidden="true">${icon(n||'check',14)}</i>`,LV=n=>`<span class="ap3" role="img" aria-label="남은 행동력 ${n}">${seq(Math.max(3,n)).map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'),
 btn=(s,fn,cl='',disabled=false)=>`<button class="btn ${cl}" onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`,
-circle=(i,n,f)=>`<button class="circle" title="${n}" aria-label="${n}" onclick="${f}">${icon(i)}</button>`,
+circle=(i,n,f)=>`<button class="circle" data-tip="${n}" aria-label="${n}" onclick="${f}">${icon(i)}</button>`,
 link=(i,n,f)=>`<button class="link" onclick="${f}">${icon(i)}${n}</button>`,
-fig=i=>art(i),pc=SEAT,pawn=p=>`<img class="pawn" src="${fig('pawn'+p.id)}" alt="P${p.id+1} ${nm(p)}" title="P${p.id+1} ${nm(p)}" draggable="false">`,pid=p=>`<span class="pid" style="--pc:${pc[p.id]}">P${p.id+1}</span>`,nm=p=>esc(p.name),
+fig=i=>art(i),pc=SEAT,pawn=p=>`<img class="pawn" src="${fig('pawn'+p.id)}" alt="P${p.id+1} ${nm(p)}" data-tip="P${p.id+1} ${nm(p)}" draggable="false">`,pid=p=>`<span class="pid" style="--pc:${pc[p.id]}">P${p.id+1}</span>`,nm=p=>esc(p.name),
 tab=(s,f,b)=>`<button onclick="${f}" class="${b?'active':''}">${s}</button>`;
 let screen='home',modal=false,viewer=-1,focus=7,selected=-1,options=[],timer,tt,fast=false,volume=true,ctx,oldFocus,storageOK=true;
 const saveKey='TimeParadoxKR-360';
@@ -58,6 +58,39 @@ function stored(){
  }catch{return null}
 }
 function save(){if(!G?.solo||net)return;if(G.scn)return Scn.save();ensureMissions(G);try{localStorage.setItem(saveKey,JSON.stringify(withMissionCodes(G)))}catch{if(storageOK)toast('자동 저장을 사용할 수 없습니다. 게임을 마칠 때까지 이 창을 닫지 마세요.');storageOK=false}}
+// 접었다 펴는 글
+const fold=(t,body,open=false)=>`<section class="fold ${open?'open':''}"><button type="button" aria-expanded="${open}" onclick="const p=this.parentNode;this.setAttribute('aria-expanded',p.classList.toggle('open'));SFX.play('select')">${t}</button><div>${body}</div></section>`;
+// ── 별빛 ── ‘은하수 고리’를 찬 사람이 움직일 때 지나간 자리에 남는다
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const Spark={
+ dot(x,y,s,late=0){
+  let l=$('sparks');if(!l){l=document.createElement('div');l.id='sparks';l.setAttribute('aria-hidden','true');document.body.append(l)}
+  const e=document.createElement('i'),z=s*(.5+Math.random()*.9),a=Math.random()*90,dx=(Math.random()-.5)*s*2.2,dy=s*(.4+Math.random()*1.6);
+  e.style.cssText=`left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;background:${['#fff3cf','#fff3cf','#f4c262','#cfe8ee','#e6a93c'][Math.random()*5|0]}`;l.append(e);
+  e.animate([{scale:0,rotate:a+'deg',translate:'0 0'},{scale:1,rotate:a+50+'deg',offset:.25},{scale:.35,offset:.45},{scale:.9,offset:.6},{scale:0,rotate:a+140+'deg',translate:`${dx}px ${dy}px`}],{duration:800+Math.random()*700,delay:late,fill:'backwards',easing:'ease-out'}).onfinish=()=>e.remove()
+ },
+ burst(el,n=20){if(still.matches||!el?.isConnected)return;const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const a=Math.random()*6.283;this.dot(r.left+r.width*(.5+.44*Math.cos(a)),r.top+r.height*(.56+.2*Math.sin(a)),r.height*.055+3,Math.random()*320)}SFX.play('twinkle')},
+ // 움직이는 동안 따라다니며 뿌린다
+ follow(el,ms){if(still.matches)return;const end=performance.now()+ms;SFX.play('twinkle');const go=()=>{if(!el.isConnected)return;const r=el.getBoundingClientRect();if(!r.width)return;for(let i=0;i<3;i++)this.dot(r.left+r.width*(Math.random()*1.1-.05),r.top+r.height*(.25+Math.random()*.7),r.height*.08+5);if(performance.now()<end)setTimeout(go,24)};go()}
+};
+// ── 말의 움직임 ── 화면을 새로 그려도 말이 있던 자리에서 새 자리로 미끄러져 간다
+const Motion={
+ at:{},run:{},
+ spots(){const b=document.querySelector('.hexgrid .board'),o={};if(!b)return o;const q=b.getBoundingClientRect();b.querySelectorAll('.hp').forEach(e=>{const k=e.closest('.hx').dataset.k.split(':'),x=e.offsetParent,r=x.getBoundingClientRect();o[e.dataset.p]={e:k[0],x:k[1],l:(r.left-q.left+parseFloat(e.style.left)/100*r.width)/q.width,t:(r.top-q.top)/q.width,el:e}});return o},
+ keep(){if(screen==='play'&&document.querySelector('.hexgrid .board'))this.at=this.spots()},
+ play(){
+  if(still.matches||FX.busy&&FX.level===0)return;const now=performance.now(),w=document.querySelector('.hexgrid .board')?.clientWidth;if(!w)return;
+  const go=this.spots();for(const id in go){
+   const a=this.at[id],b=go[id],look=G.ps[id]?.look,acc=look?.[0]<7?look[5]:-1;
+   if(a&&a.e===b.e&&a.x!==b.x)this.run[id]={to:b.e+b.x,dx:a.l-b.l,dy:a.t-b.t,t:now,fresh:1};
+   else if(!a&&acc===HALO&&this.era?.[id]!=null&&this.era[id]!==b.e)FX.after(()=>Spark.burst(document.querySelector(`.hp[data-p="${id}"]`)));
+   (this.era??={})[id]=b.e;const m=this.run[id];if(!m)continue;const ms=acc===BOARD?460:360,t=now-m.t;if(m.to!==b.e+b.x||t>=ms){delete this.run[id];continue}
+   const x=m.dx*w,y=m.dy*w,p=v=>`${x*v}px ${y*v}px`,h=b.el.closest('.hx'),z=h.style.zIndex;h.style.zIndex=9;
+   const an=b.el.animate(acc===BOARD?[{translate:p(1),rotate:'0deg'},{translate:p(.6),rotate:(x>0?-8:8)+'deg',offset:.3},{translate:'0 0',rotate:'0deg'}]:[{translate:p(1)},{translate:`${x*.5}px ${y*.5-w*.022}px`,offset:.5},{translate:'0 0'}],{duration:ms,easing:'cubic-bezier(.35,.1,.25,1)'});an.currentTime=t;an.onfinish=()=>h.style.zIndex=z;
+   if(m.fresh){m.fresh=0;if(acc===HALO)Spark.follow(b.el,ms);if(acc===BOARD)SFX.play('roll')}
+  }
+ }
+};
 function toast(s,snd='deny'){clearTimeout(tt);$('toast').textContent=s;$('toast').classList.add('show');SFX.play(snd);tt=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 function audioButton(){return circle(volume?'sound':'mute',volume?'효과음 끄기':'효과음 켜기','audioToggle(this)')}
 function audioToggle(b){volume=!volume;b.outerHTML=audioButton();if(volume)SFX.play('turn');else SFX.cut()}
@@ -164,7 +197,7 @@ function board(e,o={}){
  const cell=j=>{
   const t=e.tiles[j],[x,y]=HEXAT[j],here=(o.ps||[]).filter(p=>p.x===j&&p.e===e.id&&!p.lost),can=o.can?.(j);
   const marks=!t?'':(t.guard?.includes(56)?'<em>방벽</em>':'')+(t.guard?.includes(57)?'<em>요새</em>':'')+(t.guard?.includes(59)?'<em>보존</em>':'')+(t.block!=null?'<em class="bad">봉쇄</em>':'');
-  return `<button type="button" ${o.click?`onclick="cell(${j})"`:'tabindex="-1"'} class="hx ${j===6?'core':''} ${j===1||j===2?'rs':''} ${can?'can':''} ${o.me!=null&&here.some(p=>p.id===o.me)?'here':''}" data-k="${e.id}:${j}" style="left:${x/4.76}%;top:${y/4.46}%;z-index:${y/48+1};--o:${j===6?0:j+1};--owner:${t&&t.owner>=0?pc[t.owner]:'transparent'}" aria-label="${t?place(t)+' · '+(t.owner>=0?'P'+(t.owner+1)+' 영향력 '+t.v:'중립'):eraTitle(e)+' 중앙'}${can?' · 이동 가능':''}${here.length?' · '+here.map(p=>'P'+(p.id+1)).join(', ')+' 위치':''}"><img class="tile" src="${art(t?'reg'+placeId(t):midKey(e))}" alt="" draggable="false">${t&&t.owner>=0?`<img class="own" src="${art('p_flag'+t.owner)}" alt="" draggable="false"><b class="inf">${t.v}</b>`:''}${marks?`<span class="mk">${marks}</span>`:''}${j===6&&e.id===7&&o.legacy?`<img class="gift" src="${art('p_gift')}" alt="보급 토큰" draggable="false">`:''}${here.map((p,n)=>`<img class="hp ${p.id===o.me?'me':''}" src="${art('pawn'+p.id)}" alt="" style="left:${STAND[here.length][n]}%" draggable="false">`).join('')}</button>`
+  return `<button type="button" ${o.click?`onclick="cell(${j})"`:'tabindex="-1"'} class="hx ${j===6?'core':''} ${j===1||j===2?'rs':''} ${can?'can':''} ${o.me!=null&&here.some(p=>p.id===o.me)?'here':''}" data-k="${e.id}:${j}" style="left:${x/4.76}%;top:${y/4.46}%;z-index:${y/48+1};--o:${j===6?0:j+1};--owner:${t&&t.owner>=0?pc[t.owner]:'transparent'}" aria-label="${t?place(t)+' · '+(t.owner>=0?'P'+(t.owner+1)+' 영향력 '+t.v:'중립'):eraTitle(e)+' 중앙'}${can?' · 이동 가능':''}${here.length?' · '+here.map(p=>'P'+(p.id+1)).join(', ')+' 위치':''}"><img class="tile" src="${art(t?'reg'+placeId(t):midKey(e))}" alt="" draggable="false">${t&&t.owner>=0?`<img class="own" src="${art('p_flag'+t.owner)}" alt="" draggable="false"><b class="inf">${t.v}</b>`:''}${marks?`<span class="mk">${marks}</span>`:''}${j===6&&e.id===7&&o.legacy?`<img class="gift" src="${art('p_gift')}" alt="보급 토큰" draggable="false">`:''}${here.map((p,n)=>`<img class="hp ${p.id===o.me?'me':''}" data-p="${p.id}" src="${art('pawn'+p.id)}" alt="" style="left:${STAND[here.length][n]}%" draggable="false">`).join('')}</button>`
  };
  return `<div class="board ${frozen(e)?'stasis':''}">${[6,0,1,2,3,4,5].filter(j=>j===6||!G?.scn?.tiles||G.scn.tiles.includes(j)).map(cell).join('')}${e.tiles.map((t,j)=>G?.scn?.tiles&&!G.scn.tiles.includes(j)?'':`<span class="nm" style="left:${(HEXAT[j][0]+NAMEAT[j][0])/4.76}%;top:${(HEXAT[j][1]+NAMEAT[j][1])/4.46}%;--f:var(--c${t.id%5})">${place(t)}</span>`).join('')}</div>`
 }
@@ -183,7 +216,7 @@ function expertRows(v,detail=false){
  const bits=fieldMask(v);
  return `<div class="fields ${detail?'detailed':''}">${specialties.map((k,i)=>{
   const seen=fieldCount(v,k,bits),ok=seen>=3;
-  if(!detail)return `<span class="${ok?'won':''}" style="--f:var(--c${k})" title="${fields[k]} 계열 ${seen}종"><b>${fields[k]}</b><i>${seq(3).map(n=>`<u class="${n<seen?'on':''}"></u>`).join('')}</i></span>`;
+  if(!detail)return `<span class="${ok?'won':''}" style="--f:var(--c${k})" data-tip="${fields[k]} 계열 ${seen}종"><b>${fields[k]}</b><i>${seq(3).map(n=>`<u class="${n<seen?'on':''}"></u>`).join('')}</i></span>`;
   return `<div class="fieldRow ${ok?'won':''}" style="--f:var(--c${k})"><b>${fields[k]}</b><p>${seq(4).map(n=>`<span class="${hasType(bits,k+5*n)?'hit':''}">${places[k*4+n]}</span>`).join('')}</p><em>${ok?'+4':seen+' / 3'}</em></div>`
  }).join('')}</div>`
 }
@@ -396,10 +429,10 @@ function guide(){
  ],
  [
   "골드, 캐릭터와 상점",
-  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를, 시나리오의 장을 처음 마치면 10~60골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 캐릭터는 비행사로 시작하고, AI 대전에서 조건을 채우면 나머지를 쓸 수 있습니다. 조건은 캐릭터 선택창에 나옵니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
+  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를, 시나리오의 장을 처음 마치면 10~80골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 캐릭터는 비행사로 시작하고, AI 대전에서 조건을 채우면 나머지를 쓸 수 있습니다. 조건은 캐릭터 선택창에 나옵니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
  ]
 ];
- readPopup('게임 가이드',`<div class="book">${rules.map(([a,b],i)=>`<details ${i===2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">설정집 PDF 받기</a></div>`,true)
+ readPopup('게임 가이드',`<div class="book">${rules.map(([a,b],i)=>fold(a,`<p>${b}</p>`,i===2)).join('')}${btn('설정집 PDF 받기','getBook()')}</div>`,true)
 }
 const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응',taint:'시간오염 대응'};
 function aiCanRun(){
@@ -414,7 +447,7 @@ function commit(a){
  if(!a)return;
  if(net){if(net.busy)return;roomCommand({kind:'play',action:a});return}
  if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
- if(!actor().ai&&!Scn.ok(a)){toast(Scn.headline?.()?'한편에게 해가 되는 행동입니다.':'지금은 퀘스트에 적힌 일을 먼저 해 보세요.');return}
+ if(!actor().ai&&!Scn.ok(a)){toast(Scn.headline?.()?'그러면 라크가 손해를 봅니다.':'지금은 퀘스트에 적힌 일을 먼저 해 보세요.');return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
  if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow='';document.body.classList.remove('docked','slabbed')}
  const medals=Honors.before(a);Scn.act(a)||act(a);medals?.();Wallet.watch();Wallet.settle();Honors.pay();Wallet.reveal();save();
@@ -466,13 +499,14 @@ function render(){
  let previous=$('hand')?.scrollLeft||0,previousTop=$('hand')?.scrollTop||0;
  const act_=(typ,i,s,extra='')=>`<button class="key a-${typ}" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,20)}<b>${s}</b><small>${extra}</small></button>`,mine_=tile(p.e,p.x)?.owner===p.id&&p.x!==6;
  const idle=active&&!actions.some(a=>a.type!=='end')||active&&!G.ap,note=[p.lost?'시간미아':'',frozen(E(p.e))?'투자 금지':p.dirt>=7?'워프·투자 금지':p.dirt>=4?'워프 금지':'',...p.lock.map(k=>D[k].name)].filter(Boolean).join(' · ');
+Motion.keep();
  root.innerHTML=`<div class="game${net||Scn.n?' online':''}${Scn.lite?' scn s'+Scn.n:Scn.n?' duel s'+Scn.n:''}">
  <img class="sky" src="${art(posterKey(e))}" alt="" draggable="false">
  <header class="rail"><button class="rnd" onclick="viewRoundOrder()" aria-label="${G.round}라운드, ${sub===1?'첫':'두 번째'} 바퀴. 순서 보기"><b>${G.round}</b><span>/ ${lastRound()} 라운드</span><i class="${sub===1?'':'two'}"><u></u><u></u></i></button>
  <nav id="eraStrip" data-focus="${focus}" class="timeline" aria-label="과거부터 미래까지 시간순으로 정렬된 시대" style="--eras:${timeline().length}">${timeline().map(z=>`<button class="${z.id===focus?'current':''} ${z.id===p.e&&!p.lost?'at':''} ${frozen(z)?'frozen':''} ${z.tiles.length?'':'hid'} ${Scn.eraMark?.(z.id)||''}" ${z.king>=0?`style="--king:${pc[z.king]}"`:''} onclick="look(${z.id})" ${z.tiles.length?'':'disabled'}><img class="tart" src="${art(posterKey(z))}" alt="" draggable="false"><span class="pips">${peopleAt(z.id).map(o=>`<img src="${art('pawn'+o.id)}" alt="${nm(o)}" draggable="false">`).join('')}</span><b>${ename(z.id)}</b><small>${[z.protected?'보호':'',!z.tiles.length?'미공개':frozen(z)?'정체':z.king>=0?nm(P(z.king))+' 지배':z.seen.includes(z.alt)&&!Scn.lite?'개변 완료':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></button>`).join('')}</nav>
- <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="circle speed ${fast?'on':''}" title="AI 속도" aria-label="AI 속도 ${fast?5:1}배" onclick="fast=!fast;render()">×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}</span>${circle('history','진행 기록','historyView()')}${circle('menu','메뉴','menuView()')}</div></header>
+ <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="circle speed ${fast?'on':''}" data-tip="AI 속도" aria-label="AI 속도 ${fast?5:1}배" onclick="fast=!fast;render()">×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}</span>${circle('history','진행 기록','historyView()')}${circle('menu','메뉴','menuView()')}</div></header>
  ${Scn.n?Scn.bar():net?`<button class="strip" onclick="onlineInfo()"><b>${onlinePaused()?net.data.players.filter(p=>!p.online).map(p=>esc(p.name)).join(', ')+' 재접속 대기':actor().id===viewer?(forced?phases[forced.kind]:'내 차례'):nm(actor())+(forced?' 선택 중':' 차례')}</b><span>${esc(net.title)}</span></button>`:''}
- <aside class="crew">${Scn.lite?Scn.log():`<div class="roster">${orderOfRound().map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''} ${o.id===viewer?'mine':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><b>${nm(o)}</b><small>${o.lost?'시간미아':ename(o.e)}</small><span class="metrics"><i title="토큰">${icon('coin',13)}${o.money}</i><i class="${o.dirt>=7?'bad':o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',13)}${o.dirt}</i><i title="지역">${icon('pin',13)}${owned(o).length}</i><i title="손패">${icon('cards',13)}${o.hand.length}</i></span></button>`).join('')}</div>${Scn.n?Scn.log():boardGoals()}`}</aside>
+ <aside class="crew">${Scn.lite?Scn.log():`<div class="roster">${orderOfRound().map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''} ${o.id===viewer?'mine':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><b>${nm(o)}</b><small>${o.lost?'시간미아':ename(o.e)}</small><span class="metrics"><i data-tip="토큰">${icon('coin',13)}${o.money}</i><i class="${o.dirt>=7?'bad':o.dirt>=4?'warn':''}" data-tip="시간오염">${icon('drop',13)}${o.dirt}</i><i data-tip="지역">${icon('pin',13)}${owned(o).length}</i><i data-tip="손패">${icon('cards',13)}${o.hand.length}</i></span></button>`).join('')}</div>${Scn.n?Scn.log():boardGoals()}`}</aside>
  <section class="map"><div class="where"><b>${ename(focus)}</b><small>${[e.king>=0?(P(e.king).name==='나'?'내가':josa(nm(P(e.king)),'이','가'))+' 지배':'',e.protected?'개변 보호':'',frozen(e)?Math.min(lastRound(),e.until)+'라운드까지 정체':focus===7&&G.legacy?'보급 토큰 '+G.legacy:''].filter(Boolean).join(' · ')}</small></div>
  <div class="hexgrid">${board(e,{ps:G.ps,me:p.id,legacy:G.legacy,click:1,can:j=>active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j)})}</div>${focus!==p.e&&!p.lost?`<button class="btn backTo" onclick="look(${p.e})">${auto?nm(p)+' 위치로':'내 위치로'}</button>`:''}</section>
  <aside class="console" id="actionPanel" style="--pc:${pc[p.id]}">
@@ -484,11 +518,11 @@ function render(){
  ${auto?`<div class="thinking">${onlinePaused()?'재접속 대기 중':nm(actor())+' 행동 중'}</div>`:forced?btn(phases[forced.kind],'decision()','primary big'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()',(idle||p.lost?'primary ':'')+'big endTurn',!Scn.ok({type:'end'}))}
  <button class="latest" onclick="historyView()">${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</button>
  </aside>
- <section class="rack"><span class="count" title="손패는 8장까지 가질 수 있습니다">손패 ${v.hand.length} / 8</span>
+ <section class="rack"><span class="count" data-tip="손패는 8장까지 가질 수 있습니다">손패 ${v.hand.length} / 8</span>
  <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&uPlays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section></div>`;
  if(v){$('hand').scrollLeft=previous;$('hand').scrollTop=previousTop}
  if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)&&!modal?cardTip.show(el,cardTip.pin):cardTip.hide()}
- positionEras(oldEra===String(focus)?oldOffset:null);
+ positionEras(oldEra===String(focus)?oldOffset:null);Motion.play();
  Scn.mark();
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;if(Scn.tick())return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
@@ -683,12 +717,12 @@ function selectAction(i){
  if(k===47&&pending()?.kind==='bid'){
   popup('긴급 증원',`<div class="notice">${defensePrompt(pending())}</div>
   <label class="pickLabel" for="amount">추가로 투자할 토큰 · ${a.min===a.max?a.min:a.min+'~'+a.max}개</label>
-  <div class="number">${btn('−','adjust(-1)')}<input id="amount" data-index="${i}" type="number" inputmode="numeric" step="1" value="${a.n}" min="${a.min}" max="${a.max}" oninput="previewAmount(${i})">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
+  <div class="number">${btn('−','adjust(-1)')}<input id="amount" data-index="${i}" type="text" inputmode="numeric" autocomplete="off" value="${a.n}" min="${a.min}" max="${a.max}" oninput="previewAmount(${i})">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
   <div class="notice reinforcePreview" id="reinforcePreview" aria-live="polite">${reinforcementText(a,a.n)}</div>
   ${btn('증원 확정','confirmN('+i+')','primary big')}${btn('다른 대응 선택','decision()','big')}`);
   return
  }
- popup(a.type==='bid'?'영향력 투자':D[a.card].name,`<p>${esc(a.label)}<br>선택 범위 ${a.min}~${a.max}개</p><div class="number">${btn('−','adjust(-1)')}<input id="amount" aria-label="토큰 수" type="number" inputmode="numeric" value="${a.n}" min="${a.min}" max="${a.max}">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
+ popup(a.type==='bid'?'영향력 투자':D[a.card].name,`<p>${esc(a.label)}<br>선택 범위 ${a.min}~${a.max}개</p><div class="number">${btn('−','adjust(-1)')}<input id="amount" aria-label="토큰 수" type="text" inputmode="numeric" autocomplete="off" value="${a.n}" min="${a.min}" max="${a.max}">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
  <div class="notice">${a.type==='bid'?'현재 영향력 '+t.v+' · 보유 토큰 '+now().money+'개'+(a.mult===2?' · 투자량의 2배 적용':'')+'<br>상대가 방어에 성공해도 투자한 토큰은 돌려받지 못합니다.':D[a.card].desc}</div>${btn('확정','confirmN('+i+')','primary big')}`)
  }else commit(a)
 }
@@ -778,13 +812,13 @@ let bgmOn=0,bgmFade=null,bgmNext=-1,titleAt=0;
 theme.volume=.32;
 function musicButton(){
  const on=bgmEnabled&&!theme.paused;
- return `<button id="bgButton" class="circle musicSwitch ${on?'musicOn':''}" aria-label="${on?'배경음악 끄기':'배경음악 재생'}" title="${on?'배경음악 끄기':'배경음악 재생'}" aria-pressed="${on}" onclick="toggleMusic()">${icon('music')}</button>`
+ return `<button id="bgButton" class="circle musicSwitch ${on?'musicOn':''}" aria-label="${on?'배경음악 끄기':'배경음악 재생'}" data-tip="${on?'배경음악 끄기':'배경음악 재생'}" aria-pressed="${on}" onclick="toggleMusic()">${icon('music')}</button>`
 }
 function reflectMusic(){
  const el=$('bgButton');if(!el)return;
  const on=bgmEnabled&&!theme.paused,label=on?'배경음악 끄기':'배경음악 재생';
  el.classList.toggle('musicOn',on);
- el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',label);el.title=label
+ el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',label);el.dataset.tip=label
 }
 // 소리 크기를 천천히 바꾼다. iPhone은 크기를 바꿀 수 없어 바로 넘어간다
 function fadeMusic(to,ms,then){
@@ -826,12 +860,12 @@ function toggleVoice(){
 }
 function movie(){
  stopVoice();theme.pause();
- readPopup('룰 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=360" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
- <div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
+ readPopup('룰 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" playsinline disablepictureinpicture preload="auto" onclick="Player.toggle()" poster="${$('portalBackdrop').src}" src="rules.mp4?v=360" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
+ ${Player.html()}<div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
  <div class="readAlong" id="readAlong"></div>
  <span id="voiceState" hidden></span>
  <div class="chapterlist">${lessons.map(([title],i)=>`<button onclick="seekLesson(${i})"><small>${Math.floor(cueTimes[i]/60)}:${String(Math.floor(cueTimes[i])%60).padStart(2,'0')}</small>${title}</button>`).join('')}</div>
- <details><summary>자막 전체 보기</summary>${lessons.map(([a,b,c,d])=>`<h3>${b}</h3><p>${c} ${d}</p>`).join('')}</details></div>`,true);
+ ${fold('자막 전체 보기',lessons.map(([a,b,c,d])=>`<h3>${b}</h3><p>${c} ${d}</p>`).join(''))}</div>`,true);
  const v=narration=$('lesson');let last=-1,lastLine=-1;
  v.onvolumechange=()=>{
   if(narration!==v)return;
@@ -849,10 +883,25 @@ function movie(){
   const line=Number(v.currentTime>=cueMids[i]);
   if(lastLine!==2*i+line){$('readAlong').textContent=lessons[i][2+line];lastLine=2*i+line}
  };
- v.ontimeupdate();
+ v.ontimeupdate();Player.wire(v);
  v.onerror=()=>{if(narration===v)$('nowlesson').textContent='영상을 열 수 없습니다. 파일을 확인해 주세요.'};
  v.play().catch(()=>{if(narration===v)$('voiceState').textContent='재생 버튼을 누르면 해설이 시작됩니다.'})
 }
+// 영상 조작부. 브라우저가 그려 주는 조작부 대신 쓴다
+const Player={
+ html:()=>`<div class="vplay"><button type="button" class="circle" id="plPlay" aria-label="재생" onclick="Player.toggle()"></button><div class="plBar" id="plBar" role="slider" tabindex="0" aria-label="영상 위치" aria-valuemin="0"><i></i></div><span id="plTime">0:00</span></div>`,
+ time:t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,
+ toggle(){const v=$('lesson');if(v)v.paused?v.play().catch(()=>{}):v.pause()},
+ wire(v){
+  const bar=$('plBar'),b=$('plPlay'),show=()=>{if(!bar.isConnected)return;const d=v.duration||0;bar.firstChild.style.width=(d?v.currentTime/d*100:0)+'%';bar.setAttribute('aria-valuemax',Math.round(d));bar.setAttribute('aria-valuenow',Math.round(v.currentTime));bar.setAttribute('aria-valuetext',this.time(v.currentTime));$('plTime').textContent=this.time(v.currentTime)+' / '+this.time(d)},state=()=>{if(!b.isConnected)return;b.innerHTML=icon(v.paused?'play':'pause');b.setAttribute('aria-label',v.paused?'재생':'멈추기')};
+  for(const e of['timeupdate','durationchange','seeked'])v.addEventListener(e,show);for(const e of['play','pause','ended'])v.addEventListener(e,state);
+  const at=e=>{const r=bar.getBoundingClientRect();if(v.duration)v.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*v.duration};
+  bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);at(e);bar.onpointermove=at};bar.onpointerup=bar.onpointercancel=()=>{bar.onpointermove=null};
+  bar.onkeydown=e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+d))}else if(e.key===' '||e.key==='Enter'){e.preventDefault();this.toggle()}};
+  show();state()
+ }
+};
+function getBook(){const a=document.createElement('a');a.href='book.pdf?v=360';a.download='TIME_PARADOX.pdf';a.click()}
 function seekLesson(i){const v=$('lesson');if(v){v.currentTime=cueTimes[i]+.01;v.play().catch(()=>{})}}
 // ── 손패와 지도 터치 ──
 // 카드: 눌렀다 떼면(길이는 상관없다) 사용 창이 열린다. 오래 대고 있거나 옆으로 밀면 설명이 뜨고, 뗀 뒤에도 '사용하기' 단추와 함께 남는다.
@@ -916,7 +965,13 @@ document.addEventListener('click',e=>{
  if(e.target.closest?.('.handcard'))cardTip.hide();
  if(e.detail&&!modal&&e.target.closest?.('.hexgrid')){e.preventDefault();e.stopImmediatePropagation();const j=tileAt(e.clientX,e.clientY);if(j>=0)cell(j)}
 },true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.handcard,.hexgrid'))e.preventDefault()});
+// 웹 페이지처럼 보이는 동작을 막는다: 그림 끌기, 오른쪽 메뉴, 길게 눌러 저장. 글을 쓰는 칸은 그대로 둔다
+document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,textarea'))e.preventDefault()});
+document.addEventListener('dragstart',e=>e.preventDefault());
+// 마우스를 올리면 나오는 이름표
+const nameTag=()=>{let t=$('nameTag');if(!t){t=document.createElement('div');t.id='nameTag';t.setAttribute('aria-hidden','true');document.body.append(t)}return t};
+document.addEventListener('pointerover',e=>{const o=e.pointerType==='mouse'&&e.target.closest?.('[data-tip]');if(!o){$('nameTag')?.classList.remove('on');return}const t=nameTag(),r=o.getBoundingClientRect();t.textContent=o.dataset.tip;t.classList.add('on');const w=t.offsetWidth,h=t.offsetHeight,y=r.bottom+8+h>innerHeight?r.top-h-8:r.bottom+8;t.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';t.style.top=y+'px'});
+document.addEventListener('pointerdown',()=>$('nameTag')?.classList.remove('on'),true);
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('.handcard[data-card]');if(el&&el.matches(':focus-visible')&&!touch.kind)cardTip.show(el)});
 addEventListener('scroll',()=>{if(!cardTip.pin||touch.kind)cardTip.hide()},{passive:true});
 home();
