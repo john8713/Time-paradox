@@ -83,7 +83,7 @@ const Scn=(()=>{
    el.innerHTML=`<div class="stage"><div class="talkBgs"></div><div class="talkWho l"><img alt="" src="${BLANK}"><i></i></div><div class="talkWho r"><img alt="" src="${BLANK}"><i></i></div></div>
    <div class="band"><div class="plate"><b></b><span class="org"></span><span class="job"></span></div><div class="say"><p aria-live="polite"></p><div class="talkAsk" role="group" aria-label="대답" hidden></div></div><i class="nextMark" aria-hidden="true"></i>
    <div class="talkCtl"><button type="button" class="circle" data-c="auto" title="자동 진행" aria-label="자동 진행" aria-pressed="${auto_}">${icon('auto',19)}</button><button type="button" class="circle" data-c="log" title="대화 기록" aria-label="대화 기록">${icon('history',19)}</button><button type="button" class="circle" data-c="skip" title="건너뛰기" aria-label="이 대화 건너뛰기">${icon('skip',19)}</button></div></div><div class="fadeCut"></div>`;
-   document.body.append(el);root.inert=true;talk_=end;
+   document.body.append(el);root.inert=true;talk_=end;if(live)syncMusic();
    const $q=s=>el.querySelector(s),plate=$q('.plate'),text=$q('.say p'),L=$q('.l'),R=$q('.r'),ask=$q('.talkAsk'),bgs=$q('.talkBgs'),stage=$q('.stage'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
    el.classList.toggle('auto',auto_);$q('[data-c=auto]').classList.toggle('on',auto_);
    // 장면 바꾸기: 같은 곳이면 그대로, 다른 곳이면 짧게 어두워졌다가 새 장면이 천천히 다가온다
@@ -121,7 +121,7 @@ const Scn=(()=>{
    }
    function ctl(k){if(k==='skip')return end();if(k==='log')return book();auto_=!auto_;const b=$q('[data-c=auto]');b.classList.toggle('on',auto_);b.setAttribute('aria-pressed',auto_);el.classList.toggle('auto',auto_);if(auto_&&!typing&&!asking)full(cur);else clearTimeout(wait)}
    function key_(e){const go=()=>{e.preventDefault();e.stopImmediatePropagation()};if(e.key==='Escape'){go();logging?book():end()}else if(e.key==='l'||e.key==='L'){go();book()}else if(e.key==='a'||e.key==='A'){go();ctl('auto')}else if(asking&&/^[1-9]$/.test(e.key)&&ask.children[e.key-1]){go();ask.children[e.key-1].click()}else if(asking&&/^Arrow(Up|Down)$/.test(e.key)){go();const l=[...ask.children],n=l.indexOf(document.activeElement)+(e.key==='ArrowUp'?-1:1);l[(n+l.length)%l.length].focus()}else if(!asking&&!logging&&['Enter',' ','ArrowRight'].includes(e.key)&&!e.target.closest?.('[data-c]')){go();next()}}
-   function end(){if(done||talk_!==end)return;done=true;talk_=null;typing_++;clearTimeout(wait);removeEventListener('keydown',key_,true);root.inert=modal;busy=false;if(calm)el.remove();else{el.style.pointerEvents='none';el.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>el.remove();el.id='talkOut'}ok()}
+   function end(){if(done||talk_!==end)return;done=true;talk_=null;typing_++;clearTimeout(wait);removeEventListener('keydown',key_,true);root.inert=modal;busy=false;if(calm)el.remove();else{el.style.pointerEvents='none';el.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>el.remove();el.id='talkOut'}if(live)syncMusic();ok()}
    el.onclick=e=>{const b=e.target.closest('[data-c]');if(b)return ctl(b.dataset.c);if(e.target.closest('.talkLog'))return;next()};addEventListener('keydown',key_,true);
    const need=[...new Set(lines.flatMap(l=>l.ask?[]:[l[0]]).filter(c=>c!=null))];need.forEach(c=>face(c,'calm').catch(()=>{}));next()
   })
@@ -153,8 +153,8 @@ const Scn=(()=>{
  // ── 진행 ──
  async function start(n){
   if(n>Wallet.scn+1||!STORY[n])return;
-  if(modal)closeModal(false);leave();clearEffects();clearTimeout(timer);screen='scene';document.body.className='telling';root.innerHTML='';scrollTo(0,0);syncMusic();page=n;
-  const run=live={},s=STORY[n];hist=[];
+  if(modal)closeModal(false);leave();clearEffects();clearTimeout(timer);screen='scene';document.body.className='telling';root.innerHTML='';scrollTo(0,0);page=n;
+  const run=live={},s=STORY[n];hist=[];syncMusic();
   if(s.match)return match(n,run);if(n>12)return wild(n,run);if(n===6)return tour(run);if(n===9)return isle(run);
   await talk(s.open,s.bg);if(live!==run)return;PLAY[n].set();steps=PLAY[n].steps();launch()
  }
@@ -272,7 +272,7 @@ const Scn=(()=>{
  function film(FILM=FILMS[5]){
   return new Promise(ok=>{
    busy=true;let i=-1,t,over_=false;const el=document.createElement('div');el.id='film';el.setAttribute('role','dialog');el.setAttribute('aria-label','이야기 영상');
-   el.innerHTML=`<div class="filmShots"></div><div class="filmBar top"></div><div class="filmBar"></div><div class="filmText" aria-live="polite"><b></b><p></p></div><button type="button" class="circle talkSkip" title="건너뛰기" aria-label="영상 건너뛰기">${icon('skip')}</button>`;document.body.append(el);root.inert=true;talk_=end;
+   el.innerHTML=`<div class="filmShots"></div><div class="filmBar top"></div><div class="filmBar"></div><div class="filmText" aria-live="polite"><b></b><p></p></div><button type="button" class="circle talkSkip" title="건너뛰기" aria-label="영상 건너뛰기">${icon('skip')}</button>`;document.body.append(el);root.inert=true;talk_=end;if(live)syncMusic();
    const shots=el.firstChild,cap=el.querySelector('.filmText p'),who=el.querySelector('.filmText b');['tb_out1.jpg','tb_out2.webp','tb_out3.webp','tb_jars.jpg','tb_jarcu.jpg','tb_office.jpg','tb_ceo.jpg','tb_ceo0.jpg','isle.jpg','mid.jpg',...FILM.map(x=>x.bg).filter(b=>/\./.test(b||''))].forEach(f=>{new Image().src=f+'?v=1'});
    const pic=b=>`<div class="fl" style="background-image:url('${url(b)}')"></div>`;
    function next(){
@@ -339,10 +339,10 @@ const Scn=(()=>{
   }catch(e){if(e)throw e;return}
   busy=false;drawWalk()
  }
- function enter(k){Object.assign(walk,{k,map:maps(k)});walk.at=walk.w?walk.w.at:walk.map.at;walk.g=0;screen='walk';document.body.className='play walking';viewer=-1;drawWalk();setTimeout(()=>{if(walk&&!busy)banner(active())},250)}
+ function enter(k){Object.assign(walk,{k,map:maps(k)});walk.at=walk.w?walk.w.at:walk.map.at;walk.g=0;screen='walk';document.body.className='play walking';syncMusic();viewer=-1;drawWalk();setTimeout(()=>{if(walk&&!busy)banner(active())},250)}
  function drawWalk(){
   const m=walk.map,V=walk.w&&Wild.W[walk.n],sw=walk.w,go=V?Wild.can(walk.n,sw):m.near[walk.at]||[],hots=V?.hot?.(sw)||[],hot=walk.k==='sneak'?[ROUTE[walk.g],ROUTE[(walk.g+1)%5]]:walk.k==='isle'?[null,FLOOD[walk.t+1]]:[],wet=i=>walk.wet?.includes(i),gone=i=>V?.gone?.(sw,i),pic=(t,i)=>{const g=gone(i)||V?.pic?.(sw,i);return g?'cr_'+(Array.isArray(g)?g[0]:g):t[2]},isHot=i=>V?hots.includes(i)&&!gone(i):(walk.k==='sneak'||walk.k==='isle')&&i===hot[1]&&!wet(i),was=root.querySelector('.walkMap')?.scrollLeft,quiet=(t,i)=>V&&!V.tag?.(sw,i)&&(gone(i)||/^(들판|바위터|소철숲|절벽|강가|풀밭|언덕)$/.test(t[3])||t[3]==='고사리밭'&&walk.n!==13);
-  root.innerHTML=`<div class="walkBack" style="background-image:url('${walk.k==='road'?'tb_out1.jpg':walk.k==='tour'?'tb_lobby.jpg':V?V.bg:walk.k==='isle'?'isle.jpg':'tb_office.jpg'}?v=1')"></div><div class="walk ${walk.k}">${bar()}<header class="walkTop"><b>${STORY[walk.n].place}</b><div class="tools">${circle('close','나가기','Scn.quit()')}</div></header>
+  root.innerHTML=`<div class="walkBack" style="background-image:url('${walk.k==='road'?'tb_out1.jpg':walk.k==='tour'?'tb_lobby.jpg':V?V.bg:walk.k==='isle'?'isle.jpg':'tb_office.jpg'}?v=1')"></div><div class="walk ${walk.k}">${bar()}<header class="walkTop"><b>${STORY[walk.n].place}</b><div class="tools">${bgmNow()?musicButton():''}${circle('close','나가기','Scn.quit()')}</div></header>
   <div class="walkBody">${log_()}<div class="walkMap"><div class="walkBoard" style="--w:${m.w};--h:${m.h}">${m.tiles.map((t,i)=>t?`<div class="wt ${go.includes(i)&&!busy&&!wet(i)?'can':''} ${isHot(i)?'hot':''} ${wet(i)?'wet':''}" style="left:${t[0]/m.w*100}%;top:${t[1]/m.h*100}%;z-index:${Math.round(t[1]/48)+1}"><img alt="" src="${art(wet(i)?'is_sea':pic(t,i))}" draggable="false"><button type="button" data-t="${i}" onclick="Scn.step(${i})" aria-label="${t[3]}${go.includes(i)?' · 이동 가능':''}"></button></div>${quiet(t,i)?'':`<span class="wn ${walk.seen?.includes(i)||V?.mark?.(sw,i)?'ok':''}" style="left:${(t[0]+100)/m.w*100}%;top:${(t[1]+(walk.k==='road'||walk.k==='isle'?236:V?206:214))/m.h*100}%">${wet(i)?'잠김':gone(i)?.[1]||t[3]}${V?.tag?.(sw,i)?` <b>${V.tag(sw,i)}</b>`:''}</span>`}`:'').join('')}
   ${(V?.figs?.(sw)||[]).map(([im,at,nm,c])=>figure(at,'dino '+c+' '+im,nm,im)).join('')}${figure(walk.at,'me')}${walk.k==='sneak'?figure(ROUTE[walk.g],'guard'):''}</div>${walk.k==='sneak'||V?.wait?`<button type="button" class="btn walkWait" onclick="Scn.step(${walk.at})">${V?'제자리에 있기':'숨죽이고 기다리기'}</button>`:''}</div></div></div>`;
   if(V){const b=root.querySelector('.walkMap');b.scrollLeft=was??0;b.scrollTo({left:(m.tiles[walk.at][0]+100)/m.w*b.scrollWidth-b.clientWidth/2,behavior:was==null?'auto':'smooth'})}
@@ -381,7 +381,7 @@ const Scn=(()=>{
  // ── 저장 ── 대결하는 장만 이어할 수 있다. 다른 장은 몇 분이면 끝나므로 처음부터 한다
  function save_(){if(!stage().match||G.done)return;try{localStorage.setItem(KEY,JSON.stringify(withMissionCodes(G)))}catch{}}
  function saved(){try{const g=JSON.parse(localStorage.getItem(KEY));return g?.scn&&STORY[g.scn.n]?.match&&!g.done&&g.edition===EDITION&&g.ps.length===STORY[g.scn.n].foes.length+1&&decodeMissions(g)?g:null}catch{return null}}
- function resume_(){const g=saved();if(!g)return;leave();live={};steps=[];G=g;if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}launch()}
+ function resume_(){const g=saved();if(!g)return;leave();live={};page=g.scn.n;steps=[];G=g;if(['hit','bid','lost','taint'].includes(pending()?.kind)){settle();check()}launch()}
  function leave(){live=null;walk=null;const f=talk_;talk_=null;typing_++;for(const id of['talk','talkOut','bark','film','questNote'])document.getElementById(id)?.remove();busy=false;if(f)root.inert=false;steps=[]}
 
  // ── 장을 옆으로 넘기는 화면 ──
@@ -409,5 +409,5 @@ const Scn=(()=>{
  // 지금 눌러야 할 곳을 빛나게 한다
  function mark(){if(!G?.scn||stage().match||busy)return;const s=now_();if(!s?.on||s.done())return;const c=typeof s.cue==='function'?s.cue():s.cue;if(c&&!pending())document.querySelectorAll(c).forEach(e=>e.classList.add('cue'))}
  return{start,pages,turn,resume:resume_,tick,ok,act:act_,bot:bot_,over,endButtons,done:complete,save:save_,leave,bar,log:log_,list:list_,mark,step,talk,film,quit(){pages(walk?.n||6)},eraMark,face,bigFace,_round:roundTurn,_win:()=>win_(),headline:()=>team()?win_()?'우리 편 승리':'운송부 승리':null,maps,ROUTE,RING,
-  get busy(){return busy},get n(){return G?.scn?.n||0},get lite(){return !!G?.scn&&!STORY[G.scn.n].match},get title(){return Wallet.scn>=LAST?`모두 완료`:`${Wallet.scn+1}장 ${STORY[Wallet.scn+1].name}`},_steps:()=>steps,_end:()=>talk_?.(),_walk:()=>walk}
+  get busy(){return busy},get track(){return live&&!['home','pages','shop'].includes(screen)?page:0},get n(){return G?.scn?.n||0},get lite(){return !!G?.scn&&!STORY[G.scn.n].match},get title(){return Wallet.scn>=LAST?`모두 완료`:`${Wallet.scn+1}장 ${STORY[Wallet.scn+1].name}`},_steps:()=>steps,_end:()=>talk_?.(),_walk:()=>walk}
 })();
