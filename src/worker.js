@@ -4,13 +4,19 @@ export {GameRoom} from './room.js';
 export {PlayerRecord} from './player.js';
 
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-const sameSite=(request,url)=>{const o=request.headers.get('Origin');try{return !o||new URL(o).host===url.host}catch{return false}};
+// 게임을 GitHub Pages(*.github.io)에서 열어도 이 서버를 쓸 수 있다. 쿠키를 쓰지 않으므로 다른 사이트가 남의 계정에 접근할 수는 없다.
+const sameSite=(request,url)=>{const o=request.headers.get('Origin');try{return !o||new URL(o).host===url.host||/^https:\/\/[a-z0-9-]+\.github\.io$/.test(o)}catch{return false}};
+const open=(request,response)=>{const o=request.headers.get('Origin');if(o){response.headers.set('Access-Control-Allow-Origin',o);response.headers.set('Vary','Origin')}return response};
 
 export default{
  async fetch(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/room')return room(request,env,url);
-  if(url.pathname==='/api/account')return account(request,env,url);
+  if(url.pathname==='/api/account'){
+   if(!sameSite(request,url))return json({error:'게임 화면에서 접속하세요.'},403);
+   if(request.method==='OPTIONS')return open(request,new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'}}));
+   return open(request,await account(request,env,url))
+  }
   if(url.pathname.startsWith('/api/'))return json({error:'없는 주소입니다.'},404);
   return media(request,env)
  }

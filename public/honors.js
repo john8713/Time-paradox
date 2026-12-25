@@ -111,7 +111,7 @@ const Honors=(()=>{
  function cabinet(){
   const n=Object.keys(won).filter(k=>honorList[k-1]).length,day=t=>{const d=new Date(t);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
   let id=0;
-  readPopup('훈장 보관함',`<div class="honorHead"><b>${n}<i> / ${honorList.length}</i></b><div class="honorBar"><span style="width:${n/honorList.length*100}%"></span></div><p>AI가 모두 보통 이상인 AI 대전에서 얻습니다. 온라인 대전에서는 얻을 수 없습니다.</p></div>
+  readPopup('훈장 보관함',`<div class="honorHead"><b>${n}<i> / ${honorList.length}</i></b><div class="honorBar"><span style="width:${n/honorList.length*100}%"></span></div><p>AI가 모두 보통 이상인 AI 대전에서 얻습니다.</p></div>
   ${HONORS.map(([g,l])=>`<h3 class="honorGroup">${g}</h3><div class="honors">${l.map(([name,desc])=>{const w=won[++id],g=MEDALGOLD[id-1];return `<article class="honor ${w?'got':''}"><img src="${art('honor'+id)}" alt="" draggable="false"><div><b>${name}</b><p>${desc}</p><small>${goldTag(g)} ${w?day(w.at)+' · '+w.n+'인전':'미획득'}</small></div></article>`}).join('')}</div>`).join('')}`,true)
  }
  // 결산 화면에 이번 판에서 조건을 채운 훈장을 적는다.

@@ -40,6 +40,7 @@ const SFX=(()=>{
   open:t=>{paper(t,.12);osc(t+.03,N.E5,.12,.035,{type:'triangle'})},
   close:t=>{paper(t,.09);osc(t,N.C5,.1,.025,{type:'triangle',to:N.G4})},
   peek:t=>{paper(t,.07)},
+  roar:t=>{osc(t,150,1.0,.34,{type:'sawtooth',to:52,glide:.85,a:.07,lp:620});osc(t+.02,97,1.1,.3,{type:'square',to:38,glide:.9,a:.09,lp:420});noi(t,1.0,.3,'bandpass',520,{to:170,q:1.2,a:.08})},
   deny:t=>{osc(t,185,.11,.13,{type:'square',lp:900});osc(t+.13,147,.17,.13,{type:'square',lp:800})},
   select:t=>{tick(t,.09);osc(t,N.A5,.09,.05,{type:'triangle'})},
   // 내 차례와 알림
@@ -110,7 +111,7 @@ const SFX=(()=>{
   const b=bus,vol=(o.v??1)*(LOUD[n]||1);if(vol!==1){const g=ac.createGain();g.gain.value=vol;g.connect(b);bus=g}
   try{S[n](ac.currentTime+.012+(o.delay||0),1/(o.speed||1),o.e)}catch(e){console.error(e)}bus=b
  }
- const LOUD={jail:.55,lock:.65,guard:.6,protect:.6,block:.62,bomb:.8,collapse:.8,tap:2.6,open:2.2,close:2,peek:2.2,select:3.2,deny:1.5,start:1.7,turn:1.7,alert:1.9,award:1.5,move:1.7,coins:1.7,draw:2,clean:2.2,bid:1.4,end:2.2,cast:1.5,rob:1.7,trans:1.6,freeze:1.4,stasis:1.4,butterfly:2,flow:2,lost:1.7,rest:2,neutral:1.6,restore:1.4,pure:1.5,plunder:1.3,forget:1.6,gain:1.4,boost:1.5};
+ const LOUD={jail:.55,lock:.65,guard:.6,protect:.6,block:.62,bomb:.8,collapse:.8,tap:2.6,open:2.2,close:2,peek:2.2,select:3.2,deny:1.5,roar:1.2,start:1.7,turn:1.7,alert:1.9,award:1.5,move:1.7,coins:1.7,draw:2,clean:2.2,bid:1.4,end:2.2,cast:1.5,rob:1.7,trans:1.6,freeze:1.4,stasis:1.4,butterfly:2,flow:2,lost:1.7,rest:2,neutral:1.6,restore:1.4,pure:1.5,plunder:1.3,forget:1.6,gain:1.4,boost:1.5};
  const nameOf=e=>e.t==='curse'?e.kind:e.t==='open'?'open_':e.t==='guard'&&e.set?'fort':e.t==='ward'?'guard':e.t;
  return{
   play,scene:(e,speed=1,o={})=>play(nameOf(e),{...o,speed,e:e.t==='cast'?{...e,ty:D.find(d=>d.key===e.c)?.type}:e}),

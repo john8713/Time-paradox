@@ -60,7 +60,7 @@ const FX = (() => {
   const size = () => { dpr = Math.min(LITE_ ? 1.25 : 2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr }
   const u = () => Math.min(innerWidth / 1280, innerHeight / 720) // 장면 기준 배율
   // 하단 표제: 인쇄된 표처럼
-  const title = (big, small = '', c = '#ff7a5c') => { const o = q('.fx-title'); if (o) o.remove(); const t = put('fx-title', `<b style="--c:${c}">${big}</b>${small ? `<i>${small}</i>` : ''}`); go(t, [{ transform: 'translate(-50%,140%) rotate(-3deg)' }, { transform: 'translate(-50%,0) rotate(-1deg)' }], 420); return t }
+  const title = (big, small = '', c = '#ff7a5c') => { const o = q('.fx-title'); if (o) o.remove(); const t = put('fx-title', `<b style="--c:${c}">${big}</b>${small ? `<i>${small}</i>` : ''}`); go(t, [{ transform: 'translate(-50%,140%)' }, { transform: 'translate(-50%,0)' }], 420); return t }
   const stamp = (txt, c, st) => { const s = put('fx-stamp', txt, `--c:${c};${st}`); go(s, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(3) rotate(4deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-9deg)' }], 260, { easing: 'cubic-bezier(.6,0,1,1)' }); return s }
 
   // 종잇조각·톱니 입자

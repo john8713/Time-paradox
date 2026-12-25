@@ -1035,9 +1035,11 @@ function roomText(value,limit) {
  const s=value.normalize('NFC').trim();
  return s.length<=limit&&!/[\u0000-\u001f\u007f<>]/u.test(s)?s:'';
 }
+// 부위마다 있는 옷의 수: 모자, 옷, 바지, 신발, 액세서리. shop.js의 GOODS와 같아야 한다.
+const WEARS=[11,10,10,5,10];
 // 겉모습: [캐릭터, 모자, 옷, 바지, 신발, 액세서리]. -1은 캐릭터의 기본 옷.
 function cleanLook(v){
- return Array.isArray(v)&&v.length===6&&v.every((n,i)=>Number.isInteger(n)&&(i?n>=-1&&n<5:n>=0&&n<7))?v.slice():null
+ return Array.isArray(v)&&v.length===6&&v.every((n,i)=>Number.isInteger(n)&&(i?n>=-1&&n<WEARS[i-1]:n>=0&&n<7))?v.slice():null
 }
 // 사람이 고른 캐릭터를 자리에 앉히고, AI에게는 남은 캐릭터를 무작위로 준다.
 function seatLooks(looks){

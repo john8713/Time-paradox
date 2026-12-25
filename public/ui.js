@@ -1,25 +1,22 @@
 "use strict";
 const $=id=>document.getElementById(id),root=$('root'),layer=$('layer');
 const symbols={
- music:'<path d="M9 17.4V5l12-2v12.4M9 9l12-2"/><ellipse cx="5.7" cy="17.8" rx="3.3" ry="2.7"/><ellipse cx="17.7" cy="15.8" rx="3.3" ry="2.7"/>',
- people:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2 20v-1.5a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5V20M16 4.4a3.4 3.4 0 0 1 0 6.5m2 3q4 .6 4 6"/>',
- bot:'<rect x="3" y="7" width="18" height="14" rx="4"/><path d="M12 7V4m-4 9v2m8-2v2M1 12v4m22-4v4"/><circle cx="12" cy="3" r="1"/>',
- book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
- cards:'<rect x="8" y="3.5" width="13" height="17" rx="2"/><path d="m5 5-3 .8L5 21m9.5-12-2.5 3 2.5 3 2.5-3Z"/>',
- sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
- mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
- full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
- close:'<path d="M5 5l14 14M5 19 19 5"/>',menu:'<path d="M3 5h18M3 12h18M3 19h18"/>',
- clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
- coin:'<circle cx="12" cy="12" r="9"/><path d="m12 6 5 6-5 6-5-6z"/>',
- drop:'<path d="M12 2Q5 11 5 15a7 7 0 1 0 14 0Q19 11 12 2ZM9 15q0 2 2 3"/>',
- target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-3 3V3m0 4h4"/>',
- warp:'<ellipse cx="12" cy="12" rx="7" ry="10" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="3" ry="6" transform="rotate(35 12 12)"/>',
- pin:'<path d="M12 22C9 18 4 13 4 9a8 8 0 1 1 16 0c0 4-5 9-8 13Z"/><circle cx="12" cy="9" r="3"/>',
- history:'<path d="M3 4v6h6m-6 0a9 9 0 1 1 1 7M12 7v6l4 2"/>',
- play:'<path d="M6 4v16l13-8z"/>',star:'<path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z"/>'
+ music:'<path d="M9 18V5l11-2v13M9 9l11-2"/><path d="M3 18a3 2.5 0 1 0 6 0 3 2.5 0 1 0-6 0M14 16a3 2.5 0 1 0 6 0 3 2.5 0 1 0-6 0"/>',
+ people:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-3l4-3h6l4 3v3M16 4.5a4 4 0 0 1 0 7M18 15l4 3v3"/>',
+ bot:'<path d="M4 8h16v12H4zM12 8V3M8 13v3M16 13v3M1 12v4M23 12v4"/>',
+ book:'<path d="M12 5 3 3v16l9 2 9-2V3zM12 5v16"/>',
+ cards:'<path d="M8 3h13v17H8zM5 5 2 6l3 15M14.5 8.5 12 11.5l2.5 3 2.5-3z"/>',
+ sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/>',mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6"/>',
+ full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',close:'<path d="M5 5l14 14M5 19 19 5"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="m12 7 4 5-4 5-4-5z"/>',
+ drop:'<path d="M12 3 6 12a7 7 0 1 0 12 0z"/>',target:'<circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>',
+ warp:'<path d="M4 3v18M20 3v18M8 12h8M13 8l4 4-4 4"/>',pin:'<path d="M5 21h14M12 21V3M12 4h8l-2 3 2 3h-8"/>',step:'<path d="M12 20V5M6 11l6-6 6 6"/>',
+ history:'<path d="M5 4h14M5 9h14M5 14h9M5 19h9"/>',play:'<path d="M6 4v16l13-8z"/>',star:'<path d="M12 3l9 4-9 14L3 7zM3 7h18M12 3v18"/>',
+ check:'<path d="M4 12l5 6L20 5"/>',back:'<path d="M14 5l-7 7 7 7"/>',fwd:'<path d="M10 5l7 7-7 7"/>',lock:'<path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/>',skip:'<path d="M4 5v14l8-7zM12 5v14l8-7zM21 5v14"/>',auto:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',user:'<circle cx="12" cy="8" r="4.5"/><path d="M3 21v-2l5-4h8l5 4v2"/>'
 };
-const icon=(n,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[n]+'</svg>';
+const icon=(n,size=20)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">'+symbols[n]+'</svg>';
+const josa=(w,a,b)=>{const c=(w.charCodeAt(w.length-1)-0xAC00)%28;return w+(c>0&&!(c===8&&a==='으로')?a:b)};
+const tick_=n=>`<i class="tk" aria-hidden="true">${icon(n||'check',14)}</i>`,LV=n=>`<span class="ap3" role="img" aria-label="남은 행동력 ${n}">${seq(Math.max(3,n)).map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'),
 btn=(s,fn,cl='',disabled=false)=>`<button class="btn ${cl}" onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`,
 circle=(i,n,f)=>`<button class="circle" title="${n}" aria-label="${n}" onclick="${f}">${icon(i)}</button>`,
@@ -90,30 +87,25 @@ const prologue=[
  ['과거는 기록이 아니다.','아직 끝나지 않은 전쟁이다.']
 ];
 function story(){
- readPopup('게임 스토리',`<article class="prologue"><div class="storySky"><img alt="" src="${$('portalBackdrop').src}"><span>TIME PARADOX</span><h3>${prologue[0][0]}</h3><p>${prologue[0][1]}</p></div>
+ readPopup('프롤로그',`<article class="prologue"><div class="storySky"><img alt="" src="${$('portalBackdrop').src}"><span>TIME PARADOX</span><h3>${prologue[0][0]}</h3><p>${prologue[0][1]}</p></div>
  <div class="storyBody">${prologue.map((part,i)=>`<section>${part.slice(i===0?2:0).map(line=>i===4?`<strong>${line}</strong>`:`<p>${line}</p>`).join('')}</section>`).join('')}</div>
- ${btn('돌아가기','closeModal()','full')}</article>`,true)
+</article>`,true)
 }
 function humanSeats(){return G.ps.filter(p=>!p.ai)}
 function briefingCard(c,common){
  if(!(common?sharedIds:privateIds).includes(c))return '';
  const d=D[c];
- return `<article class="briefCard ${common?'shared':'personalGoal'}">
- <div class="briefArt"><img src="${fig(d.key)}" alt=""><span>${icon(common?'people':'target',16)} ${common?'공통 미션':'개인 미션'}</span><b>+${common?5:8}점</b></div>
- <div class="briefText"><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p></div></article>`
+ return `<article class="orderSheet ${common?'shared':''}"><img src="${fig(d.key)}" alt=""><div><small>${common?'공통 미션 · 모두에게 공개':'개인 미션 · 나만 확인'}</small><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p></div><b>+${common?5:8}</b></article>`
 }
 function renderBriefing(){
  if(!net)ensureMissions(G);
  const seats=humanSeats(),id=net?viewer:0,p=P(id);
  const exit=net?circle('menu','온라인 메뉴','onlineInfo()'):circle('menu','게임 메뉴','menuView()');
  const waiting=!G.briefing.includes(id);
- const people=net?`<div class="readyList">${seats.map(q=>`<span class="${G.briefing.includes(q.id)?'':'checked'}">${pid(q)} ${nm(q)} · ${!net.data.players[q.id].online?'연결 대기':G.briefing.includes(q.id)?'확인 중':'✓ 준비 완료'}</span>`).join('')}</div>`:'';
- root.innerHTML=`<section class="briefing"><div class="briefBox">
- <div class="split"><div class="row">${pid(p)}<b>${nm(p)}</b></div><div class="row">${link('book','게임 스토리','story()')}${exit}</div></div>
- <h2>이번 게임의 미션</h2><p class="briefNote">게임이 끝날 때 조건을 충족하면 점수를 얻습니다.</p>
- <div class="briefCards">${briefingCard(p.goal,false)}${briefingCard(G.common,true)}</div>
- ${people}<div class="briefBottom"><span>${net?(onlinePaused()?'재접속을 기다리고 있습니다.':waiting?'다른 참가자가 미션을 확인하고 있습니다.':'모두 확인하면 첫 차례가 시작됩니다.'):'게임 중에도 미션을 다시 확인할 수 있습니다.'}</span>
- ${btn(waiting?'✓ 준비 완료':net?'미션 확인 완료':'플레이 시작','acceptBriefing()','primary',waiting||!!net?.busy)}</div></div></section>`
+ const people=net?`<div class="readyList">${seats.map(q=>`<span class="${G.briefing.includes(q.id)?'':'checked'}">${pid(q)} ${nm(q)} · ${!net.data.players[q.id].online?'연결 대기':G.briefing.includes(q.id)?'확인 중':'준비 완료'}</span>`).join('')}</div>`:'';
+ root.innerHTML=`<section class="briefing"><header><h1>임무 확인</h1><div class="tools">${circle('book','게임 스토리','story()')}${exit}</div></header>
+ <div class="orders">${briefingCard(p.goal,false)}${briefingCard(G.common,true)}</div>
+ <footer>${orderCards()}${people}<p>${net?(onlinePaused()?'재접속을 기다리고 있습니다.':waiting?'다른 참가자가 미션을 확인하고 있습니다.':'모두 확인하면 첫 차례가 시작됩니다.'):''}</p>${btn(waiting?'준비 완료':'확인했습니다','acceptBriefing()','primary big',waiting||!!net?.busy)}</footer></section>`
 }
 function acceptBriefing(){
  if(!G.briefing?.length||modal||!G.briefing.includes(viewer))return;
@@ -130,7 +122,7 @@ const firstLabels=changeNames;
 let milestoneCache=new Map(),recentAwards=[],mapPinned=false;
 let announcedRound=0;
 function orderCards(){
- return `<ol class="orderList" style="--seats:${G.ps.length}">${orderOfRound().map((p,i)=>`<li style="--seat:${pc[p.id]}" class="${i===0?'leader':''}"><span>${i===0?'선공':(i+1)+'번째'}${p.id===viewer?' · 나':''}</span><b>${nm(p)}</b></li>`).join('')}</ol>`
+ return `<ol class="orderList">${orderOfRound().map((p,i)=>`<li style="--pc:${pc[p.id]}" class="${now()===p&&!G.briefing?.length?'now':''}"><em>${i+1}</em><img src="${art('pawn'+p.id)}" alt=""><b>${nm(p)}</b></li>`).join('')}</ol>`
 }
 function hideRound(){
  const el=$('roundStage');if(el)el.innerHTML=''
@@ -141,11 +133,10 @@ function announceRound(){
  announcedRound=G.round;
  if(FX.on)return;
  $('roundStage').innerHTML=`<section class="roundNotice" onanimationend="if(event.target===this)this.remove()">
- <header>${badgeArt(0)}<b>${G.round}라운드 · 플레이 순서</b><small>두 바퀴</small>${circle('close','순서 안내 닫기','hideRound()')}</header>
- ${orderCards()}</section>`
+ <b>${G.round}라운드</b>${orderCards()}</section>`
 }
 function viewRoundOrder(){
- hideRound();readPopup(G.round+'라운드 · 플레이 순서',`<p>선공부터 아래 순서로 두 바퀴를 진행합니다.</p>${orderCards()}<div class="notice">${G.step<G.ps.length?'첫 번째':'두 번째'} 바퀴 · ${nm(now())} 차례</div>`)
+ hideRound();readPopup(`${G.round}라운드 순서`,`${orderCards()}<p class="fine">이 순서로 두 바퀴를 돕니다. 지금은 ${G.step<G.ps.length?'첫':'두 번째'} 바퀴입니다.</p>`)
 }
 function resetMilestones(){
  announcedRound=0;hideRound();
@@ -158,8 +149,8 @@ function myHoldings(){
  if(!v)return [];
  const {r,best}=stats(v);
  return [
-  {title:'최다 지역 보유',caption:'내 지역 '+r+'곳'},
-  {title:'같은 색 지역 최다',caption:'같은 색 최대 '+best+'곳'}
+  {title:'지역 최다',caption:r+'곳'},
+  {title:'같은 색 최다',caption:best+'곳'}
  ]
 }
 function eraArt(e){return e.branch==null?'e'+((e.template??e.id)+8*Number(e.alt)):'branch'+e.branch+'-'+Number(e.alt)}
@@ -180,62 +171,42 @@ function board(e,o={}){
 const sideName=['권력','경제','발전','정신','환경'];
 // 손에 드는 카드 한 장
 function playCard(k){
- const d=playCard.map[k]??=D.find(d=>d.key===k);
- return `<span class="pcard t-${({방해:'jam',특수:'spec','즉시 방어':'def','사전 방어':'def',워프:'warp',시간대:'warp','미래 개변':'rev'})[d.type]||'goal'}"><img class="pa" src="${art('c'+k)}" alt="" draggable="false"><i>${d.type}</i><b class="${d.name.replace(/ /g,'').length>6?'long':''}">${d.name}</b><img class="pf" src="${art('u_card')}" alt="" draggable="false"></span>`
+ const d=playCard.map[k]??=D.find(d=>d.key===k),ap=/(\d) AP/.exec(d.price),pol=/오염 [^+−\d]*([+−]?\d)/.exec(d.price);
+ return `<span class="pcard t-${cardTone(d.type)}"><img class="pa" src="${art('c'+k)}" alt="" draggable="false"><span class="pc">${ap?`<u>${ap[1]}<small>AP</small></u>`:''}${pol&&pol[1]!=='0'?`<u class="d">${icon('drop',11)}${pol[1]}</u>`:''}</span><span class="pt"><b class="${d.name.replace(/ /g,'').length>6?'long':''}">${d.name}</b><i>${d.type}</i></span></span>`
 }
+const cardTone=t=>({방해:'jam',특수:'spec','즉시 방어':'def','사전 방어':'def',워프:'warp',시간대:'warp','미래 개변':'rev'})[t]||'goal';
 playCard.map={};
 function badgeArt(i,cls=''){return `<img class="badgeArt ${cls}" alt="" src="${fig('medal'+i)}">`}
 const fieldMedals=[3,4,5,6,9];
 function expertRows(v,detail=false){
  if(!v||v.id!==viewer)return '';
  const bits=fieldMask(v);
- return `<div class="fields33 ${detail?'detailed':''}">${specialties.map((k,i)=>{
-  const seen=fieldCount(v,k,bits),ok=seen>=3,names=seq(4).map(n=>`<span class="${hasType(bits,k+5*n)?'hit':''}">${places[k*4+n]}</span>`).join('');
-  const inside=`${badgeArt(fieldMedals[i])}<span><b>${fields[k]}</b><small>${detail?(seen+'종 보유'+(ok?(G.done?' · +4점':' · 예상 4점'):'')):seen+' / 3'}</small></span>`;
-  return detail?`<div class="spec ${ok?'won':''}">${inside}<div class="areas33">${names}</div></div>`:`<button class="spec ${ok?'won':''}" onclick="showGoals()" title="${fields[k]} 계열 · ${seen}종 보유">${inside}</button>`
+ return `<div class="fields ${detail?'detailed':''}">${specialties.map((k,i)=>{
+  const seen=fieldCount(v,k,bits),ok=seen>=3;
+  if(!detail)return `<span class="${ok?'won':''}" style="--f:var(--c${k})" title="${fields[k]} 계열 ${seen}종"><b>${fields[k]}</b><i>${seq(3).map(n=>`<u class="${n<seen?'on':''}"></u>`).join('')}</i></span>`;
+  return `<div class="fieldRow ${ok?'won':''}" style="--f:var(--c${k})"><b>${fields[k]}</b><p>${seq(4).map(n=>`<span class="${hasType(bits,k+5*n)?'hit':''}">${places[k*4+n]}</span>`).join('')}</p><em>${ok?'+4':seen+' / 3'}</em></div>`
  }).join('')}</div>`
 }
-function firstRows(detail=false){
- return `<div class="firstRows">${[G.first,G.second].map((id,i)=>{
-  const winner=P(id),label=winner?'✓ P'+(id+1)+' '+nm(winner)+(viewer===id&&winner.name!=='나'?' (나)':''):'미달성';
-  return `<button class="firstRow ${winner?'earned':''}" ${detail?'disabled':'onclick="showGoals()"'}>
-   ${badgeArt(1)}<span><b>${firstLabels[i]}</b><small>${label}</small></span><strong>+${bonusValues[i]}점</strong></button>`
- }).join('')}</div>`
+function firstRows(){
+ return [G.first,G.second].map((id,i)=>{const w=P(id);return `<div class="goalRow ${w?'won':''}"><b>${firstLabels[i]}</b><small>${w?nm(w):'아직 없음'}</small><em>+${bonusValues[i]}</em></div>`}).join('')
 }
-function raceRows(){
- return `<div class="raceRows">${myHoldings().map(({title,caption})=>
-  `<div class="raceRow"><div class="split"><b>${title}</b><strong>+3점</strong></div><small>${caption}</small></div>`
- ).join('')}</div>`
-}
+function raceRows(){return myHoldings().map(({title,caption})=>`<div class="goalRow"><b>${title}</b><small>${caption}</small><em>+3</em></div>`).join('')}
 function visibleMissions(v){
  return v&&privateIds.includes(v.goal)&&(G.done||v.id===viewer)?[v.goal,...commonCards()]:commonCards()
 }
-function boardRaces(){
- return `<div class="boardRaces">${myHoldings().map(({title,caption})=>
-  `<button class="raceMini" onclick="showGoals()"><span><b>${title}</b><strong>+3점</strong></span><small>${caption}</small></button>`
- ).join('')}</div>`
-}
+
 // In-game missions are reference cards. Only the final results show their outcomes.
-function missionSummary(v,c){
- const d=D[c];
- return `<button onclick="showGoals()" class="missionLine"><img src="${fig(d.key)}" alt="">
- <span><small>${d.type} · ${c===v?.goal?8:5}점</small><b>${esc(d.name)}</b></span></button>`
-}
+function missionSummary(v,c){const d=D[c];return `<div class="goalRow mission"><b>${esc(d.name)}</b><small>${esc(d.desc.replace(/^게임이 끝날 때 /,'').replace(/은 모두 \d점을 얻는다\.$| \d점을 얻는다\.$/,''))}</small><em>+${c===v?.goal?8:5}</em></div>`}
 function boardGoals(){
  const v=P(viewer);
- return `<div class="goalStack"><div class="goalHead"><button class="link" onclick="showGoals()">${badgeArt(7)}미션과 업적</button></div>${firstRows()}${boardRaces()}${expertRows(v)}<div class="missions">${visibleMissions(v).map(c=>missionSummary(v,c)).join('')}</div></div>`
+ return `<button type="button" class="goals" onclick="showGoals()" aria-label="미션과 업적 자세히 보기"><h3>목표</h3>${visibleMissions(v).map(c=>missionSummary(v,c)).join('')}${firstRows()}${raceRows()}${expertRows(v)}</button>`
 }
 function goalsContent(){
  const v=P(viewer);
- return `<div class="goalDetails"><h3>시간 개변 업적 · 전체 공개</h3>${firstRows(true)}
- <h3>최다 보유 업적 · 내 보유 현황</h3>${raceRows()}
- <p class="fine">게임이 끝나면 각 항목의 1위가 3점을 받습니다. 공동 1위는 모두 3점씩 받습니다.</p>
- <h3>계열 업적 · 예상 ${fieldWins(v).length*4} / 20점</h3><p class="fine">게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 얻습니다. 같은 이름의 지역은 한 종류로 셉니다.</p>${expertRows(v,true)}
- <h3>이번 게임의 미션 · 최종 결산에서 판정</h3>
- ${visibleMissions(v).map(c=>{
-  const d=D[c];
-  return `<article class="missionDetail"><img src="${fig(d.key)}" alt=""><div><small>${d.type} · ${c===v?.goal?8:5}점</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p></div></article>`
- }).join('')}</div>`
+ return `<h3>미션</h3>${visibleMissions(v).map(c=>{const d=D[c];return `<article class="missionDetail"><img src="${fig(d.key)}" alt=""><div><small>${d.type}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p></div></article>`}).join('')}
+ <h3>시간 개변</h3>${firstRows()}
+ <h3>최다 보유</h3>${raceRows()}<p class="fine">게임이 끝날 때 1위가 받습니다. 공동 1위는 모두 받습니다.</p>
+ <h3>계열 <small>예상 ${fieldWins(v).length*4}점</small></h3>${expertRows(v,true)}<p class="fine">게임이 끝날 때 같은 계열의 지역을 세 종류 이상 가지고 있으면 4점입니다. 이름이 같은 지역은 한 종류로 셉니다.</p>`
 }
 function showGoals(){readPopup('미션과 업적',`<div id="goalLive">${goalsContent()}</div>`)}
 function trackMilestones(){
@@ -257,57 +228,58 @@ function trackMilestones(){
  recentAwards=recentAwards.filter(r=>r[3]===slot&&r[4]>stamp&&next.has(r[0]));
  for(const row of rows)recentAwards.push([...row,slot,stamp+4000]);
  const visible=recentAwards.slice().sort((a,b)=>Number(b[2])-Number(a[2]));
- el.innerHTML=visible.length?`<div class="awardFlash" onanimationend="if(event.target===this)this.remove()">${badgeArt(7)}<div>${visible.map(r=>'<b>'+esc(r[1])+'</b>').join('')}${visible.some(r=>!r[2])?'<small>게임이 끝날 때까지 계열 조건을 유지하세요.</small>':''}</div></div>`:'';
+ el.innerHTML=visible.length?`<div class="awardFlash" onanimationend="if(event.target===this)this.remove()">${tick_()}<div>${visible.map(r=>'<b>'+esc(r[1])+'</b>').join('')}</div></div>`:'';
  if(rows.length&&!FX.busy)SFX.play('award')
 }
 
 function closeModal(returnToPlay=true){
  if(modal)SFX.play('close',{v:.8});
  const wasReading=reading;
- reading=false;readCardId=null;stopVoice();syncMusic();modal=false;root.inert=false;
- layer.innerHTML='';document.body.style.overflow='';oldFocus?.focus?.({preventScroll:true});
+ reading=false;readCardId=null;dockTile=null;markTile(null);stopVoice();syncMusic();modal=false;root.inert=false;
+ layer.innerHTML='';document.body.style.overflow='';document.body.classList.remove('docked','slabbed');oldFocus?.focus?.({preventScroll:true});
  if(screen==='play'&&returnToPlay){
   if(wasReading&&pending()&&canAct())decision();
   else schedule()
  }
 }
+let dockTile=null;
 function popup(title,html,wide=false,read=false){
- reading=read;readCardId=null;
+ reading=read;readCardId=null;dockTile=null;
  if(narration)stopVoice();
+ const again=modal;
  if(!read)clearTimeout(timer);if(!modal)oldFocus=document.activeElement;SFX.play('open');modal=true;root.inert=true;document.body.style.overflow='hidden';
- layer.innerHTML=`<div class="veil" onclick="if(event.target===this)closeModal()"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="dialog ${wide?'wide':''}"><header class="split"><h2>${esc(title)}</h2>${circle('close','닫기','closeModal()')}</header>${read&&screen==='play'?'<button class="readerAction" id="readerAction" hidden onclick="closeModal()"></button>':''}${html}</section></div>`;
+ const kind=wide?'full':['home','lobby'].includes(screen)?'slab':'dock',forced=kind==='dock'&&!read&&!!(G&&pending())&&canAct();
+ layer.innerHTML=`<div class="veil ${kind} ${again?'swap':''}" onclick="if(event.target===this)veilTap(event)"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="sheet ${read?'read':''}"><header><h2>${esc(title)}</h2>${circle('close','닫기','closeModal()')}</header>${read&&screen==='play'?'<button class="readerAction" id="readerAction" hidden onclick="closeModal()"></button>':''}<div class="body">${html}</div></section></div>`;
+ document.body.classList.toggle('docked',kind==='dock');document.body.classList.toggle('slabbed',kind==='slab');
  if(read){updateReading();if(aiCanRun())schedule()}
- layer.querySelector('button')?.focus({preventScroll:true})
+ (layer.querySelector('.body button.primary:not(:disabled),.body input,.body button')||layer.querySelector('button'))?.focus({preventScroll:true})
+}
+// 창이 열려 있어도 지도는 보인다. 고른 칸을 한 번 더 누르면 확정, 다른 칸을 누르면 그 칸으로 바꾼다.
+function veilTap(e){
+ const j=screen==='play'&&!reading&&document.querySelector('.hexgrid')?tileAt(e.clientX,e.clientY,.2):-1,was=dockTile;
+ if(was!=null&&j===was&&options.length&&layer.querySelector('.body .primary'))return selectAction(0);
+ closeModal(!(j>=0&&was!=null));if(j>=0&&was!=null)cell(j)
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal)closeModal();if(e.key==='Tab'&&modal){let items=[...layer.querySelectorAll('button:not(:disabled),input,select,summary,a')];if(e.shiftKey&&document.activeElement===items[0]){items.at(-1).focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===items.at(-1)){items[0].focus();e.preventDefault()}}});
-const crest=`<svg class="crest" viewBox="0 0 120 78" fill="none" stroke="currentColor"><path d="M5 39h22m66 0h22M60 1v10m0 56v10M20 35l-7 4 7 4m80-8 7 4-7 4"/><circle cx="60" cy="39" r="30" stroke-width=".9"/><circle cx="60" cy="39" r="26" stroke-dasharray="1 3"/><path d="M60 1 98 39 60 77 22 39Z" opacity=".75"/><path d="M46 21h28M46 57h28M49 23C49 35 60 35 60 39S49 43 49 55M71 23C71 35 60 35 60 39S71 43 71 55" stroke-width="2"/><path fill="currentColor" d="m54 29 6 6 6-6zm0 23 6-5 6 5z"/><path d="M60 40v5" stroke-dasharray="1 1"/></svg>`;
-const mark=`<svg class="wordmark" viewBox="0 0 600 210" role="img" aria-label="TIME PARADOX"><defs><linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff5cb"/><stop offset=".48" stop-color="#f8d38c"/><stop offset="1" stop-color="#bf8434"/></linearGradient></defs><g text-anchor="middle" font-family="Times New Roman,Times,serif"><text x="311" y="93" font-size="123" letter-spacing="22" fill="#fff3d9">TIME</text><text x="303" y="199" font-size="113" textLength="594" lengthAdjust="spacingAndGlyphs" letter-spacing="4" fill="url(#shine)">PARADOX</text></g></svg>`;
+// 시간이 어긋나 반으로 갈라진 제호
+const mark=`<h1 class="mark" aria-label="TIME PARADOX"><span aria-hidden="true">TIME<br>PARADOX</span><span aria-hidden="true">TIME<br>PARADOX</span></h1>`;
 function home(){
  if(net){if(G?.done)return leaveRoom();return askLeave()}
  Scn.leave();clearEffects();resetMilestones();screen='home';clearTimeout(timer);closeModal();document.body.className='';viewer=-1;let state=stored();
- const row=(n,f,title,sub,cl='')=>`<button class="mode ${cl}" onclick="${f}"><em>${n}</em><span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">→</i></button>`;
- root.innerHTML=`<div class="tools home-tools">${Account.door()}<button class="shopDoor" onclick="Shop.open()">${goldTag(Wallet.gold)}<b>내 상점</b></button>${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>
- <section class="home"><div class="lobby cover">
- <div class="coverHead"><span>ARCHIVE <i>/</i> 22C</span><span>PRINT &amp; PLAY <i>/</i> v3.6</span></div>
- <h1 class="coverTitle" aria-label="TIME PARADOX">TIME<br>PARADOX</h1>
- <p class="coverSub">타임 패러독스 <i>/</i> 시간 개변 기록</p>
- <p class="coverLine">과거는 기록이 아니다. 아직 끝나지 않은 전쟁이다.</p>
- <div class="modes">
- ${state&&!state.done?`<button class="resume" onclick="resume()"><span>이어하기</span><small>AI 대전 · ${state.round}라운드</small><i aria-hidden="true">→</i></button>`:''}
- ${row('01','Scn.pages()','시나리오 모드',Scn.title,'primary')}
- ${row('02','setup()','AI 대전','혼자서 AI 1~3명과 대결')}
- ${row('03','multiMenu()','온라인 멀티플레이','서버 만들기 · 참가하기')}
- ${row('04','movie()','룰 설명 영상','한국어 해설 · 3분 44초')}
- </div><div class="links">${link('clock','게임 스토리','story()')}${link('book','게임 가이드','guide()')}${link('cards','카드 도감','library()')}${link('star','훈장 보관함 '+Honors.count+'/'+honorList.length,'Honors.cabinet()')}</div>
- <div class="coverFoot"><span>2~4인</span><span>8라운드</span><span>차례당 3 AP</span></div></div></section>`;scrollTo(0,0)
+ const row=(f,title,sub='',cl='')=>`<button class="${cl}" onclick="${f}"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</button>`;
+ root.innerHTML=`<section class="home">${mark}
+ <nav class="mainMenu" aria-label="메뉴">${state&&!state.done?row('resume()','이어하기',`AI 대전 ${state.round}라운드`,'go'):''}${row('Scn.pages()','시나리오',Scn.title)}${row('setup()','AI 대전')}${row("onlineDialog('create')",'온라인 대전')}${row('Shop.open()','상점',goldTag(Wallet.gold))}${row('Honors.cabinet()','훈장',Honors.count+' / '+honorList.length)}</nav>
+ <nav class="subMenu" aria-label="자료">${row('movie()','룰 영상')}${row('guide()','게임 가이드')}${row('library()','카드 도감')}${row('story()','프롤로그')}</nav></section>
+ <div class="tools homeTools">${Account.door()}${musicButton()}${audioButton()}${circle('full','전체 화면','fullscreen()')}</div>`;scrollTo(0,0)
 }
 let seats=[];
 function levelText(p){return p.level==='easy'?'쉬움':p.level==='hard'?'어려움':'보통'}
-function levelBadge(p){return `<span class="botBadge">${icon('bot',16)}${levelText(p)}</span>`}
+function levelBadge(p){return `<span class="botBadge">${levelText(p)}</span>`}
 function levelControl(p,i,online=false){
- return `<select class="levelPick" aria-label="${esc(p.name)} 난이도" onchange="setDifficulty(${i},this.value,${online})"><option value="easy" ${p.level==='easy'?'selected':''}>쉬움</option><option value="normal" ${p.level!=='hard'&&p.level!=='easy'?'selected':''}>보통</option><option value="hard" ${p.level==='hard'?'selected':''}>어려움</option></select>`
+ return `<span class="seg" role="radiogroup" aria-label="${esc(p.name)} 난이도">${[['easy','쉬움'],['normal','보통'],['hard','어려움']].map(([v,t])=>`<button type="button" role="radio" aria-checked="${(p.level||'normal')===v}" onclick="setDifficulty(${i},'${v}',${online},this)">${t}</button>`).join('')}</span>`
 }
-function setDifficulty(i,value,online){
+function setDifficulty(i,value,online,el){
+ if(el&&!online)[...el.parentNode.children].forEach(b=>b.setAttribute('aria-checked',b===el));if(el)SFX.play('select');
  if(!['easy','normal','hard'].includes(value))return;
  if(online){
   if(!net?.host||net.busy){if(net?.data&&!net.data.game)lobby();return}
@@ -322,10 +294,10 @@ function setup(n=2,reset=true){
  if(reset){seats=[{ai:false,name:''}]}else readSeats();
  seats=[seats[0],...seq(n-1).map(i=>({ai:true,name:botNames[i],level:seats[i+1]?.level||'normal'}))];
  const saved=stored();
- popup('AI 대전',` <div class="tabs">${[2,3,4].map(i=>tab('AI '+(i-1)+'명','setup('+i+',false)',n===i)).join('')}</div>
- <div class="names">${seats.map((p,i)=>`<div class="row aiSeat">${pid({id:i})}${p.ai?`<b>${esc(p.name)}</b>${levelControl(p,i)}`:`<input data-seat="0" aria-label="내 이름" type="text" value="${esc(p.name)}" maxlength="10" placeholder="나">`}</div>`).join('')}</div>
- <div class="pickHead"><b>내 캐릭터</b><button type="button" class="link" onclick="Shop.open()">옷 갈아입기</button></div>${charPicker()}
- <div class="notice">기본 시대 ${n*2}개 · 8라운드 · 차례당 3 AP · 첫 선공은 무작위${saved&&!saved.done?'<br>새 게임을 시작하면 이전에 저장한 게임을 덮어씁니다.':''}</div>${btn('게임 시작','begin()','primary full stay')}`,true)
+ popup('AI 대전',`<div class="setup"><div class="setupWho"><h3>내 캐릭터</h3><div class="pickBig">${Doll.html(Wallet.look(),0,900)}</div>${charPicker()}<button type="button" class="link" onclick="Shop.open()">상점에서 옷 갈아입기</button></div>
+ <div class="setupSide"><h3>인원</h3><span class="seg wide" role="radiogroup" aria-label="인원">${[2,3,4].map(i=>`<button type="button" role="radio" aria-checked="${n===i}" onclick="setup(${i},false)">${i}인</button>`).join('')}</span>
+ <h3>참가자</h3><div class="names">${seats.map((p,i)=>`<div class="aiSeat" style="--pc:${pc[i]}">${p.ai?`<b>${esc(p.name)}</b>${levelControl(p,i)}`:`<input data-seat="0" aria-label="내 이름" type="text" value="${esc(p.name)}" maxlength="10" placeholder="내 이름">`}</div>`).join('')}</div>
+ ${saved&&!saved.done?`<p class="fine">저장해 둔 ${saved.round}라운드 게임은 지워집니다.</p>`:''}${btn('게임 시작','begin()','primary big')}</div></div>`,true)
 }
 function begin(){
  readSeats();
@@ -344,18 +316,19 @@ function resume(){
 }
 function launch(){Doll.cast();clearEffects(G.fx);resetMilestones();screen='play';closeModal(false);scrollTo(0,0);document.body.className='play';viewer=0;focus=actor().lost?7:actor().e;selected=-1;save();SFX.play('start');render()}
 function card(c,big=false){
- let d=D[c],color=d.type.includes('방어')?'#81c4ff':d.type==='방해'?'#ff9284':d.type==='특수'?'#7ae4c6':'#e6cb91';
- return `<article class="card ${d.key===156?'splitCard':''} ${big?'big':''}" style="--tag:${color}"><div class="name"><span class="type">${d.type}</span><b>${d.name}</b></div><figure><img alt="${d.name}" src="${fig(d.key)}"></figure><div class="desc">${d.desc}</div><div class="cost">${d.price}</div></article>`
+ const d=D[c];
+ return `<article class="card t-${cardTone(d.type)} ${big?'big':''}"><figure><img alt="" src="${fig(d.key)}"></figure><div class="ct"><small>${d.type}</small><b>${d.name}</b><p>${d.desc}</p><em>${d.price}</em></div></article>`
 }
 function library(i=0){
- let groups=['전체','방해','특수','방어','워프','시간대','미래 개변','개인 미션','공통 미션'],items=D.filter(d=>!i||d.type.includes(groups[i]));
- readPopup('카드 도감',`<div class="tabs">${groups.map((s,j)=>tab(s,'library('+j+')',i===j)).join('')}</div><p>${items.length}장 · 중복 카드 포함</p><div class="library">${items.map(d=>card(d.id)).join('')}</div>`,true)
+ const groups=['전체','방해','특수','방어','워프','시간대','미래 개변','개인 미션','공통 미션'],all=D.filter(d=>!i||d.type.includes(groups[i])),seen=new Map();
+ for(const d of all)seen.has(d.key)?seen.get(d.key).n++:seen.set(d.key,{d,n:1});
+ readPopup('카드 도감',`<div class="split2"><div class="tabs side">${groups.map((s,j)=>tab(s,'library('+j+')',i===j)).join('')}</div><div class="library">${[...seen.values()].map(({d,n})=>card(d.id).replace('</small>',`${n>1?` · ${n}장`:''}</small>`)).join('')}</div></div>`,true)
 }
 function guide(){
  let rules=[
  [
   "온라인에서 함께 플레이하기",
-  "시작 화면에서 ‘온라인 멀티플레이’를 선택하세요. 방장은 서버를 만들고, 다른 참가자는 같은 서버명과 암호를 입력해 입장합니다. 닉네임은 서로 다르게 설정하세요. 게임이 시작되면 각자 자신의 손패를 볼 수 있습니다. 다른 사람의 차례에도 방어 카드를 쓸 기회가 있습니다. 기기끼리 직접 연결한 경우 방장은 게임이 끝날 때까지 탭을 열어 두세요."
+  "시작 화면에서 ‘온라인 멀티플레이’를 선택하세요. 방장은 서버를 만들고, 다른 참가자는 같은 서버명과 암호를 입력해 입장합니다. 닉네임은 서로 다르게 설정하세요. 게임이 시작되면 각자 자신의 손패를 볼 수 있습니다. 다른 사람의 차례에도 방어 카드를 쓸 기회가 있습니다. 방은 서버에 있으므로 방장의 화면이 꺼져도 사라지지 않습니다."
  ],
  [
   "승리 조건과 차례",
@@ -422,11 +395,11 @@ function guide(){
   "설정집의 임시 규칙을 적용합니다. 처음 받는 카드에는 ‘타임워프’와 ‘자유 좌표’가 한 장씩 포함됩니다. 손패는 최대 8장까지 보유할 수 있습니다. 카드가 허용하는 경우 같은 시대의 다른 지역에도 영향을 줄 수 있습니다. 한 번의 공격에 대해 공격받은 플레이어는 각자 즉시 방어 카드를 1장씩 사용할 수 있습니다. ‘연쇄 붕괴’에 ‘역사 보존’을 쓰면 내가 공격받은 모든 지역에서 피해가 절반으로 줄어듭니다. 기본 시대와 대체 시대의 최초 지배 기록은 따로 관리합니다. ‘차례 종료’를 누르면 남은 AP가 사라집니다. 온라인 대기실에서는 방장이 AI를 추가하거나 뺄 수 있습니다. 사람과 AI를 합쳐 최대 4명입니다. AI 대전에서는 가장 최근에 진행한 한 판이 브라우저에 자동 저장됩니다. 온라인 게임은 별도로 관리합니다."
  ],
  [
-  "골드, 캐릭터와 내 상점",
-  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘내 상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 캐릭터는 비행사로 시작하고, AI 대전에서 조건을 채우면 나머지를 쓸 수 있습니다. 조건은 캐릭터 선택창에 나옵니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
+  "골드, 캐릭터와 상점",
+  "AI 대전을 끝내면 순위와 AI 난이도에 따라 골드를 받습니다. 2인은 1등, 3인은 2등, 4인은 3등까지 받습니다. AI마다 난이도가 다르면 가장 쉬운 AI가 기준입니다. 훈장을 얻으면 10~30골드를, 시나리오의 장을 처음 마치면 10~60골드를 더 받습니다. 온라인 대전에서는 골드를 주지 않습니다. 시작 화면의 ‘상점’에서 의상을 입어 보고 살 수 있습니다. 산 의상은 모든 캐릭터가 입을 수 있습니다. 의상은 겉모습만 바꿉니다. 캐릭터는 비행사로 시작하고, AI 대전에서 조건을 채우면 나머지를 쓸 수 있습니다. 조건은 캐릭터 선택창에 나옵니다. 로그인하면 골드, 의상, 훈장이 아이디에 저장되어 다른 기기에서도 이어집니다."
  ]
 ];
- readPopup('게임 가이드',`<div class="book">${btn(icon('clock')+' 게임 스토리','story()','full')}${btn(icon('play')+' 룰 설명 영상 · 3분 44초','movie()','primary')}${rules.map(([a,b],i)=>`<details ${i<2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">${icon('book')} 개정 설정집 PDF · 50쪽</a></div>`)
+ readPopup('게임 가이드',`<div class="book">${rules.map(([a,b],i)=>`<details ${i===2?'open':''}><summary>${a}</summary><p>${b}</p></details>`).join('')}<a class="btn" href="book.pdf?v=360" target="_blank" rel="noopener" download="TIME_PARADOX.pdf">설정집 PDF 받기</a></div>`,true)
 }
 const phases={seed:'역사 가속 · 두 지역 선택',change:'미래 개변',discard:'손패 정리',pick:'평행세계의 지식',search:'금지된 역사',hit:'방해 대응',bid:'탈취 방어',lost:'시간미아 대응',taint:'시간오염 대응'};
 function aiCanRun(){
@@ -441,9 +414,9 @@ function commit(a){
  if(!a)return;
  if(net){if(net.busy)return;roomCommand({kind:'play',action:a});return}
  if(pending()&&!actor().ai&&!checkedAction(a)){toast('현재 선택할 수 없는 행동입니다. 다시 선택해 주세요.');decision();return}
- if(!actor().ai&&!Scn.ok(a)){toast('지금은 위에 적힌 일을 먼저 해 보세요.');return}
+ if(!actor().ai&&!Scn.ok(a)){toast(Scn.headline?.()?'한편에게 해가 되는 행동입니다.':'지금은 퀘스트에 적힌 일을 먼저 해 보세요.');return}
  clearTimeout(timer);let old=G.serial,from=now().e,was=actor().id,keep=reading&&modal&&actor().ai;
- if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow=''}
+ if(!keep){modal=reading=false;root.inert=false;layer.innerHTML='';document.body.style.overflow='';document.body.classList.remove('docked','slabbed')}
  const medals=Honors.before(a);Scn.act(a)||act(a);medals?.();Wallet.watch();Wallet.settle();Honors.pay();Wallet.reveal();save();
  viewer=0;
  if(!E(focus)?.tiles.length||(!mapPinned||!actor().ai)&&(old!==G.serial||from!==now().e||pending()||actor().id!==was)){
@@ -486,99 +459,78 @@ function render(){
  showBlockedBid();
 
  let p=now(),v=P(viewer),e=E(focus),forced=pending(),auto=actor().ai||!canAct(),actions=auto?[]:uMoves(),active=!auto&&!forced,sub=G.step<G.ps.length?1:2;
- let tip=onlinePaused()?'연결 복구 대기 중':auto?nm(actor())+' · 행동 중…':forced?phases[forced.kind]:p.lost?'시간미아 · 한 차례 휴식':!G.ap?'행동을 마쳤습니다. 차례를 종료하세요.':focus!==p.e?'다른 시대를 살펴보는 중입니다.':frozen(e)?'역사의 정체 · 이 시대에서는 투자하거나 강화할 수 없습니다.':p.dirt>=7?'오염 7 이상 · 먼저 정화하세요.':p.x===6?'테두리가 빛나는 지역을 눌러 이동하세요.':'현재 지역에 투자하거나 인접한 칸으로 이동하세요.';
+ let tip=onlinePaused()?'연결 복구 대기 중':auto?'':forced?phases[forced.kind]:p.lost?'시간미아 · 한 차례 휴식':!G.ap?'행동력을 다 썼습니다.':frozen(e)?'정체된 시대입니다. 투자할 수 없습니다.':p.dirt>=7?'오염을 먼저 정화하세요.':p.x===6?'밝은 칸으로 이동할 수 있습니다.':'여기에 투자하거나 옆 칸으로 이동하세요.';
  if(Scn.lite&&focus===p.e)tip='';
  let b=actions.find(a=>a.type==='bid');
  let prevTimes=$("eraStrip"), oldEra=prevTimes?.dataset?.focus, oldOffset=prevTimes?.scrollLeft||0;
  let previous=$('hand')?.scrollLeft||0,previousTop=$('hand')?.scrollTop||0;
- let action=(typ,i,s,extra='')=>`<button class="action a-${typ}" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,19)}${s}<small>${extra}</small></button>`;
- root.innerHTML=`<div class="game${net||Scn.n?' online':''}${Scn.lite?' scn s'+Scn.n:Scn.n?' duel':''}">
- ${Scn.n?Scn.bar():''}
- ${net?`<button class="netbar" onclick="onlineInfo()"><span>${esc(net.title)} · P${viewer+1} ${nm(P(viewer))}</span><b>${onlinePaused()?'재접속 대기 · '+net.data.players.filter(p=>!p.online).map(p=>esc(p.name)).join(', '):actor().id===viewer?(forced?phases[forced.kind]:'내 차례'):nm(actor())+(forced?' · 선택 중':' · 차례 진행 중')}</b></button>`:''}
- <header class="bar split"><div class="brand row">${crest}<span>TIME PARADOX</span></div><div class="round row" role="button" tabindex="0" aria-label="이번 라운드 순서 보기" onclick="viewRoundOrder()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();viewRoundOrder()}">${badgeArt(0,"roundmark")}<b>${G.round} / ${lastRound()}라운드</b><span>${sub===1?'첫':'두 번째'} 바퀴</span></div>
- <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="speed" title="AI 행동 재생 속도" aria-label="AI 행동 재생 속도 ${fast?5:1}배" onclick="fast=!fast;render()">AI ×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}${circle('people','현황','statusView()')}</span>${circle('history','진행 기록','historyView()')}${circle('book','가이드','guide()')}${circle('menu','메뉴','menuView()')}</div></header>
- <nav id="eraStrip" data-focus="${focus}" class="timeline ${timeline().length>8?`extended`:``}" aria-label="과거부터 미래까지 시간순으로 정렬된 시대" style="--eras:${timeline().length};--short:${Math.min(4,timeline().length)}">${timeline().map(z=>`<button class="${z.id===focus?'current':''} ${frozen(z)?'frozen':''} ${z.tiles.length?'':'hid'}" onclick="look(${z.id})" ${z.tiles.length?'':'disabled'}><img class="tart" src="${art(posterKey(z))}" alt="" draggable="false">${z.king>=0?`<img class="tking" src="${art('p_flag'+z.king)}" alt="">`:''}<small>${z.protected?'보호 · ':''}${!z.tiles.length?'미공개':frozen(z)?'정체':z.king>=0?'P'+(z.king+1)+' 지배':z.seen.includes(z.alt)?'개변 완료':z.id===7?'현재':'공개'}</small><b>${ename(z.id)}</b><div class="pips">${peopleAt(z.id).map(o=>`<img src="${art('pawn'+o.id)}" alt="P${o.id+1}" draggable="false">`).join('')}</div></button>`).join('')}</nav>
- <div class="table">${Scn.lite?Scn.log():''}
- <aside class="players panel"><div class="split"><h3>플레이어</h3>${link('target','현황','statusView()')}</div>
- <div class="roster">${seq(G.ps.length).map(i=>P((i+G.lead)%G.ps.length)).map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><div class="row">${pid(o)}<b>${nm(o)}</b><small>${o.lost?'미아':ename(o.e)}</small></div><div class="metrics"><span title="미사용 토큰">${icon('coin',16)} ${o.money}</span><span class="${o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',16)} ${o.dirt}</span><span title="손패">${icon('cards',16)} ${o.hand.length}</span><span>지역 ${owned(o).length}</span></div></button>`).join('')}</div>
- ${G.ps.length===2?'<button class="miniLog" onclick="historyView()">'+G.log.filter(([r,s])=>!s.includes(' 차례 · ')).slice(0,3).map(([r,s])=>'<div>'+esc(s)+'</div>').join('')+'</button>':''}${boardGoals()}</aside>
- <section class="map"><div class="split maplabel"><b>${ename(focus)}${e.protected?' · 개변 보호':''} ${e.king>=0?'· '+(P(e.king).name==='나'?'내가 지배 중':nm(P(e.king))+' 지배 중'):''}</b><small>${frozen(e)?'정체 · '+Math.min(lastRound(),e.until)+'R 종료까지':focus===7?'소멸 불가'+(G.legacy?' · 보급 '+G.legacy:''):e.seen.includes(e.alt)?'개변 완료':'최초 지배 시 개변'}</small></div>
- <img class="mapsky" src="${art(posterKey(e))}" alt="" draggable="false"><div class="hexgrid">${board(e,{ps:G.ps,me:p.id,legacy:G.legacy,click:1,can:j=>active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j)})}</div><div class="hint">${focus!==p.e&&!p.lost?btn(auto?'현재 차례의 위치 보기':'내 위치 보기','look('+p.e+')'):tip}</div>
- </section>
- <aside class="controls panel" id="actionPanel">
- <div class="split"><div class="row">${pawn(p)}${pid(p)}<h3>${nm(p)}</h3></div><b class="ap">${G.ap} AP</b></div>
- <div class="balance row"><span>${icon('coin',17)} 토큰 ${p.money}</span><span class="${p.dirt>=4?'warn':''}">${icon('drop',17)} 오염 ${p.dirt}</span></div>
- <small class="condition">${p.lost?'시간미아':frozen(E(p.e))?'역사의 정체 · 투자 금지':p.dirt>=7?'워프 · 영향력 금지':p.dirt>=4?'워프 금지':'정상'}${p.lock.length?' · '+p.lock.map(k=>D[k].name).join(' '):''}</small>
- <div class="actions">${action('bid','pin',p.x===6?'지역 투자':tile(p.e,p.x)?.owner===p.id?'지역 강화':'지역 투자',b?b.min+'개부터':'현재 칸')}${action('warp','warp','타임워프',firstLap()?'2바퀴부터':'중앙 도착')}${action('money','coin','토큰 획득','+3')}${action('draw','cards','카드 뽑기','+2')}${action('clean','drop','오염 정화','−2')}${action('move','pin','한 칸 이동','인접 칸')}</div>
- <small class="apnote">기본 행동당 1 AP</small>
- ${auto?'<div class="thinking">'+(onlinePaused()?'재접속 대기 중':nm(actor())+' · 행동 중…')+'</div>':forced?btn(phases[forced.kind]+' 선택','decision()','primary full'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()','primary full endTurn',!Scn.ok({type:'end'}))}
- <button class="latest" onclick="historyView()">${icon('history',16)} <span>${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</span></button>
- </aside></div>
- <section class="rack panel"><div class="split"><h3>내 손패 <small>${v.hand.length} / 8</small></h3><small>덱 ${G.deck.length}장 · 버린 카드 ${G.dis.length}장</small>${link('cards','도감','library()')}</div>
- <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&uPlays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')||'<p class="muted">‘카드 뽑기’를 눌러 손패를 채우세요.</p>'}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section>
- <nav class="phoneDock" aria-label="게임 바로가기">
- <button onclick="scrollTo(0,0)">${icon('warp')}지도</button>
- <button class="jumpActions" onclick="$('actionPanel').scrollIntoView({block:'center'})">행동</button>
- <button onclick="document.querySelector('.rack').scrollIntoView({block:'center'})">${icon('cards')}손패 ${v.hand.length}</button>
- <button onclick="showGoals()">${badgeArt(7)}미션·업적</button>
- <button onclick="statusView()">${icon('people')}현황</button>
- </nav></div>`;
+ const act_=(typ,i,s,extra='')=>`<button class="key a-${typ}" onclick="basic('${typ}')" ${!active||!actions.some(a=>a.type===typ)?'disabled':''}>${icon(i,20)}<b>${s}</b><small>${extra}</small></button>`,mine_=tile(p.e,p.x)?.owner===p.id&&p.x!==6;
+ const idle=active&&!actions.some(a=>a.type!=='end')||active&&!G.ap,note=[p.lost?'시간미아':'',frozen(E(p.e))?'투자 금지':p.dirt>=7?'워프·투자 금지':p.dirt>=4?'워프 금지':'',...p.lock.map(k=>D[k].name)].filter(Boolean).join(' · ');
+ root.innerHTML=`<div class="game${net||Scn.n?' online':''}${Scn.lite?' scn s'+Scn.n:Scn.n?' duel s'+Scn.n:''}">
+ <img class="sky" src="${art(posterKey(e))}" alt="" draggable="false">
+ <header class="rail"><button class="rnd" onclick="viewRoundOrder()" aria-label="${G.round}라운드, ${sub===1?'첫':'두 번째'} 바퀴. 순서 보기"><b>${G.round}</b><span>/ ${lastRound()} 라운드</span><i class="${sub===1?'':'two'}"><u></u><u></u></i></button>
+ <nav id="eraStrip" data-focus="${focus}" class="timeline" aria-label="과거부터 미래까지 시간순으로 정렬된 시대" style="--eras:${timeline().length}">${timeline().map(z=>`<button class="${z.id===focus?'current':''} ${z.id===p.e&&!p.lost?'at':''} ${frozen(z)?'frozen':''} ${z.tiles.length?'':'hid'} ${Scn.eraMark?.(z.id)||''}" ${z.king>=0?`style="--king:${pc[z.king]}"`:''} onclick="look(${z.id})" ${z.tiles.length?'':'disabled'}><img class="tart" src="${art(posterKey(z))}" alt="" draggable="false"><span class="pips">${peopleAt(z.id).map(o=>`<img src="${art('pawn'+o.id)}" alt="${nm(o)}" draggable="false">`).join('')}</span><b>${ename(z.id)}</b><small>${[z.protected?'보호':'',!z.tiles.length?'미공개':frozen(z)?'정체':z.king>=0?nm(P(z.king))+' 지배':z.seen.includes(z.alt)&&!Scn.lite?'개변 완료':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></button>`).join('')}</nav>
+ <div class="tools">${!net&&G.ps.some(p=>p.ai)?`<button class="circle speed ${fast?'on':''}" title="AI 속도" aria-label="AI 속도 ${fast?5:1}배" onclick="fast=!fast;render()">×${fast?5:1}</button>`:''}<span class="phoneOnly">${circle('star','미션과 업적','showGoals()')}</span>${circle('history','진행 기록','historyView()')}${circle('menu','메뉴','menuView()')}</div></header>
+ ${Scn.n?Scn.bar():net?`<button class="strip" onclick="onlineInfo()"><b>${onlinePaused()?net.data.players.filter(p=>!p.online).map(p=>esc(p.name)).join(', ')+' 재접속 대기':actor().id===viewer?(forced?phases[forced.kind]:'내 차례'):nm(actor())+(forced?' 선택 중':' 차례')}</b><span>${esc(net.title)}</span></button>`:''}
+ <aside class="crew">${Scn.lite?Scn.log():`<div class="roster">${orderOfRound().map(o=>`<button style="--pc:${pc[o.id]}" onclick="playerView(${o.id})" class="player ${p===o?'active':''} ${o.id===viewer?'mine':''}"><img class="face" src="${art('pawn'+o.id)}" alt="" draggable="false"><b>${nm(o)}</b><small>${o.lost?'시간미아':ename(o.e)}</small><span class="metrics"><i title="토큰">${icon('coin',13)}${o.money}</i><i class="${o.dirt>=7?'bad':o.dirt>=4?'warn':''}" title="시간오염">${icon('drop',13)}${o.dirt}</i><i title="지역">${icon('pin',13)}${owned(o).length}</i><i title="손패">${icon('cards',13)}${o.hand.length}</i></span></button>`).join('')}</div>${Scn.n?Scn.log():boardGoals()}`}</aside>
+ <section class="map"><div class="where"><b>${ename(focus)}</b><small>${[e.king>=0?(P(e.king).name==='나'?'내가':josa(nm(P(e.king)),'이','가'))+' 지배':'',e.protected?'개변 보호':'',frozen(e)?Math.min(lastRound(),e.until)+'라운드까지 정체':focus===7&&G.legacy?'보급 토큰 '+G.legacy:''].filter(Boolean).join(' · ')}</small></div>
+ <div class="hexgrid">${board(e,{ps:G.ps,me:p.id,legacy:G.legacy,click:1,can:j=>active&&p.e===focus&&actions.some(a=>a.type==='move'&&a.x===j)})}</div>${focus!==p.e&&!p.lost?`<button class="btn backTo" onclick="look(${p.e})">${auto?nm(p)+' 위치로':'내 위치로'}</button>`:''}</section>
+ <aside class="console" id="actionPanel" style="--pc:${pc[p.id]}">
+ <div class="turn"><b>${p.id===viewer&&!p.ai?'내 차례':nm(p)}</b>${LV(G.ap)}</div>
+ <p class="hint">${focus!==p.e&&!p.lost?'다른 시대를 보고 있습니다.':tip}</p>
+ <div class="stock"><span>${icon('coin',18)}<b>${p.money}</b><small>토큰</small></span><span class="${p.dirt>=7?'bad':p.dirt>=4?'warn':''}">${icon('drop',18)}<b>${p.dirt}</b><small>${note||'시간오염'}</small></span></div>
+ <div class="dose" aria-hidden="true">${seq(12).map(i=>`<i class="${i<p.dirt?'on':''} ${i>=7?'z2':i>=4?'z1':''}"></i>`).join('')}</div>
+ <div class="keys">${act_('bid','pin',mine_?'강화':'투자',b?b.min+'개부터':'')}${act_('move','step','이동','1칸')}${act_('money','coin','토큰','+3')}${act_('draw','cards','카드','+2')}${act_('clean','drop','정화','−2')}${act_('warp','warp','워프',firstLap()?'2바퀴부터':'')}</div>
+ ${auto?`<div class="thinking">${onlinePaused()?'재접속 대기 중':nm(actor())+' 행동 중'}</div>`:forced?btn(phases[forced.kind],'decision()','primary big'):btn(p.lost?'휴식 마치기':'차례 종료','passTurn()',(idle||p.lost?'primary ':'')+'big endTurn',!Scn.ok({type:'end'}))}
+ <button class="latest" onclick="historyView()">${esc(G.log[0][1].includes(" 차례 · ")&&G.log[1]?G.log[1][1]:G.log[0][1])}</button>
+ </aside>
+ <section class="rack"><span class="count" title="손패는 8장까지 가질 수 있습니다">손패 ${v.hand.length} / 8</span>
+ <div class="hold" style="--n:${v.hand.length}"><img class="palm" src="${art('hand'+v.id+'b')}" alt="" draggable="false"><div class="hand" id="hand">${v.hand.map((c,n,h)=>{const m=(h.length-1)/2;return `<button class="handcard slot ${active&&uPlays(c).length?'ready':''}" style="--o:${m?((n-m)/m).toFixed(3):0};z-index:${n+1}" data-card="${c}" onclick="handView(${c})" aria-label="${esc(D[c].name)} · ${D[c].type}">${playCard(key(c))}</button>`}).join('')}</div><img class="thumb" src="${art('hand'+v.id+'f')}" alt="" draggable="false"></div></section></div>`;
  if(v){$('hand').scrollLeft=previous;$('hand').scrollTop=previousTop}
  if(cardTip.card!=null){const el=document.querySelector(`.handcard[data-card="${cardTip.card}"]`);el&&v.hand.includes(cardTip.card)&&!modal?cardTip.show(el,cardTip.pin):cardTip.hide()}
  positionEras(oldEra===String(focus)?oldOffset:null);
  Scn.mark();
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;if(Scn.tick())return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
-function menuView(){if(net)return onlineInfo();popup('게임 메뉴',`<div class="split"><small>${Scn.lite?'나가면 이 장은 처음부터 다시 합니다':storageOK?'이 기기에 자동 저장 중':'자동 저장 불가'}</small><div class="row">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div></div>${btn(G.briefing?.length?'미션 확인으로 돌아가기':'계속 플레이','closeModal()','primary full')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();menuView()','full')}${btn('룰 설명 영상','movie()','full')}${btn('게임 가이드','guide()','full')}${btn('카드 도감','library()','full')}${btn('훈장 보관함','Honors.cabinet()','full')}${btn('시작 화면으로','home()','full')}`)}
-function historyView(){
- const recent=(G.events||[]).slice().reverse();
- const cards=recent.length?`<details class="recentFx"><summary>최근 카드 효과 · ${recent.length}장</summary>${recent.map(ev=>{
-  const d=D[ev.card];
-  return `<article><img src="${fig(d.key)}" alt=""><div><small>${nm(P(ev.by))}${ev.detail?' · '+esc(ev.detail):''}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p>${outcomeText(ev)}</div></article>`
- }).join('')}</details>`:'';
- readPopup('진행 기록',cards+G.log.map(([r,s])=>`<div class="logrow"><small>${r}R</small>${esc(s)}</div>`).join(''))}
-function playerView(i){
- const p=P(i);
- readPopup(p.name+(p.ai?" · "+levelText(p):""),`<div id="profileLive" data-seat="${i}">${profileContent(i)}</div>`)
+function menuView(){
+ if(net)return onlineInfo();
+ const r=(t,f,c='')=>`<button class="listRow ${c}" onclick="${f}"><b>${t}</b></button>`;
+ popup('일시 정지',`<div class="rows">${r(G.briefing?.length?'임무 확인으로':'계속하기','closeModal()','go')}${r('게임 가이드','guide()')}${r('카드 도감','library()')}${r('룰 영상','movie()')}${r('훈장','Honors.cabinet()')}<button class="listRow" onclick="FX.next();menuView()"><b>연출</b><small>${FX.LEVELS[FX.level]}</small></button>${r('시작 화면으로','home()')}</div><div class="tools">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div><p class="fine">${Scn.lite?'지금 나가면 이 장은 처음부터 다시 합니다.':storageOK?'진행 상황은 자동으로 저장됩니다.':'이 브라우저에는 저장할 수 없습니다.'}</p>`)
 }
+function historyView(){
+ const recent=(G.events||[]).slice().reverse().slice(0,6);let r0=0;
+ readPopup('진행 기록',`${recent.length?`<h3>최근 카드</h3>${recent.map(ev=>{const d=D[ev.card];return `<article class="missionDetail"><img src="${fig(d.key)}" alt=""><div><small>${nm(P(ev.by))}${ev.detail?' · '+esc(ev.detail):''}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p>${outcomeText(ev)}</div></article>`}).join('')}`:''}${G.log.map(([r,t])=>`${r!==r0?(r0=r,`<h3>${r}라운드</h3>`):''}<p class="logrow">${esc(t)}</p>`).join('')}`)
+}
+function playerView(i){const p=P(i);readPopup(p.name+(p.ai?' · '+levelText(p):''),`<div id="profileLive" data-seat="${i}">${profileContent(i)}</div>`)}
 function profileContent(i){
- const p=P(i),mine=i===viewer;
- const s=mine?stats(p):null;
- const ownDetails=mine?`<h3>내 계열 업적 · 예상 ${s.expert.length*4}점</h3>${expertRows(p,true)}
-  <p>${fields.map((v,j)=>v+' '+s.col[j]).join(' / ')}</p>`:'';
- return `${personal(p)}
- <div class="row">${pid(p)} ${p.lost?'시간미아':ename(p.e)+' · '+loc(p.e,p.x)}</div>
- <p>토큰 ${p.money} · 시간오염 ${p.dirt} · 손패 ${p.hand.length}장</p>
- <div class="notice">지역 ${owned(p).length}곳 · 지배 시대 ${domains(p).length}개${mine?' · 같은 색 최대 '+s.best+'곳':''}</div>
- ${ownDetails}
- <p>${p.shield?'시간 보호막 적용 중':''} ${p.next.length?'다음 차례 · '+p.next.map(k=>D[k].name).join(', '):''}</p>
- ${timeline().filter(e=>list(p,e.id).length).map(e=>btn(ename(e.id)+' · '+list(p,e.id).length+'곳'+(e.king===i?' · 시대 지배 중':''),'closeModal();look('+e.id+')','full')).join('')}`
+ const p=P(i),mine=i===viewer,s=mine?stats(p):null;
+ return `<div class="profile"><img src="${art('pawn'+i)}" alt=""><dl><dt>위치</dt><dd>${p.lost?'시간미아':ename(p.e)+' · '+loc(p.e,p.x)}</dd><dt>토큰</dt><dd>${p.money}</dd><dt>시간오염</dt><dd class="${p.dirt>=7?'bad':p.dirt>=4?'warn':''}">${p.dirt}${p.dirt>=7?' · 워프·투자 금지':p.dirt>=4?' · 워프 금지':''}</dd><dt>손패</dt><dd>${p.hand.length}장</dd><dt>지역</dt><dd>${owned(p).length}곳${mine?` · 같은 색 ${s.best}곳`:''}</dd>${p.shield||p.next.length?`<dt>상태</dt><dd>${[p.shield?'시간 보호막':'',...p.next.map(k=>D[k].name+' (다음 차례)')].filter(Boolean).join(', ')}</dd>`:''}</dl></div>
+ <h3>시대별 지역</h3><div class="rows">${timeline().filter(e=>list(p,e.id).length).map(e=>`<button class="listRow" onclick="closeModal();look(${e.id})"><b>${ename(e.id)}</b><small>${e.king===i?'지배 · ':''}${list(p,e.id).length}곳</small></button>`).join('')||'<p class="fine">아직 지역이 없습니다.</p>'}</div>${mine?`<h3>계열</h3>${expertRows(p,true)}`:''}`
 }
 function statusView(){readPopup('시간선 현황',`<div id="statusLive" data-live="status">${statusContent()}</div>`)}
 function statusContent(){
- return `<div class="goalDetails"><h3>시간 개변 업적 · 전체 공개</h3>${firstRows(true)}<h3>내 보유 현황</h3><div class="myRaceStatus">${raceRows()}</div></div>
- <h3>플레이어 현황</h3>${G.ps.map(p=>`<button class="selectable" onclick="playerView(${p.id})">${pid(p)} ${nm(p)}<small>지역 ${owned(p).length}곳 · 지배 시대 ${domains(p).length}개${p.id===viewer?' · 내 계열 업적 예상 '+fieldWins(p).length*4+'점':''}</small></button>`).join('')}
- <h3>시대별 지역 수</h3>${timeline().filter(e=>e.tiles.length).map(e=>btn(ename(e.id)+' · '+G.ps.map(p=>'P'+(p.id+1)+' '+list(p,e.id).length).join(' / '),'closeModal();look('+e.id+')','full')).join('')}`
+ return `<table class="grid"><thead><tr><th></th>${G.ps.map(p=>`<th style="--pc:${pc[p.id]}">${nm(p)}</th>`).join('')}</tr></thead><tbody>${timeline().filter(e=>e.tiles.length).map(e=>`<tr><th><button class="link" onclick="closeModal();look(${e.id})">${ename(e.id)}</button></th>${G.ps.map(p=>`<td class="${e.king===p.id?'king':''}" style="--pc:${pc[p.id]}">${list(p,e.id).length||'·'}</td>`).join('')}</tr>`).join('')}<tr class="sum"><th>지역 합계</th>${G.ps.map(p=>`<td>${owned(p).length}</td>`).join('')}</tr></tbody></table><h3>시간 개변</h3>${firstRows()}`
 }
 function look(i){if(!E(i)?.tiles.length)return;mapPinned=!canAct();focus=i;render()}
-function passTurn(){if(!canAct())return;if(G.ap)popup('차례 종료',`<p>지금 차례를 마치면 남은 ${G.ap} AP가 사라집니다. 차례를 마칠까요?</p>${btn('차례 종료', "commit({type:'end'})",'primary full')}`);else commit({type:'end'})}
+function passTurn(){if(!canAct())return;if(G.ap&&uMoves().some(a=>a.type!=='end'))popup('차례 종료',`<p>행동력이 ${G.ap} 남아 있습니다. 쓰지 않은 행동력은 사라집니다.</p>${btn('차례 종료',"commit({type:'end'})",'primary big')}${btn('계속 행동하기','closeModal()','big')}`);else commit({type:'end'})}
 function cell(x){
  if(G.scn?.tiles&&x<6&&!G.scn.tiles.includes(x))return;
  let e=E(focus),t=e.tiles[x],p=now(),same=p.e===focus&&!p.lost&&!pending()&&!p.ai&&canAct();
  let a=same?uMoves().find(o=>o.x===x):null;
- let info=(t?fields[t.id%5]+' · '+(t.owner<0?'중립':nm(P(t.owner))+' · 영향력 '+t.v)+(t.block!=null?' · 공간 봉쇄':'')+' '+t.guard.map(k=>D[k].name).join(' '):'시간대 중앙 · 투자 불가');
- let html=`<div class="center"><img class="tileart" src="${fig(t?'t'+(t.id%60):eraArt(e))}"><p>${info}</p></div>`;
- if(a){options=[a];html+=btn(a.type==='move'?'여기로 이동 · 1 AP':t.owner===p.id?'강화하기':'투자하기','selectAction(0)','primary full')}
- else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=uMoves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):firstLap()?'<p>1라운드 첫 바퀴에는 워프할 수 없습니다. 두 번째 바퀴부터 가능합니다.</p>':'<p>이 시대로 워프할 수 없습니다. 필요한 카드와 토큰, 시간오염, 남은 AP를 확인하세요.</p>'}
- else html+='<small>'+(G.ap?(p.x===x?(p.id===viewer?'내 말이 있는 칸입니다. 보유 토큰과 시간오염, 방어 상태를 확인하세요.':(p.name==='나'?'내':nm(p)+'의')+' 말이 있는 칸입니다.'):'현재 위치와 맞닿은 타일로만 이동할 수 있습니다.'):'남은 AP가 없습니다.')+'</small>';
- ;(canAct()?popup:readPopup)(ename(focus)+' · '+loc(focus,x),html)
+ const st=!t?'중앙에는 투자할 수 없습니다.':[t.owner<0?'중립':nm(P(t.owner))+' 소유',t.block!=null?'공간 봉쇄':'',...t.guard.map(k=>D[k].name)].filter(Boolean).join(' · ');
+ let html=`<div class="tileInfo" ${t?`style="--f:var(--c${t.id%5})${t.owner>=0?';--pc:'+pc[t.owner]:''}"`:''}><img src="${art(t?'reg'+placeId(t):midKey(e))}" alt=""><div>${t?`<small>${fields[t.id%5]} 계열</small>`:''}<p>${st}</p>${t&&t.owner>=0?`<b class="big">${t.v}</b><small>영향력</small>`:''}</div></div>`;
+ if(a){options=[a];html+=btn(a.type==='move'?'이동 <small>1 AP</small>':t.owner===p.id?'강화':'투자','selectAction(0)','primary big')}
+ else if(canAct()&&focus!==p.e&&now()===actor()&&!now().ai&&!pending()){let w=uMoves().filter(a=>a.type==='warp'&&a.to===focus);html+=w.length?optionList(w):`<p class="fine">${firstLap()?'첫 바퀴에는 워프할 수 없습니다.':'지금은 이 시대로 워프할 수 없습니다. 카드, 토큰, 시간오염을 확인하세요.'}</p>`}
+ else html+=`<p class="fine">${G.ap?(p.x===x&&p.e===focus?(p.id===viewer?'내가 서 있는 칸입니다.':nm(p)+'의 말이 있습니다.'):'바로 옆 칸으로만 이동할 수 있습니다.'):'행동력이 없습니다.'}</p>`;
+ ;(canAct()?popup:readPopup)(t?place(t):ename(focus),html);dockTile=x;markTile(x)
 }
+const markTile=x=>document.querySelectorAll('.hexgrid .hx').forEach(h=>h.classList.toggle('sel',x!=null&&h.dataset.k.endsWith(':'+x)));
 function basic(type){
  if(!canAct()||pending())return;
  let a=uMoves().filter(z=>z.type===type);
  if(['money','draw','clean'].includes(type))commit(a[0]);
  else if(type==='bid'){options=a;selectAction(0)}
- else popup(type==='move'?'인접 타일 선택':'워프 목적지',`<p>${type==='move'?'이동 비용 1 AP':'1 AP · 오염 +1 · 인접한 시대로 갈 때는 타임워프 한 장이면 됩니다. 더 먼 시대로 가려면 자유 좌표도 필요합니다.'}</p>`+optionList(a))
+ else popup(type==='move'?'어디로 이동할까요':'어느 시대로 갈까요',optionList(a)+(type==='warp'?'<p class="fine">1 AP를 쓰고 시간오염이 1 오릅니다.</p>':''))
 }
 function reason(c){
  let p=now(),k=key(c);
@@ -602,10 +554,10 @@ function handView(c){
  let a=canAct()&&now()===P(viewer)&&!pending()?uPlays(c):[];
  if(!canAct()||pending()||now()!==P(viewer)){
   if(!P(viewer)?.hand.includes(c))return;
-  readPopup('손패 확인',card(c,true)+'<div class="notice" id="readCardState"></div>');
+  readPopup(D[c].type,card(c,true)+'<p class="fine" id="readCardState"></p>');
   readCardId=c;updateReading();return
  }
- popup('손패 확인',card(c,true)+(a.length?'<h3>'+([68,110,28,29,30,31].includes(key(c))?'목적지 선택':'카드 사용')+'</h3>'+optionList(a):'<div class="notice">'+reason(c)+'</div>'))
+ popup(D[c].type,card(c,true)+(a.length?optionList(a):'<p class="fine">'+reason(c)+'</p>'))
 }
 
 let picker={};
@@ -622,7 +574,7 @@ function changeTiles(records){
  const choice=picker.vals[0],t=pending();
  return `<div class="changeTiles" role="group" aria-label="미래 개변 카드 선택">${t.cards.map(c=>{
   const d=D[c],enabled=records.some(r=>r.a.card===c),selected=enabled&&choice===String(d.key);
-  const note=!enabled?(d.key===124&&G.round===1?'첫 라운드에는 복원 불가':'선택 가능한 대상 없음'):selected?'✓ 선택됨':'그림을 눌러 선택';
+  const note=!enabled?(d.key===124&&G.round===1?'첫 라운드에는 복원 불가':'선택 가능한 대상 없음'):selected?'선택함':'&nbsp;';
   return `<button type="button" class="changeTile" data-change="${d.key}" aria-pressed="${selected}" aria-label="${esc(d.name)} · ${note}" onclick="chooseChange(${d.key})" ${enabled?'':'disabled'}>
    <span class="changeTitle">${esc(d.name)}</span><img src="${fig(d.key)}" alt="${esc(d.name)}">
    <span class="changeRule">${esc(d.desc)}</span><span class="changeState">${note}</span></button>`
@@ -632,7 +584,7 @@ function updatePick(level,value){
  picker.vals=picker.vals.slice(0,level);picker.vals[level]=value;
  $('picker').innerHTML=pickerText();
  const changing=pending()?.kind==='change';
- const next=$('picker').querySelector('select:enabled:not([data-filled]),button.primary:enabled');
+ const next=$('picker').querySelector('button.primary:enabled');
  next?.focus({preventScroll:true});
  if(changing&&next)next.scrollIntoView?.({block:'nearest'})
 }
@@ -641,7 +593,9 @@ function pickerText(){
  const stage=pending()?.kind;
  function menu(title,entries,hint='선택하세요',optional=false){
   const n=level++,value=picker.vals[n]??(!optional&&entries.length===1?String(entries[0][0]):'');
-  out+=`<label class="pickLabel" for="pick${n}">${title}</label><div class="pickerSelect"><select id="pick${n}" onchange="updatePick(${n},this.value)" ${value!==''?'data-filled':''}>${entries.length===1&&!optional?'':`<option value="">${hint}</option>`}${entries.map(([v,text])=>`<option value="${v}" ${String(v)===value?'selected':''}>${esc(text)}</option>`).join('')}</select></div>`;
+  if(entries.length===1&&!optional)return value;
+  const all=optional?[['','추가하지 않음'],...entries]:entries;
+  out+=`<h3>${title}</h3><div class="rows pick" role="radiogroup" aria-label="${title}">${all.map(([v,text])=>`<button type="button" class="listRow" role="radio" aria-checked="${String(v)===value}" onclick="updatePick(${n},'${v}')"><b>${esc(text)}</b></button>`).join('')}</div>`;
   return value
  }
  const submit=i=>{
@@ -655,13 +609,13 @@ function pickerText(){
   }
   if(a&&!a.pass&&stage==='change')out+=`<div class="choiceSummary">${d.name} · ${esc(a.label)}</div>`;
   if(a?.type==='warp')out+=`<div class="choiceSummary">${esc(a.label)} · 1 AP</div>`;
-  return out+btn(i==null?'선택을 완료하세요':title,i==null?'':'selectAction('+i+')','primary full',i==null)
+  return out+btn(i==null?'먼저 고르세요':title,i==null?'':'selectAction('+i+')','primary big',i==null)
  };
  if(stage==='change'){
   out+=changeTiles(records);
   if(records[0]?.a.pass)return submit(records[0].i);
   const selected=picker.vals[0];level=1;
-  if(!selected)return out+'<p class="pickHint">사용할 카드의 그림을 눌러 주세요.</p>';
+  if(!selected)return out+btn('카드를 고르세요','','primary big',true);
   records=records.filter(({a})=>String(key(a.card))===selected);
   if(!records.length)return out;
  }else if(picker.detail&&stage!=='seed'){
@@ -730,11 +684,11 @@ function selectAction(i){
   <label class="pickLabel" for="amount">추가로 투자할 토큰 · ${a.min===a.max?a.min:a.min+'~'+a.max}개</label>
   <div class="number">${btn('−','adjust(-1)')}<input id="amount" data-index="${i}" type="number" inputmode="numeric" step="1" value="${a.n}" min="${a.min}" max="${a.max}" oninput="previewAmount(${i})">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
   <div class="notice reinforcePreview" id="reinforcePreview" aria-live="polite">${reinforcementText(a,a.n)}</div>
-  ${btn('증원 확정','confirmN('+i+')','primary full')}${btn('다른 대응 선택','decision()','full')}`);
+  ${btn('증원 확정','confirmN('+i+')','primary big')}${btn('다른 대응 선택','decision()','big')}`);
   return
  }
  popup(a.type==='bid'?'영향력 투자':D[a.card].name,`<p>${esc(a.label)}<br>선택 범위 ${a.min}~${a.max}개</p><div class="number">${btn('−','adjust(-1)')}<input id="amount" aria-label="토큰 수" type="number" inputmode="numeric" value="${a.n}" min="${a.min}" max="${a.max}">${btn('+','adjust(1)')}${btn('최대','adjust(Infinity)')}</div>
- <div class="notice">${a.type==='bid'?'현재 영향력 '+t.v+' · 보유 토큰 '+now().money+'개'+(a.mult===2?' · 투자량의 2배 적용':'')+'<br>상대가 방어에 성공해도 투자한 토큰은 돌려받지 못합니다.':D[a.card].desc}</div>${btn('확정','confirmN('+i+')','primary full')}`)
+ <div class="notice">${a.type==='bid'?'현재 영향력 '+t.v+' · 보유 토큰 '+now().money+'개'+(a.mult===2?' · 투자량의 2배 적용':'')+'<br>상대가 방어에 성공해도 투자한 토큰은 돌려받지 못합니다.':D[a.card].desc}</div>${btn('확정','confirmN('+i+')','primary big')}`)
  }else commit(a)
 }
 function adjust(n){let q=$('amount');q.value=Math.min(+q.max,Math.max(+q.min,+q.value+n));if(q.dataset?.index!=null)previewAmount(+q.dataset.index)}
@@ -753,29 +707,21 @@ function decision(){
  popup(phases[t.kind],body)
 }
 function results(){
+ fxQueue=[];fxActive=null;$('effectStage').innerHTML='';hideRound();
  let a=rank(),best=a[0],wins=a.filter(s=>s.total===best.total&&s.d===best.d&&s.r===best.r);
- root.innerHTML=`<section class="endgame"><div class="dialog wide"><div class="center">${crest}<p>${lastRound()}라운드 종료 · 최종 결산</p><h2>${wins.map(s=>nm(s.p)).join(' · ')} ${wins.length>1?'공동 ':''}승리</h2><p class="gold">${best.total}점</p></div>
- ${a.map(s=>`<div class="score"><div class="split"><div class="row">${pid(s.p)}<b>${nm(s.p)}</b></div><h2>${s.total}점</h2></div><p>지역 ${s.r}점 · 시대 ${s.d*DOMAIN}점 · ${s.p.goal!=null?'개인 미션 '+8*s.goal+'점 · ':''}공통 미션 ${5*s.achieved.length}점 · 개변·최다 ${scoreBonuses(s.badges)}점 · 계열 업적 ${s.expert.length*4}점</p><div class="finalHonors">${visibleMissions(s.p).map(c=>{
-  const won=c===s.p.goal?s.goal:s.achieved.includes(c);
-  return `<span class="${won?'earned':''}">${won?'✓ ':''}${D[c].type} · ${D[c].name} ${won?(c===s.p.goal?'+8점':'+5점'):'미달성'}</span>`
- }).join('')}${s.expert.map(k=>`<span class="goldMedal">${badgeArt(fieldMedals[specialties.indexOf(k)])} ${fields[k]} 계열 +4점</span>`).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((v,i)=>s.badges[i]?'<span class="goldMedal">'+badgeArt(i<2?1:7)+' '+v+' +'+bonusValues[i]+'점</span>':'').join('')}</div></div>`).join('')}
- ${commonCards().map(c=>`<p>공통 미션 · ${D[c].name} / ${D[c].desc}</p>`).join('')}
- ${goldRecap()}${Honors.recap()}${G.scn?Scn.endButtons():`<div class="duo">${btn('진행 기록','historyView()')}${btn('시작 화면으로','home()','primary')}</div>`}</div></section>`
+ const line=(t,v,on=true)=>`<tr class="${on?'':'off'}"><th>${t}</th>${v}</tr>`,row=(t,f)=>line(t,a.map(s=>{const n=f(s);return `<td>${n||'·'}</td>`}).join(''));
+ root.innerHTML=`<section class="endgame"><header><small>${lastRound()}라운드 종료</small><h1>${G.scn&&Scn.headline()?Scn.headline():wins.length>1?'공동 승리':wins[0].p.name==='나'?'승리했습니다':nm(wins[0].p)+' 승리'}</h1></header>
+ <div class="podium">${a.map((s,i)=>`<figure style="--pc:${pc[s.p.id]};--h:${best.total?Math.max(.12,s.total/best.total):.2}" class="${wins.includes(s)?'win':''}"><img src="${art('pawn'+s.p.id)}" alt=""><figcaption><b>${s.total}</b><span>${nm(s.p)}</span></figcaption></figure>`).join('')}</div>
+ <div class="ledger"><table class="grid"><thead><tr><th></th>${a.map(s=>`<th style="--pc:${pc[s.p.id]}">${nm(s.p)}</th>`).join('')}</tr></thead><tbody>${row('지역',s=>s.r)}${row('지배한 시대',s=>s.d*DOMAIN)}${row('개인 미션',s=>s.p.goal!=null&&s.goal?8:0)}${commonCards().map(c=>row(D[c].name,s=>s.achieved.includes(c)?5:0)).join('')}${[...firstLabels,'최다 지역 보유','같은 색 지역 최다'].map((t,i)=>row(t,s=>s.badges[i]?bonusValues[i]:0)).join('')}${row('계열',s=>s.expert.length*4)}</tbody></table>
+ <p class="fine">${a.filter(s=>s.p.goal!=null).map(s=>`${nm(s.p)}의 개인 미션: ${D[s.p.goal].name}`).join(' · ')}</p></div>
+ <div class="spoils">${goldRecap()}${Honors.recap()}</div><footer>${G.scn?Scn.endButtons():btn('진행 기록','historyView()')+btn('시작 화면으로','home()','primary')}</footer></section>`
 }
 
 
-function personal(p){
- return `<div class="personal"><img class="pface" src="${art('pawn'+p.id)}" alt="P${p.id+1} 말"><div><div class="ptok"><img src="${art('p_coins')}" alt=""><b>${p.money}</b><small>토큰</small></div>
- <div class="pgauge" role="img" aria-label="시간오염 ${p.dirt}">${seq(12).map(i=>`<i class="${i===Math.min(p.dirt,11)?'on':''} z${i>=7?2:i>=4?1:0}">${i===11&&p.dirt>11?p.dirt:i}</i>`).join('')}</div><small>시간오염 · 4부터 워프 금지, 7부터 영향력 금지</small>${p.lost?`<strong>시간미아 · ${ename(p.e)}</strong>`:''}</div></div>`
-}
+
 
 const lessons=[["승리 조건", "시간을 바꾸는 여행자", "시간 여행의 출발점은 바로 22세기예요.", "여덟 라운드 동안 여러 시대를 오가며 가장 높은 점수를 얻어 보세요."], ["시작 준비", "인원별 기본 시대 수와 시작 준비", "두 명은 네 시대, 세 명은 여섯 시대, 네 명은 여덟 시대를 사용해요.", "먼저 카드 다섯 장과 개인 미션 한 장을 받고, 22세기 중앙에 말을 놓으세요."], ["라운드", "한 라운드에 내 차례가 두 번 돌아옵니다", "라운드가 시작되면 화면에 순서가 나와요. 이 순서로 두 바퀴를 돕니다.", "미공개 시대가 남아 있다면 하나를 공개해요. 차례마다 행동력은 세 개씩입니다."], ["이동", "첫 번째 행동  ·  지역으로 이동", "이제 중앙에서 출발해 볼까요?", "말이 있는 칸과 이웃한 지역을 누르세요. 한 칸 움직일 때마다 행동력 하나를 씁니다."], ["투자", "두 번째 행동  ·  요새 점령", "요새에 도착했네요. 지역 투자를 누르고 토큰 두 개를 넣어 보세요.", "이제 이 요새는 내 땅이에요. 남은 행동력 하나로 뭘 해 볼까요?"], ["탈취와 방어", "상대보다 많이 투자해야 지역을 빼앗습니다", "상대가 토큰 세 개로 공격해 왔어요. 이때 긴급 증원 카드를 내고, 토큰 하나를 더 내세요.", "이제 양쪽 모두 세 개죠? 동점이면 원래 주인이 요새를 지킵니다."], ["자원 보충", "행동으로 자원을 보충하세요", "행동력 하나로 토큰 세 개를 받거나 카드 두 장을 뽑을 수 있어요.", "마지막 라운드를 빼고, 매 라운드가 끝날 때도 카드 두 장씩을 받습니다."], ["워프", "이웃 시대로 갈 때는 타임워프 한 장", "바로 옆에 공개된 시대로 갈 때는 타임워프 한 장이면 충분해요.", "멀리 가려면 자유 좌표 카드도 필요해요. 워프하면 시간오염이 한 단계 올라요."], ["이동 비용", "과거로 세 칸, 토큰 세 개", "과거로 세 칸을 가려면 토큰 세 개가 필요해요. 미래로 갈 때는 무료예요.", "아직 공개되지 않은 시대도 한 칸으로 세지만, 파괴된 시대는 건너뛰세요."], ["시대 지배", "세 곳을 차지하면 지배 · 오염 +3은 최초 지배만", "한 시대에서 지역 세 곳을 차지하면 그 시대를 지배하고, 시간오염이 세 단계 올라요.", "나중에 상대가 나머지 세 곳을 차지해도, 먼저 얻은 지배권은 유지됩니다."], ["시간오염", "시간오염을 낮추고 다시 행동하세요", "시간오염이 4 이상이면 워프할 수 없고, 7 이상이면 투자도 막혀요.", "이럴 땐 정화를 눌러 보세요. 행동력 하나로 오염을 두 단계 낮출 수 있습니다."], ["카드 활용", "카드를 고르고 대상을 확인하세요", "카드를 누르고 목록을 펼쳐, 효과를 적용할 대상을 고르세요.", "즉시 방어는 공격받을 때 쓰고, 사전 방어는 자기 차례에 미리 설치하세요."], ["미래 개변", "최초 지배자가 미래를 바꿉니다", "22세기 이외의 시대를 처음 지배하면, 개변 카드 두 장 중 하나를 고를 수 있어요.", "쓸 카드의 그림을 누르세요. 대상을 확인하고 개변을 확정하면 됩니다."], ["분열", "하나의 미래가 갈라질 때", "분열 카드를 쓰면 무작위로 뽑은 새 시대 두 개가 바로 열려요.", "네 명이 여덟 시대로 시작했다면, 시대가 모두 열 개로 늘어납니다."], ["시간미아", "사라진 시대에서 돌아오는 법", "내 말이 있던 시대가 사라졌다면, 다음 차례는 한 번 쉬어 가세요.", "그다음엔 가장 가까운 과거의 공개 시대로 복귀해요. 갈 곳이 없다면 22세기로 가세요."], ["계열 업적", "게임이 끝날 때 보유한 지역을 세세요", "게임이 끝날 때 같은 계열의 지역을 세 종류 이상 보유하면 4점을 받아요.", "도중에 세 종류를 모아도, 마지막에 두 종류만 남으면 점수를 받을 수 없어요."], ["최종 점수", "보유 지역, 지배 시대와 미션 점수", "이제 점수를 세어 볼까요? 지역 한 곳에 1점, 지배한 시대 하나에 4점을 받아요.", "개인 미션을 달성하면 8점, 공통 미션을 달성하면 5점을 더 받습니다."], ["업적과 승리", "개변 순서와 최다 보너스", "첫 번째 개변은 3점, 두 번째는 3점이에요. 지역 수와 같은 색 지역 수가 가장 많은 사람은 각각 3점을 받아요.", "동점이면 지배한 시대 수를 먼저 보고, 그래도 같으면 보유한 지역 수를 비교하세요."]];
-function multiMenu(){
- popup('온라인 멀티플레이',`<p>각자 기기에서 같은 서버명으로 접속하세요. 방장은 빈자리에 AI를 추가할 수 있습니다.</p>
- <div class="notice">온라인 멀티플레이 · 2~4인</div>
- ${btn(icon('people')+' 서버 만들기',"onlineDialog('create')",'primary full')}
- ${btn(icon('warp')+' 서버 참가',"onlineDialog('join')",'full')}`)
-}
+function multiMenu(){onlineDialog('create')}
 let seenEffect=0,fxQueue=[],fxActive=null;
 let seenBlockedBid=0;
 function outcomeText(ev){return ev.outcome?'<strong class="defenseResult">'+esc(ev.outcome)+'</strong>':''}
@@ -805,7 +751,7 @@ function nextEffect(){
  fxActive=ev.id;
  const name=nm(P(ev.by)),who=ev.detail?' · '+esc(ev.detail):'';
  const duration=Math.max(ev.outcome?5100:3350,Math.min(6500,1500+(d.desc.length+(ev.outcome?.length||0))*84));
- stage.innerHTML=`<div class="effect ${cls}" style="--delay:0ms;--hold:${duration}ms" onanimationend="if(event.target===this&&!event.pseudoElement)dismissEffect(${ev.id})"><div class="effectRibbon"><img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${name}${who}</small><b>${esc(d.name)}</b><p class="effectDesc">${esc(d.desc)}</p>${outcomeText(ev)}</div><button class="fxDismiss" aria-label="카드 효과 닫기" onclick="dismissEffect(${ev.id})">${icon('close',19)}</button></div></div>`
+ stage.innerHTML=`<div class="effect ${cls}" onclick="dismissEffect(${ev.id})" style="--delay:0ms;--hold:${duration}ms" onanimationend="if(event.target===this&&!event.pseudoElement)dismissEffect(${ev.id})"><div class="effectRibbon"><img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${name}${who}</small><b>${esc(d.name)}</b><p class="effectDesc">${esc(d.desc)}</p>${outcomeText(ev)}</div></div></div>`
 }
 function showEffects(){
  if(!$('effectStage')||!G.events)return;
@@ -860,10 +806,10 @@ function toggleVoice(){
 }
 function movie(){
  stopVoice();theme.pause();
- readPopup('룰 설명 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=360" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
+ readPopup('룰 영상',`<div class="tutorial"><video id="lesson" width="1920" height="1080" controls playsinline preload="auto" poster="${$('portalBackdrop').src}" src="rules.mp4?v=360" aria-label="한국어 해설과 자막으로 배우는 게임 규칙"></video>
  <div class="split lessonmeta"><b id="nowlesson">승리 조건</b><button id="voiceToggle" type="button" class="btn" aria-pressed="true" onclick="toggleVoice()">해설 끄기</button></div>
  <div class="readAlong" id="readAlong"></div>
- <div class="voiceInfo"><span id="voiceState">한국어 음성 해설</span><small>Full HD · 18개 장면 · 3분 44초</small></div>
+ <span id="voiceState" hidden></span>
  <div class="chapterlist">${lessons.map(([title],i)=>`<button onclick="seekLesson(${i})"><small>${Math.floor(cueTimes[i]/60)}:${String(Math.floor(cueTimes[i])%60).padStart(2,'0')}</small>${title}</button>`).join('')}</div>
  <details><summary>자막 전체 보기</summary>${lessons.map(([a,b,c,d])=>`<h3>${b}</h3><p>${c} ${d}</p>`).join('')}</details></div>`,true);
  const v=narration=$('lesson');let last=-1,lastLine=-1;
@@ -897,7 +843,7 @@ const cardTip={card:null,
   document.querySelectorAll('.handcard.peek').forEach(e=>e!==el&&e.classList.remove('peek'));el.classList.add('peek');
   let t=$('cardTip');if(!t){t=document.createElement('div');t.id='cardTip';t.setAttribute('role','tooltip');document.body.append(t)}
   const mine=canAct()&&now()===v&&!pending(),n=mine?uPlays(c).length:0,fresh=this.card!==c||!t.classList.contains('on')||this.pin!==pin;
-  if(fresh){if(this.card!==c)SFX.play('peek');t.innerHTML=`<img src="${fig(d.key)}" alt=""><div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em>${pin?`<div class="tipBtns">${n?btn('사용하기','cardTip.use()','primary'):''}${btn('닫기','cardTip.hide()')}</div>`:''}</div>`}
+  if(fresh){if(this.card!==c)SFX.play('peek');t.innerHTML=`<div><small>${esc(d.type)} · ${esc(d.price)}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p><em class="${n?'ok':''}">${n?'지금 쓸 수 있습니다':esc(reason(c))}</em>${pin?`<div class="tipBtns">${n?btn('사용하기','cardTip.use()','primary'):''}${btn('닫기','cardTip.hide()')}</div>`:''}</div>`}
   this.card=c;this.pin=pin;t.classList.add('on');t.classList.toggle('pin',pin);
   const r=el.getBoundingClientRect(),h=$('hand').getBoundingClientRect(),w=t.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));
   t.style.left=x+'px';t.style.top=Math.max(8,Math.min(r.top,h.top+20)-t.offsetHeight-34)+'px'

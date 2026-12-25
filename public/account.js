@@ -6,7 +6,7 @@ const Account=(()=>{
  const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
  let me=read(KEY),busy=null,again=false,wait,last=0,state='';
  if(!me?.id||me.uid)me=null;
- const empty=()=>({gold:0,owned:[],char:0,wear:{},medals:[],stats:{},scn:0,won:{}});
+ const empty=()=>({gold:0,owned:[],char:0,wear:{},medals:[],stats:{},scn:0,paid:0,won:{}});
  const snap=()=>({...Wallet.dump(),won:{...Honors.won}});
  const put=s=>{Wallet.load(s);Honors.load(s.won)};
  const blank=s=>!s.gold&&!s.owned.length&&!s.medals.length&&!s.stats.played&&!s.scn&&!Object.keys(s.won).length;
@@ -16,17 +16,18 @@ const Account=(()=>{
   let gold=far.gold+mine.gold-base.gold;
   for(const k of both('owned'))gold+=priceOf(k);      // 두 기기에서 같은 옷을 샀으면 한 벌 값은 돌려준다
   for(const i of both('medals'))gold-=MEDALGOLD[i-1]; // 같은 훈장의 골드는 한 번만
+  for(let n=base.paid|0;n<Math.min(far.paid|0,mine.paid|0);n++)gold-=SCNGOLD[n]||0; // 같은 장의 골드도 한 번만
   const wear={};for(const c in CHARS){const b=JSON.stringify(base.wear[c]),v=JSON.stringify(mine.wear[c])!==b?mine.wear[c]:far.wear[c];if(v)wear[c]=v}
   const won={...far.won};for(const i in mine.won)if(!won[i]||mine.won[i].at<won[i].at)won[i]=mine.won[i];
   const stats={};for(const k of STATS)stats[k]=Math.max(0,(far.stats?.[k]|0)+(mine.stats?.[k]|0)-(base.stats?.[k]|0));
-  return{stats,scn:Math.max(far.scn|0,mine.scn|0),gold:Math.max(0,gold),owned:add(mine.owned,far.owned),char:mine.char!==base.char?mine.char:far.char,wear,medals:add(mine.medals,far.medals),won}
+  return{stats,scn:Math.max(far.scn|0,mine.scn|0),paid:Math.max(far.paid|0,mine.paid|0),gold:Math.max(0,gold),owned:add(mine.owned,far.owned),char:mine.char!==base.char?mine.char:far.char,wear,medals:add(mine.medals,far.medals),won}
  }
- const line=s=>JSON.stringify([s.gold,[...s.owned].sort(),s.char,Object.keys(CHARS).map(c=>s.wear[c]||0),[...s.medals].sort((a,b)=>a-b),STATS.map(k=>s.stats?.[k]|0),s.scn|0,Object.keys(s.won).sort().map(i=>[i,s.won[i].at])]);
+ const line=s=>JSON.stringify([s.gold,[...s.owned].sort(),s.char,Object.keys(CHARS).map(c=>s.wear[c]||0),[...s.medals].sort((a,b)=>a-b),STATS.map(k=>s.stats?.[k]|0),s.scn|0,s.paid|0,Object.keys(s.won).sort().map(i=>[i,s.won[i].at])]);
  // ── 서버 ──
  class Stop extends Error{}
  async function ask(m){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);let r,b;
-  try{r=await fetch('api/account',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify(m)});b=await r.json()}
+  try{r=await fetch(serverURL('api/account'),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify(m)});b=await r.json()}
   catch{throw Error('인터넷에 연결되지 않았거나 계정 서버가 응답하지 않습니다.')}finally{clearTimeout(t)}
   return{ok:r.ok,status:r.status,body:b||{}}
  }
@@ -81,17 +82,17 @@ const Account=(()=>{
  function status(){const e=$('acctState');if(e)e.textContent=state||(last?`${new Date(last).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}에 저장했습니다.`:'')}
  function dialog(t=tab_){
   tab_=t;
-  if(!ready)return popup('아이디로 저장',`<p>파일을 바로 연 상태라 골드와 의상이 이 브라우저에만 저장됩니다. 인터넷 주소로 접속하면 이 창에서 로그인할 수 있습니다.</p>${btn('게임으로','Account.skip()','primary full')}`);
+  if(!ready)return popup('아이디로 저장',`<p>파일을 바로 연 상태라 골드와 의상이 이 브라우저에만 저장됩니다. 인터넷 주소로 접속하면 이 창에서 로그인할 수 있습니다.</p>${btn('게임으로','Account.skip()','primary big')}`);
   if(me?.rt){popup('내 계정',`<div class="acct"><b class="acctId">${esc(me.id)}</b><p>골드, 의상, 훈장, 캐릭터가 이 아이디에 저장됩니다. 다른 기기나 브라우저에서도 같은 아이디로 로그인하면 이어집니다.</p><p id="acctState" role="status"></p></div><div class="duo">${btn('로그아웃','Account.leave()')}${btn('지금 저장','Account.sync()','primary')}</div>`);return status()}
   const up=t==='up',mine=!me&&!blank(snap());
-  popup(up?'새 계정 만들기':'로그인',`<div class="tabs">${tab('로그인',"Account.dialog('in')",!up)}${tab('새 계정',"Account.dialog('up')",up)}</div>
+  popup(up?'새 계정':'로그인',`<div class="tabs">${tab('로그인',"Account.dialog('in')",!up)}${tab('새 계정',"Account.dialog('up')",up)}</div>
   <form class="acct" onsubmit="event.preventDefault();Account.submit()">
   <label for="acctName">아이디</label><input id="acctName" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" value="${esc(me?.id||'')}">
   <label for="acctPw">비밀번호</label><input id="acctPw" type="password" autocomplete="${up?'new-password':'current-password'}" maxlength="64">
   ${up?`<label for="acctPw2">비밀번호 확인</label><input id="acctPw2" type="password" autocomplete="new-password" maxlength="64"><p>아이디는 영문 소문자와 숫자 4~16자, 비밀번호는 8자 이상입니다. 비밀번호를 잊으면 찾을 수 없으니 적어 두세요.</p>`:''}
   ${mine?`<label class="acctKeep"><input id="acctKeep" type="checkbox" checked>이 브라우저에 있는 골드 ${Wallet.gold}개와 의상, 훈장, 캐릭터, 시나리오를 이 아이디로 옮기기</label>`:''}
   <p id="acctSay" class="acctSay" role="alert" hidden></p>
-  <button class="btn primary full" id="acctGo">${up?'계정 만들기':'로그인'}</button></form>
+  <button class="btn primary big" id="acctGo">${up?'계정 만들기':'로그인'}</button></form>
   <button type="button" class="link acctSkip" onclick="Account.skip()">로그인하지 않고 시작</button>`);
   if(matchMedia('(hover:hover)').matches)$(me?'acctPw':'acctName').focus()
  }
@@ -123,7 +124,7 @@ const Account=(()=>{
   if(me&&ready){if(me.rt)sync();else dialog('in');return}
   if(!read(SKIP)&&!sessionStorage.getItem(SKIP)){if(!ready)sessionStorage.setItem(SKIP,'1');dialog('up')}
  }
- const door=()=>`<button class="shopDoor idDoor" onclick="Account.dialog('in')"><b>${me?esc(me.id):'로그인'}</b></button>`;
+ const door=()=>`<button class="idDoor" onclick="Account.dialog('in')">${icon('user',18)}<b>${me?esc(me.id):'로그인'}</b></button>`;
  document.addEventListener('visibilitychange',()=>{if(document.hidden?dirty():Date.now()-last>15000)sync()});
  addEventListener('online',()=>sync());
  // 다른 탭에서 바뀐 기록을 따라간다.
