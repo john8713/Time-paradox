@@ -18,7 +18,9 @@
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["GameRoom", "PlayerRecord"] }
+    // 이미 배포된 항목은 고치지 않고 아래에 새 줄을 더합니다. v1은 온라인 방만 있던 첫 배포, v2에서 계정이 생겼습니다.
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["PlayerRecord"] }
   ],
   "observability": { "enabled": true }
 }
