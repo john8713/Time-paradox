@@ -86,7 +86,7 @@ function onlinePaused(){return net&&(net.recover||net.data?.players.some(p=>!p.a
 function canAct(){return !G.briefing?.length&&!G.done&&!actor().ai&&actor().id===viewer&&!onlinePaused()}
 function onlineInfo(){
  let n=net;
- popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.ai?'AI · '+levelText(p):p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기에서 같은 닉네임으로 다시 참가할 수 있습니다. </p>${btn('계속 플레이','closeModal()','primary big')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();onlineInfo()','big')}${btn(n.host?'서버 종료':'방 나가기','askLeave()','big')}`)
+ popup('온라인 · '+n.title,`<p>내 자리 · P${viewer+1} ${esc(n.name)}</p>${n.data.players.map((p,i)=>`<div class="seat row">${pid({id:i})}${esc(p.name)}<small>${p.ai?'AI · '+levelText(p):p.online?'접속 중':'연결 대기'}</small></div>`).join('')}<p class="help">연결이 끊긴 참가자는 같은 기기에서 같은 닉네임으로 다시 참가할 수 있습니다. </p>${btn('계속 플레이','closeModal()','primary big')}${btn('연출 · '+FX.LEVELS[FX.level],'FX.next();onlineInfo()','big')}${bgmNow()?btn('배경음악 · '+(bgmEnabled?'켜짐':'꺼짐'),'toggleMusic();onlineInfo()','big'):''}${btn(n.host?'서버 종료':'방 나가기','askLeave()','big')}`)
 }
 function roomCommand(msg){
  const n=net;if(!n||n.busy)return;

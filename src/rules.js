@@ -1183,4 +1183,4 @@ class TimeRoom{
 }
 
 export{TimeRoom,roomText,EDITION};
-export const MEDIA={"/bgm1.mp3":2376525,"/bgm10.mp3":2233965,"/bgm2.mp3":2475405,"/bgm3.mp3":2751405,"/bgm4.mp3":2353005,"/bgm5.mp3":4033005,"/bgm6.mp3":1513005,"/bgm7.mp3":3938925,"/bgm8.mp3":3399405,"/bgm9.mp3":1445805,"/box_tall.mp4":1529552,"/box_wide.mp4":1921898,"/rules.mp4":23561910,"/title.mp3":4189403};
+export const MEDIA={"/bgm1.mp3":2376525,"/bgm10.mp3":2233965,"/bgm11.mp3":3033165,"/bgm12.mp3":3601005,"/bgm13.mp3":3572205,"/bgm2.mp3":2475405,"/bgm3.mp3":2751405,"/bgm4.mp3":2353005,"/bgm5.mp3":4033005,"/bgm6.mp3":1513005,"/bgm7.mp3":3938925,"/bgm8.mp3":3399405,"/bgm9.mp3":1445805,"/box_tall.mp4":1529552,"/box_wide.mp4":1921898,"/rules.mp4":23561910,"/title.mp3":4189403};

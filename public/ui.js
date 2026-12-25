@@ -492,10 +492,11 @@ function render(){
  Scn.mark();
  FX.after(()=>{if(screen!=='play'||!G||G.done||G.briefing?.length)return;if(Scn.tick())return;const f=pending();if(f&&canAct()&&!actor().ai&&!modal)decision();schedule()})
 }
+const musicRow=()=>bgmNow()?`<button class="listRow" id="menuMusic" onclick="toggleMusic();menuView()"><b>배경음악</b><small>${bgmEnabled?'켜짐':'꺼짐'}</small></button>`:'';
 function menuView(){
  if(net)return onlineInfo();
  const r=(t,f,c='')=>`<button class="listRow ${c}" onclick="${f}"><b>${t}</b></button>`;
- popup('일시 정지',`<div class="rows">${r(G.briefing?.length?'임무 확인으로':'계속하기','closeModal()','go')}${r('게임 가이드','guide()')}${r('카드 도감','library()')}${r('룰 영상','movie()')}${r('훈장','Honors.cabinet()')}<button class="listRow" onclick="FX.next();menuView()"><b>연출</b><small>${FX.LEVELS[FX.level]}</small></button>${bgmNow()?`<button class="listRow" id="menuMusic" onclick="toggleMusic();menuView()"><b>배경음악</b><small>${bgmEnabled?'켜짐':'꺼짐'}</small></button>`:''}${r('시작 화면으로','home()')}</div><div class="tools">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div><p class="fine">${Scn.lite?'지금 나가면 이 장은 처음부터 다시 합니다.':storageOK?'진행 상황은 자동으로 저장됩니다.':'이 브라우저에는 저장할 수 없습니다.'}</p>`)
+ popup('일시 정지',`<div class="rows">${r(G.briefing?.length?'임무 확인으로':'계속하기','closeModal()','go')}${r('게임 가이드','guide()')}${r('카드 도감','library()')}${r('룰 영상','movie()')}${r('훈장','Honors.cabinet()')}<button class="listRow" onclick="FX.next();menuView()"><b>연출</b><small>${FX.LEVELS[FX.level]}</small></button>${musicRow()}${r('시작 화면으로','home()')}</div><div class="tools">${audioButton()}${circle('full','전체 화면','fullscreen()')}</div><p class="fine">${Scn.lite?'지금 나가면 이 장은 처음부터 다시 합니다.':storageOK?'진행 상황은 자동으로 저장됩니다.':'이 브라우저에는 저장할 수 없습니다.'}</p>`)
 }
 function historyView(){
  const recent=(G.events||[]).slice().reverse().slice(0,6);let r0=0;
@@ -769,9 +770,11 @@ let narration=null,bgmEnabled=true;
 try{bgmEnabled=localStorage.getItem('tp-title-music')!=='off'}catch{}
 // 시나리오 장마다 트는 곡. 6·7장, 8~11장, 13~16장, 17·18장은 같은 곡을 쓴다.
 // 새 곡은 bgm번호.mp3로 넣고 BGM_READY에 번호를 더하면 된다.
-const BGM_OF=[0,1,2,3,4,5,6,6,7,7,7,7,8,9,9,9,9,10,10],BGM_READY=[1,2,3,4,5,6,7,8,9,10];
-const bgmNow=()=>{const t=BGM_OF[Scn.track]||0;return BGM_READY.includes(t)?t:0};
-let bgmOn=0,bgmFade=null,titleAt=0;
+const BGM_OF=[0,1,2,3,4,5,6,6,7,7,7,7,8,9,9,9,9,10,10,1,1,7,1,7,10,6,6,4,3,8,10],BGM_READY=[1,2,3,4,5,6,7,8,9,10,11,12,13];
+// AI 대전과 온라인 대전에서 차례로 도는 곡. 판마다 다른 곡으로 시작한다
+const BGM_LIST=[11,12,13];let listAt=Math.floor(Math.random()*BGM_LIST.length),listGame=false;
+const bgmNow=()=>{const n=Scn.track,t=n?BGM_OF[n]:screen==='play'?BGM_LIST[listAt]:0;return BGM_READY.includes(t)?t:0};
+let bgmOn=0,bgmFade=null,bgmNext=-1,titleAt=0;
 theme.volume=.32;
 function musicButton(){
  const on=bgmEnabled&&!theme.paused;
@@ -785,23 +788,26 @@ function reflectMusic(){
 }
 // 소리 크기를 천천히 바꾼다. iPhone은 크기를 바꿀 수 없어 바로 넘어간다
 function fadeMusic(to,ms,then){
- clearInterval(bgmFade);const from=theme.volume,t0=performance.now();
+ clearInterval(bgmFade);bgmFade=null;bgmNext=-1;if(!then&&Math.abs(theme.volume-to)<.005){theme.volume=to;return}const from=theme.volume,t0=performance.now();
  bgmFade=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);theme.volume=from+(to-from)*k;if(k>=1){clearInterval(bgmFade);bgmFade=null;then?.()}},40)
 }
 const bgmLevel=()=>!bgmOn?.32:['play','walk'].includes(screen)&&!document.getElementById('talk')&&!document.getElementById('film')?.3:.42;
 function syncMusic(){
- const want=bgmNow(),play=bgmEnabled&&(want||['home','shop','pages','scene'].includes(screen))&&!narration&&!document.hidden&&!net;
- if(!play){clearInterval(bgmFade);bgmFade=null;theme.pause();reflectMusic();return}
+ if(!Scn.track&&screen!=='play'&&listGame){listGame=false;listAt=(listAt+1)%BGM_LIST.length}else if(screen==='play'&&!Scn.track)listGame=true;
+ const want=bgmNow(),play=bgmEnabled&&(want||['home','shop','pages','scene'].includes(screen))&&!narration&&!document.hidden&&(want||!net);
+ if(!play){clearInterval(bgmFade);bgmFade=null;bgmNext=-1;theme.pause();reflectMusic();return}
  const start=()=>{if(theme.paused)theme.play().then(reflectMusic).catch(reflectMusic);fadeMusic(bgmLevel(),700)};
  if(want===bgmOn){start();return}
- const change=()=>{if(!bgmOn)titleAt=theme.currentTime;bgmOn=want;theme.src=want?`bgm${want}.mp3?v=1`:'title.mp3';theme.volume=0;if(!want&&titleAt)theme.currentTime=titleAt;start()};
- if(theme.paused)change();else fadeMusic(0,450,()=>{if(bgmNow()===want&&bgmEnabled&&!theme.paused)change();else syncMusic()})
+ if(bgmNext===want&&!theme.paused)return; // 이미 이 곡으로 바꾸는 중
+ const change=()=>{if(!bgmOn)titleAt=theme.currentTime;bgmOn=want;theme.loop=!BGM_LIST.includes(want);theme.src=want?`bgm${want}.mp3?v=1`:'title.mp3';theme.volume=0;if(!want&&titleAt)theme.currentTime=titleAt;start()};
+ if(theme.paused)change();else{fadeMusic(0,450,()=>{bgmNext=-1;if(bgmNow()===want&&bgmEnabled&&!theme.paused)change();else syncMusic()});bgmNext=want}
 }
 function toggleMusic(){
  bgmEnabled=theme.paused||!bgmEnabled;
  try{localStorage.setItem('tp-title-music',bgmEnabled?'on':'off')}catch{}
  syncMusic()
 }
+theme.addEventListener('ended',()=>{if(BGM_LIST.includes(bgmOn)){listAt=(listAt+1)%BGM_LIST.length;syncMusic()}});
 theme.addEventListener('playing',reflectMusic);
 theme.addEventListener('pause',reflectMusic);
 document.addEventListener('visibilitychange',syncMusic);
