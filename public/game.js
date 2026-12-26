@@ -3280,8 +3280,8 @@ const Motion={
    if(a&&a.e===b.e&&a.x!==b.x)this.run[id]={to:b.e+b.x,dx:a.l-b.l,dy:a.t-b.t,t:now,fresh:1};
    else if(!a&&halo&&this.era?.[id]!=null&&this.era[id]!==b.e)FX.after(()=>Spark.burst(document.querySelector(`.hp[data-p="${id}"]`)));
    (this.era??={})[id]=b.e;const m=this.run[id];if(!m)continue;const ms=board?460:360,t=now-m.t;if(m.to!==b.e+b.x||t>=ms){delete this.run[id];continue}
-   const x=m.dx*w,y=m.dy*w,p=v=>`${x*v}px ${y*v}px`,h=b.el.closest('.hx'),z=h.style.zIndex;h.style.zIndex=9;
-   const an=b.el.animate(board?[{translate:p(1),rotate:'0deg'},{translate:p(.6),rotate:(x>0?-8:8)+'deg',offset:.3},{translate:'0 0',rotate:'0deg'}]:[{translate:p(1)},{translate:`${x*.5}px ${y*.5-w*.022}px`,offset:.5},{translate:'0 0'}],{duration:ms,easing:'cubic-bezier(.35,.1,.25,1)'});an.currentTime=t;an.onfinish=()=>h.style.zIndex=z;
+   const x=m.dx*w,y=m.dy*w,p=v=>`${x*v}px ${y*v}px`,h=b.el.closest('.hx');h.style.zIndex=30;
+   const an=b.el.animate(board?[{translate:p(1),rotate:'0deg'},{translate:p(.6),rotate:(x>0?-8:8)+'deg',offset:.3},{translate:'0 0',rotate:'0deg'}]:[{translate:p(1)},{translate:`${x*.5}px ${y*.5-w*.022}px`,offset:.5},{translate:'0 0'}],{duration:ms,easing:'cubic-bezier(.35,.1,.25,1)'});an.currentTime=t;an.onfinish=()=>h.style.zIndex='';
    if(m.fresh){m.fresh=0;if(halo)Spark.follow(b.el,ms);if(board&&hasAcc(look,BOARD))SFX.play('roll')}
   }
  }
@@ -3383,7 +3383,7 @@ function board(e,o={}){
  const cell=j=>{
   const t=e.tiles[j],[x,y]=HEXAT[j],here=(o.ps||[]).filter(p=>p.x===j&&p.e===e.id&&!p.lost),can=o.can?.(j);
   const marks=!t?'':(t.guard?.includes(56)?'<em>방벽</em>':'')+(t.guard?.includes(57)?'<em>요새</em>':'')+(t.guard?.includes(59)?'<em>보존</em>':'')+(t.block!=null?'<em class="bad">봉쇄</em>':'');
-  return `<button type="button" ${o.click?`onclick="cell(${j})"`:'tabindex="-1"'} class="hx ${j===6?'core':''} ${j===1||j===2?'rs':''} ${can?'can':''} ${o.me!=null&&here.some(p=>p.id===o.me)?'here':''}" data-k="${e.id}:${j}" style="left:${x/4.76}%;top:${y/4.46}%;z-index:${y/48+1};--o:${j===6?0:j+1};--owner:${t&&t.owner>=0?pc[t.owner]:'transparent'}" aria-label="${t?place(t)+' · '+(t.owner>=0?'P'+(t.owner+1)+' 영향력 '+t.v:'중립'):eraTitle(e)+' 중앙'}${can?' · 이동 가능':''}${here.length?' · '+here.map(p=>'P'+(p.id+1)).join(', ')+' 위치':''}"><img class="tile" src="${art(t?'reg'+placeId(t):midKey(e))}" alt="" draggable="false">${t&&t.owner>=0?`<img class="own" src="${art('p_flag'+t.owner)}" alt="" draggable="false"><b class="inf">${t.v}</b>`:''}${marks?`<span class="mk">${marks}</span>`:''}${j===6&&e.id===7&&o.legacy?`<img class="gift" src="${art('p_gift')}" alt="보급 토큰" draggable="false">`:''}${here.map((p,n)=>`<img class="hp ${p.id===o.me?'me':''}" data-p="${p.id}" src="${art('pawn'+p.id)}" alt="" style="left:${STAND[here.length][n]}%" draggable="false">`).join('')}</button>`
+  return `<button type="button" ${o.click?`onclick="cell(${j})"`:'tabindex="-1"'} class="hx ${j===6?'core':''} ${here.length?'occ':''} ${j===1||j===2?'rs':''} ${can?'can':''} ${o.me!=null&&here.some(p=>p.id===o.me)?'here':''}" data-k="${e.id}:${j}" style="left:${x/4.76}%;top:${y/4.46}%;--z:${y/48+1};--o:${j===6?0:j+1};--owner:${t&&t.owner>=0?pc[t.owner]:'transparent'}" aria-label="${t?place(t)+' · '+(t.owner>=0?'P'+(t.owner+1)+' 영향력 '+t.v:'중립'):eraTitle(e)+' 중앙'}${can?' · 이동 가능':''}${here.length?' · '+here.map(p=>'P'+(p.id+1)).join(', ')+' 위치':''}"><img class="slab" src="${art('slab'+(t?t.id%5:pairKey(e).endsWith('_0')?5:6))}" alt="" draggable="false"><img class="tile" src="${art(t?'reg'+placeId(t):midKey(e))}" alt="" draggable="false">${t&&t.owner>=0?`<img class="own" src="${art('p_flag'+t.owner)}" alt="" draggable="false"><b class="inf">${t.v}</b>`:''}${marks?`<span class="mk">${marks}</span>`:''}${j===6&&e.id===7&&o.legacy?`<img class="gift" src="${art('p_gift')}" alt="보급 토큰" draggable="false">`:''}${here.map((p,n)=>`<img class="hp ${p.id===o.me?'me':''}" data-p="${p.id}" src="${art('pawn'+p.id)}" alt="" style="left:${STAND[here.length][n]}%" draggable="false">`).join('')}</button>`
  };
  return `<div class="board ${frozen(e)?'stasis':''}">${[6,0,1,2,3,4,5].filter(j=>j===6||!G?.scn?.tiles||G.scn.tiles.includes(j)).map(cell).join('')}${e.tiles.map((t,j)=>G?.scn?.tiles&&!G.scn.tiles.includes(j)?'':`<span class="nm" style="left:${(HEXAT[j][0]+NAMEAT[j][0])/4.76}%;top:${(HEXAT[j][1]+NAMEAT[j][1])/4.46}%;--f:var(--c${t.id%5})">${place(t)}</span>`).join('')}</div>`
 }
@@ -4109,15 +4109,15 @@ const cardTip={card:null,
 const tileMask={},maskOf=img=>{const k=img.src;if(tileMask[k])return tileMask[k];if(!img.complete||!img.naturalWidth||k.startsWith('data:'))return null;try{const c=document.createElement('canvas');c.width=50;c.height=62;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,50,62);const d=g.getImageData(0,0,50,62).data,m=new Uint8Array(3100);for(let i=0;i<3100;i++)m[i]=d[i*4+3]>90?1:0;return tileMask[k]=m}catch{return null}};
 function tileAt(x,y,tol=1){
  const b=document.querySelector('.hexgrid .board');if(!b)return-1;const r=b.getBoundingClientRect(),k=476/r.width,px=(x-r.left)*k,py=(y-r.top)*k;
- const cells=[...b.querySelectorAll('.hx')].map(e=>({j:+e.dataset.k.split(':')[1],can:e.classList.contains('can'),img:e.querySelector('.tile'),z:+e.style.zIndex}));
+ const cells=[...b.querySelectorAll('.hx')].map(e=>({j:+e.dataset.k.split(':')[1],can:e.classList.contains('can'),img:e.querySelector('.tile'),z:+e.style.getPropertyValue('--z')}));
  // 1) 판의 윗면: 여섯 모서리 안인지, 중심에서 얼마나 떨어졌는지
  let face=null,near=null;
  for(const c of cells){const[a,d]=HEXAT[c.j],dx=Math.abs(px-(a+100)),dy=Math.abs(py-(d+165))/.6025;c.q=Math.max(dx/92+0*dy,(dx*.5+dy*.866)/79.7,dy/79.7*.9999);const s=Math.max(dy/79.7,(dx*.866+dy*.5)/79.7);c.s=s;if(s<=1&&(!face||s<face.s))face=c;if(!near||s<near.s)near=c}
  // 2) 눈에 보이는 것: 앞쪽 타일부터 그림이 있는 자리인지
  let seen=null;
  for(const c of cells.slice().sort((a,b)=>b.z-a.z)){const[a,d]=HEXAT[c.j],u=(px-a)/200,v=(py-d)/250;if(u<0||u>=1||v<0||v>=1)continue;const m=maskOf(c.img);if(m&&m[(v*62|0)*50+(u*50|0)]){seen=c;break}}
- if(face&&seen&&face!==seen)return(face.s<.42?face:face.can&&!seen.can?face:seen.can&&!face.can?seen:face.s<.55?face:seen).j;
- return(seen||face||(near&&near.s<1+.45*tol?near:null))?.j??-1
+ // 건물이 비치므로 바닥 색이 보이는 칸이 먼저다
+ return(face||seen||(near&&near.s<1+.45*tol?near:null))?.j??-1
 }
 const touch={kind:null};let quiet=0,qx=0,qy=0;
 const hush=e=>{quiet=performance.now()+450;qx=e.clientX;qy=e.clientY};

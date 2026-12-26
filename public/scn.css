@@ -123,7 +123,7 @@
 
 .fx-full>.pawn,.fx-land{bottom:27vh}.fx-crown{bottom:calc(25vh + min(43vh,75vw))}.fx-flag2{bottom:28vh}
 .fx-medal.honorFace{transform-origin:50% 50%}.fx-medal.honorFace img{height:min(50vh,74vw)}
-#fx .hx .tile{filter:none}
+#fx .hx{z-index:var(--z)}#fx .hx :is(.tile,.slab){filter:none}
 @media(max-width:900px){.fx-pan{grid-template-columns:repeat(var(--m),1fr);height:min(60vh,130vw)}.fx-poster{width:94vw}.fx-poster.half{width:47vw}.fx-hint{display:none}.fx-title{min-width:74vw;padding:12px 14px 14px}
 .fx-side.l{left:1vw}.fx-side.r{right:1vw}.fx-side{bottom:27vh}.fx-side .pawn{height:52vw}.fx-show.l{left:27%}.rt,.fx-shield.rt{left:72%!important}.fx-shield.rt img{height:46vw}}
 @media(orientation:portrait){.scene img{object-position:50% 60%}}
