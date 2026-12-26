@@ -5,18 +5,18 @@ function roomText(value,limit) {
  const s=value.normalize('NFC').trim();
  return s.length<=limit&&!/[\u0000-\u001f\u007f<>]/u.test(s)?s:'';
 }
-// 부위마다 있는 옷의 수: 모자, 옷, 바지, 신발, 액세서리. shop.js의 GOODS와 같아야 한다.
-const WEARS=[11,10,10,10,12];
-// 겉모습: [캐릭터, 모자, 옷, 바지, 신발, 액세서리]. -1은 캐릭터의 기본 옷.
+// 부위마다 있는 옷의 수: 모자, 옷, 바지, 신발. 액세서리는 자리마다 달 수 있는 번호. shop.js의 GOODS, PART, CHARS와 같아야 한다.
+const WEARS=[11,10,10,10],ACCS=[[0,1,2,5,7,8,12,13,14],[3,4,9,15,16,17],[6,18,19,20],[10,21,22,23],[11,24,25,26]],CHARN=10;
+// 겉모습: [캐릭터, 모자, 옷, 바지, 신발, 손, 등, 어깨, 몸 둘레, 발밑]. -1은 캐릭터의 기본 옷.
 function cleanLook(v){
- return Array.isArray(v)&&v.length===6&&v.every((n,i)=>Number.isInteger(n)&&(i?n>=-1&&n<WEARS[i-1]:n>=0&&n<7))?v.slice():null
+ return Array.isArray(v)&&v.length===10&&v.every((n,i)=>Number.isInteger(n)&&(!i?n>=0&&n<CHARN:n===-1||(i<5?n>=0&&n<WEARS[i-1]:ACCS[i-5].includes(n))))?v.slice():null
 }
 // 사람이 고른 캐릭터를 자리에 앉히고, AI에게는 남은 캐릭터를 무작위로 준다.
 function seatLooks(looks){
  const used=new Set(looks.map(cleanLook).filter(Boolean).map(l=>l[0]));
  G.ps.forEach((p,i)=>{
   let l=p.ai?null:cleanLook(looks[i]);
-  if(!l){const free=seq(7).filter(c=>!used.has(c)),c=free[Math.floor(Math.random()*free.length)];used.add(c);l=[c,-1,-1,-1,-1,-1]}
+  if(!l){const free=seq(7).filter(c=>!used.has(c)),c=free[Math.floor(Math.random()*free.length)];used.add(c);l=[c,...Array(9).fill(-1)]}
   p.look=l
  })
 }

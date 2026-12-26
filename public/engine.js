@@ -62,7 +62,9 @@ function eventCard(p,c,detail=''){
  return G.events.at(-1)
 }
 const cardIds=type=>D.filter(d=>d.type===type).map(d=>d.id);
-const EDITION=360;
+const EDITION=370;
+// 점수와 카드 순환에 쓰는 값. 화면의 설명도 여기서 읽는다.
+const RULE={goal:5,common:3,field:2,free:true,help:2,gap:2,guard:3};
 const privateIds=Object.freeze(cardIds('개인 미션')),sharedIds=Object.freeze(cardIds('공통 미션'));
 const futureIds=Object.freeze(cardIds('미래 개변'));
 if(D.some((d,i)=>i!==d.id)||privateIds.length!==8||sharedIds.length!==8||futureIds.length!==14||
@@ -102,9 +104,11 @@ function decodeMissions(g,seat=null){
 }
 const normalDeck=D.filter(d=>d.key<=110).map(d=>d.id);
 const orderOfRound=()=>seq(G.ps.length).map(i=>P((G.lead+i)%G.ps.length));
-const changeNames=['최초 시간 개변','두 번째 시간 개변'],bonusValues=[3,3,3,3],DOMAIN=4;
+const changeNames=['최초 시간 개변','두 번째 시간 개변'],bonusValues=[2,2],DOMAIN=4;
 // 카드에 0 AP라고 적힌 방해·특수·사전 방어 카드는 행동력을 쓰지 않는다.
 const costFree=c=>c!=null&&D[c].price.startsWith('0 AP');
+// 차례마다 처음 쓰는 1 AP 카드 한 장은 행동력을 쓰지 않는다. 워프 카드(타임워프, 자유 좌표)는 빼고 센다.
+const freeCard=c=>c!=null&&!!G.free&&!costFree(c)&&key(c)<68;
 // 1라운드 첫 바퀴에는 아무도 워프할 수 없다.
 const firstLap=()=>G.serial<=G.ps.length;
 // 2인전만 선공 18개, 후공 15개. 3·4인전은 선공 15개에서 한 개씩 늘어난다.
@@ -152,11 +156,12 @@ function rememberTurn(){
  if(G.step===0)log(G.round+'라운드 순서 · '+orderOfRound().map(p=>p.name).join(' → ')+' · 두 바퀴')
 }
 function startTurn(){
- G.serial++;let p=now();G.ap=3;G.bonus=false;p.shield=false;p.lock=p.next;p.next=[];
+ G.serial++;let p=now();G.ap=3;G.bonus=false;G.free=RULE.free;p.shield=false;p.lock=p.next;p.next=[];
  for(let e of G.es)for(let t of e.tiles){if(t.block===p.id)delete t.block;if(t.owner===p.id)t.guard=t.guard.filter(k=>k!==56)}
  if(p.lock.includes(13))G.ap--;
+ if(p.help){G.ap+=p.help;log(p.name+' · 지역이 가장 적어 행동력 +'+p.help);p.help=0}
  rememberTurn();
- if(p.lost===2){p.lost=1;G.ap=0;log(p.name+' · 시간미아가 되어 한 차례 휴식');return}
+ if(p.lost===2){p.lost=1;G.ap=0;G.free=false;log(p.name+' · 시간미아가 되어 한 차례 휴식');return}
  if(p.lost===1){returnPast(p)}
  log((p.name==='나'?'내':p.name+'의')+' 차례 · '+ename(p.e))
 }
@@ -168,6 +173,8 @@ function finish(){
  if(++G.step===2*n){
  if(G.round>=lastRound()){G.done=true;log(lastRound()+'라운드 종료');return}
  G.step=0;for(let p of G.ps)draw(p,2);
+ // 지역이 가장 적은 사람은 다음 라운드 첫 차례에 행동력을 더 받는다. 모두 같으면 아무도 받지 않는다.
+ {const r=G.ps.map(p=>owned(p).length),low=Math.min(...r),top=Math.max(...r);for(const p of G.ps)p.help=r[p.id]===low&&top-low>=RULE.gap?RULE.help:0}
  let order=seq(n).map(i=>P((G.lead+i)%n)).filter(alive);
  G.lead=order.sort((a,b)=>timePos(b.e)-timePos(a.e)||a.money-b.money)[0]?.id??G.lead;
  G.round++;reveal()
@@ -219,8 +226,8 @@ function stats(p){
 function rank(){
  let a=G.ps.map(stats);
  for(let s of a){
- let badges=[G.first===s.p.id,G.second===s.p.id,s.r===Math.max(...a.map(t=>t.r)),s.best===Math.max(...a.map(t=>t.best))];
- s.badges=badges;s.total=s.r+s.d*DOMAIN+8*s.goal+5*s.achieved.length+scoreBonuses(badges)+4*s.expert.length
+ let badges=[G.first===s.p.id,G.second===s.p.id];
+ s.badges=badges;s.total=s.r+s.d*DOMAIN+RULE.goal*s.goal+RULE.common*s.achieved.length+scoreBonuses(badges)+RULE.field*s.expert.length
  }
  return a.sort((a,b)=>b.total-a.total||b.d-a.d||b.r-a.r)
 }
@@ -262,7 +269,7 @@ function moves(p=now()){
 }
 function plays(c){
  let p=now(),e=E(p.e),x=p.x,t=e.tiles[x],k=key(c),a=[],mine=list(p,p.e),isMine=t?.owner===p.id;
- if(!G.ap&&!costFree(c)||p.lost||!p.hand.includes(c)||k>=45&&k<56||(p.dirt>=7||frozen(e))&&([27,32,33,34,35,36,37,38].includes(k)))return [];
+ if(!G.ap&&!costFree(c)&&!freeCard(c)||p.lost||!p.hand.includes(c)||k>=45&&k<56||(p.dirt>=7||frozen(e))&&([27,32,33,34,35,36,37,38].includes(k)))return [];
  if(k>=68||k>=28&&k<=31)return warps(p,c);
  let add=(label,o={})=>a.push({type:'card',card:c,label,...o});
  let opp=G.ps.filter(q=>q!==p&&alive(q)&&q.e===p.e),targets=seq(6).filter(j=>e.tiles[j].owner>=0&&e.tiles[j].owner!==p.id&&!e.tiles[j].guard.includes(56));
@@ -300,7 +307,7 @@ function plays(c){
 function execute(a){
  let p=now(),e=E(p.e),t=e.tiles[p.x],c=a.card,k=key(c),u=e.tiles[a.x],q=P(a.q),name=p.name+' · ';
  if(a.type==='end'){finish();return}
- if(!costFree(c))G.ap--;
+ if(freeCard(c))G.free=false;else if(!costFree(c))G.ap--;
  if(c!=null){eventCard(p,c,a.q!=null?P(a.q).name:ename(p.e));// Resolve searches and draws before the card can return from the discard pile.
  if(k===25||k===44)remove(p.hand,c);else use(p,c);
  log(name+D[c].name);dirt(p,D[c].dirt)}
@@ -385,6 +392,7 @@ function reaction(t,p){
   const b=key(c);let min=1,max=1;
   if(bidInfo){
    if(b===47&&bidInfo.canAdd){min=bidInfo.need;max=bidInfo.limit}
+   else if(b>=45&&b<=55&&![48,55].includes(b)&&bidInfo.canResist&&bidInfo.need<=RULE.guard){min=max=0}
    else if(!(b===48&&bidInfo.canResist||b===55&&bidInfo.need>0))continue
   }else if(t.kind==='lost'){if(b!==53)continue}
   else if(t.kind==='taint'){if(b!==52)continue}
@@ -392,7 +400,7 @@ function reaction(t,p){
    if(t.used||t.noDefense)continue;
    if(!(b===45||b===46&&canReflect(t)||b===49&&k<=8||b===50&&(k<=8||k===16)||b===51&&[13,15,17].includes(k)||b===52&&k>=18||b===54&&[9,10,11,12,14].includes(k)))continue
   }else continue;
-  opts.push({card:c,min,max,n:min,label:D[c].name})
+  opts.push({card:c,min,max,n:min,label:D[c].name+(bidInfo&&!max?' · 영향력 +'+RULE.guard:'')})
  }
  return opts
 }
@@ -543,8 +551,8 @@ function resolve(t,a){
  if(t.kind==='taint'){if(b!==52)dirt(p,3);return}
  if(t.kind==='bid'){
   const {base,need,blockedBy,canAdd}=defenseInfo(t,p);
-  const added=b===47?a.n:b===48?5:0,refund=b===55?Math.floor(base/2):0;
-  if(b===47)p.money-=added;
+  const added=b===47&&a.n?a.n:b===48?5:c!=null&&b!==55?RULE.guard:0,refund=b===55?Math.floor(base/2):0;
+  if(b===47&&a.n)p.money-=added;
   u.v=base+added;
   const site=ename(t.e)+' · '+loc(t.e,t.x);
   if(t.v>u.v){
@@ -672,8 +680,8 @@ function aiCounts(){
   let p=s.p,d=p.dirt;
   s.goal=p.goal!=null&&p.id===(pending()?.who??G.turn)&&[s.d>=2,s.early>0,s.colors===5,s.spread>=3,s.strong>=3,s.d>=1&&d<=2,s.count[7]>=2&&s.r-s.count[7]>=2,s.best>=3][key(p.goal)-132];
   s.achieved=commonCards().filter(c=>didMission(c,s));
-  s.base=4*fieldWins(p,s.fieldBits).length+s.r+DOMAIN*s.d+5*s.achieved.length+scoreBonuses([G.first===p.id,G.second===p.id]);
-  s.badges=3*((!a.some(q=>q.r>s.r))+(!a.some(q=>q.best>s.best)))
+  s.base=RULE.field*fieldWins(p,s.fieldBits).length+s.r+DOMAIN*s.d+RULE.common*s.achieved.length+scoreBonuses([G.first===p.id,G.second===p.id]);
+  s.badges=0
  }
  return a
 }
@@ -732,7 +740,7 @@ function aiScore(ctx){
  let score=0;
  for(const q of a){
   const mine=q===s,b=q.p;
-  const points=q.base+(mine&&q.goal?8:0);
+  const points=q.base+(mine&&q.goal?RULE.goal:0);
   let v=points+q.badges*(final?1:.20+.05*G.round);
   if(!final){
    // A mission that can be regained by cleansing should not paralyse expansion.
@@ -796,12 +804,14 @@ function aiActions(p,hard){
  }
  return out
 }
+// 보통은 형세를 조금씩 잘못 본다. 값이 클수록 약해진다
+const BLUR=2;
 function aiPlan(p,hard){
  const real=G,id=p.id,final=G.round===lastRound()&&G.step>=G.ps.length;
  const base=aiCounts(),leader=Math.max(...base.filter(s=>s.p!==p).map(s=>s.base+s.badges));
  const weights=base.map(s=>G.ps.length===2?(hard?1:.67):(hard? 0.42+.5*Math.max(0,1-(leader-s.base-s.badges)/10):.44));
  const ctx={id,hard,final,weights},root=aiRoot(p);
- const width=hard?12:4,depth=hard?G.ap+Number(!G.bonus):Math.min(2,G.ap);
+ const width=hard?12:4,depth=hard?G.ap+Number(!G.bonus)+Number(!!G.free):Math.min(2,G.ap+Number(!!G.free));
  let answer={type:'end'},peak=aiScore(ctx)+(final? 0.000001:-.001),beam=[{g:root,extra:0}],bestPath=-Infinity;
  try{
   for(let step=0;step<depth&&beam.length;step++){
@@ -846,13 +856,13 @@ function aiPlan(p,hard){
       }
      }
      const first=node.first||a;
-     const value=aiScore(ctx)+extra,remaining=G.ap;
+     const value=aiScore(ctx)+extra+(hard?0:(Math.random()+Math.random()-1)*BLUR),remaining=G.ap;
      // Prefer an earlier payoff on ties. Carry diverse positions forward.
      const path=(node.path||0)+value,merit=value-.008*step;
      if(merit>peak+1e-7||Math.abs(merit-peak)<1e-7&&path>bestPath){
       peak=merit;bestPath=path;answer=first
      }
-     if(remaining&&step+1<depth){
+     if((remaining||G.free)&&step+1<depth){
       let score=value+remaining*(final?1.8:1.5);
       if(final&&hard)score+=aiPosition(aiCounts()[id],hard)*.75;
       next.push({g:G,extra,first,score,path,warped:node.warped||a.type==='warp'})
@@ -965,6 +975,7 @@ function aiChoice(p,t,hard){
    const u=tile(t.e,t.x),n=t.v-u.v;
    if(k===47){if(n>z.max)return -1;z.n=n;return 10-n*.47}
    if(k===48)return n<=5?(p.dirt>=5?7.4:8.8):-1;
+   if(z.max===0)return n<=RULE.guard?8.6-aiCardValue(z.card,p)*.2:-1;
    return k===55&&u.v>=2&&!late?2:-1
   }
   if(t.kind==='lost')return 4;
@@ -1017,7 +1028,7 @@ function beginBriefing(){ensureMissions(G);G.briefing=G.ps.filter(p=>!p.ai).map(
 function bot(){
  const p=actor(),hard=p.level==='hard',t=pending();
  if(t)return aiChoice(p,t,hard);
- if(!G.ap)return {type:'end'};
+ if(!G.ap&&!G.free)return {type:'end'};
  if(p.level==='easy')return easyAction(p);
  return aiPlan(p,hard)
 }
